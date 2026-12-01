@@ -2,6 +2,8 @@
 set -euo pipefail
 
 [[ "$(uname -m)" == "$VPAC_TARGET_ARCH" ]]
+package_set="${1:-busybox}"
+[[ "$package_set" == busybox || "$package_set" == runtime ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/modules" "$work/manifests"
@@ -56,12 +58,27 @@ install_sdk base "${base[@]}"
 build_package openssl
 install_sdk tls "${base[@]}" openssl
 build_package ssl-client
-install_sdk busybox "${base[@]}" openssl ssl-client
-build_package busybox
-archive-pages "$VPAC_TARGET_ARCH" "${archives[busybox]}"
 
-mkdir "$RUNNER_TEMP/busybox-package"
-output="$RUNNER_TEMP/busybox-package"
-cp -- "${archives[busybox]}" "$output/"
-cd "$output"
-sha256sum -- "$(basename -- "${archives[busybox]}")" > SHA256SUMS
+if [[ "$package_set" == busybox ]]; then
+  install_sdk busybox "${base[@]}" openssl ssl-client
+  build_package busybox
+  release_packages=(busybox)
+else
+  release_packages=(musl ca-certificates-bundle openssl ssl-client)
+fi
+
+for name in "${release_packages[@]}"; do
+  # Publish a single archive for the architecture-independent CA bundle.
+  if [[ "$name" == ca-certificates-bundle && "$VPAC_TARGET_ARCH" == aarch64 ]]; then
+    continue
+  fi
+  archive="${archives[$name]}"
+  archive-pages "$VPAC_TARGET_ARCH" "$archive"
+  output="$RUNNER_TEMP/$name-package"
+  if [[ "$package_set" == runtime ]]; then
+    output="$RUNNER_TEMP/runtime-packages/$name"
+  fi
+  mkdir -p "$output"
+  cp -- "$archive" "$output/"
+  (cd "$output" && sha256sum -- "${archive##*/}" > SHA256SUMS)
+done

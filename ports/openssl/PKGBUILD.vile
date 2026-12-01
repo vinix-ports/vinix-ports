@@ -10,7 +10,7 @@ prefix := if string?(cross) { cross } else { "" }
 defpkgbuild(openssl,
   #:pkgname, "openssl",
   #:pkgver, "3.5.9",
-  #:pkgrel, if arm { 5 } else { 4 },
+  #:pkgrel, 6,
   #:pkgdesc, "OpenSSL TLS toolkit, libraries and development headers for Vinix",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],

@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-release="$RUNNER_TEMP/busybox-release"
+release="$RUNNER_TEMP/package-release"
 arches=(x86_64 aarch64)
+if [[ "$PACKAGE_NAME" == ca-certificates-bundle ]]; then
+  arches=(any)
+fi
 
 package_field() {
   local field="$1"
@@ -13,25 +16,30 @@ package_field() {
 }
 
 verify_packages() {
-  local arch archive artifact info candidate receipt recipe_digest version=
+  local arch runner_arch archive artifact info candidate receipt recipe_digest version=
   local -a archives
   mkdir "$release"
-  recipe_digest="$(sha256sum "$GITHUB_WORKSPACE/ports/busybox/PKGBUILD.vile" | cut -d ' ' -f1)"
+  recipe_digest="$(sha256sum "$GITHUB_WORKSPACE/ports/$PACKAGE_NAME/PKGBUILD.vile" | cut -d ' ' -f1)"
 
   shopt -s nullglob
   for arch in "${arches[@]}"; do
-    artifact="$RUNNER_TEMP/busybox-download/busybox-package-$arch"
+    runner_arch="$arch"
+    [[ "$arch" != any ]] || runner_arch=x86_64
+    artifact="$RUNNER_TEMP/package-download/runtime-packages-$runner_arch/$PACKAGE_NAME"
+    if [[ "$PACKAGE_NAME" == busybox ]]; then
+      artifact="$RUNNER_TEMP/package-download/busybox-package-$runner_arch"
+    fi
     archives=("$artifact"/*.pkg.tar.zst)
     [[ "${#archives[@]}" == 1 ]]
     archive="${archives[0]}"
     info="$(tar --zstd -xOf "$archive" .PKGINFO)"
-    [[ "$(package_field pkgname <<< "$info")" == busybox ]]
+    [[ "$(package_field pkgname <<< "$info")" == "$PACKAGE_NAME" ]]
     [[ "$(package_field arch <<< "$info")" == "$arch" ]]
     candidate="$(package_field pkgver <<< "$info")"
     [[ "$candidate" =~ ^[0-9][A-Za-z0-9._+]*-[1-9][0-9]*$ ]]
     [[ -z "$version" || "$version" == "$candidate" ]]
     version="$candidate"
-    [[ "${archive##*/}" == "busybox-$version-$arch.pkg.tar.zst" ]]
+    [[ "${archive##*/}" == "$PACKAGE_NAME-$version-$arch.pkg.tar.zst" ]]
     info="$(tar --zstd -xOf "$archive" .BUILDINFO)"
     [[ "$(package_field pkgbuild_sha256sum <<< "$info")" == "$recipe_digest" ]]
 
@@ -116,7 +124,10 @@ sign_archives() {
 
 upload_draft() {
   local id target name digest existing
-  local -a assets=("${archives[@]}" "${archives[0]}.sig" "${archives[1]}.sig")
+  local -a assets=("${archives[@]}")
+  for name in "${archives[@]}"; do
+    assets+=("$name.sig")
+  done
   local -a missing=()
   id="$(cat draft-id)"
   release_state > current.json
@@ -125,9 +136,9 @@ upload_draft() {
     target="$(gh api "repos/$PACKAGE_REPO/commits/main" --jq .sha)"
     printf 'Ports commit: %s\n\nBuild: %s/%s/actions/runs/%s\n' \
       "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > release-notes
-    gh release create "$PACKAGE_VERSION" -R "$PACKAGE_REPO" --draft \
-      --target "$target" --title "BusyBox $PACKAGE_VERSION" --notes-file release-notes
-    release_state > current.json
+    gh api --method POST "repos/$PACKAGE_REPO/releases" \
+      -f tag_name="$PACKAGE_VERSION" -F draft=true -f target_commitish="$target" \
+      -f name="$PACKAGE_NAME $PACKAGE_VERSION" -F body=@release-notes > current.json
     id="$(jq -er .id current.json)"
   fi
 
@@ -149,15 +160,16 @@ upload_draft() {
     gh release upload "$PACKAGE_VERSION" -R "$PACKAGE_REPO" "${missing[@]}"
   fi
 
-  release_state > current.json
+  gh api "repos/$PACKAGE_REPO/releases/$id" > current.json
   verify_draft_state
-  jq -e --argjson id "$id" '.id == $id and (.assets | length == 4)' current.json >/dev/null
+  jq -e --argjson id "$id" --argjson count "${#assets[@]}" \
+    '.id == $id and (.assets | length == $count)' current.json >/dev/null
   for name in "${assets[@]}"; do
     digest="$(sha256sum -- "$name" | cut -d ' ' -f1)"
     [[ "$(asset_digest "$name")" == "sha256:$digest" ]]
   done
-  printf 'Staged both BusyBox archives and signatures.\n\n%s\n' \
-    "$(jq -er .html_url current.json)" >> "$GITHUB_STEP_SUMMARY"
+  printf 'Staged %s %s with verified signatures.\n\n%s\n' \
+    "$PACKAGE_NAME" "$PACKAGE_VERSION" "$(jq -er .html_url current.json)" >> "$GITHUB_STEP_SUMMARY"
 }
 
 if [[ "$1" == verify ]]; then
@@ -166,7 +178,10 @@ if [[ "$1" == verify ]]; then
 fi
 
 cd "$release"
-archives=(busybox-"$PACKAGE_VERSION"-{x86_64,aarch64}.pkg.tar.zst)
+archives=()
+for arch in "${arches[@]}"; do
+  archives+=("$PACKAGE_NAME-$PACKAGE_VERSION-$arch.pkg.tar.zst")
+done
 case "$1" in
   inspect) inspect_draft ;;
   sign) sign_archives ;;

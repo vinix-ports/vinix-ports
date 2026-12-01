@@ -5,12 +5,11 @@ target-arch := if string?(selected-arch) { selected-arch } else if native-arm { 
 cross-prefix := get-environment-variable("CROSS_COMPILE")
 prefix := if string?(cross-prefix) { cross-prefix } else { "" }
 page-flags := if string=?(target-arch, "aarch64") { " -Wl,-z,max-page-size=16384" } else { "" }
-release := if string=?(target-arch, "aarch64") { 4 } else { 3 }
 
 defpkgbuild(musl,
   #:pkgname, "musl",
   #:pkgver, "1.2.6",
-  #:pkgrel, release,
+  #:pkgrel, 5,
   #:pkgdesc, "Vinix C runtime, development headers and GCC specs",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],

@@ -6,6 +6,7 @@ on:
     paths: &busybox-paths
       - .github/workflows/busybox.yml
       - .github/workflows/busybox-*.sh
+      - .github/workflows/package-release.sh
       - ports/busybox/**
       - ports/ca-certificates-bundle/**
       - ports/linux-headers/**
@@ -23,8 +24,15 @@ on:
     paths: *busybox-paths
   workflow_dispatch:
     inputs:
+      package_set:
+        description: Packages to build
+        type: choice
+        default: busybox
+        options:
+          - busybox
+          - runtime
       stage_release:
-        description: Sign both packages and upload them to a draft BusyBox release
+        description: Sign and upload the selected packages to draft releases
         default: false
         type: boolean
 
@@ -61,7 +69,7 @@ jobs:
           if-no-files-found: error
 
   build:
-    name: Build BusyBox (${{ matrix.arch }})
+    name: Build ${{ inputs.package_set || 'busybox' }} (${{ matrix.arch }})
     needs: sources
     strategy:
       fail-fast: false
@@ -98,10 +106,13 @@ jobs:
           path: ${{ runner.temp }}
           digest-mismatch: error
 
-      - name: Build BusyBox with the Vinix SDK
-        run: bash .github/workflows/busybox-build.sh
+      - name: Build packages with the Vinix SDK
+        env:
+          PACKAGE_SET: ${{ inputs.package_set || 'busybox' }}
+        run: bash .github/workflows/busybox-build.sh "$PACKAGE_SET"
 
       - name: Upload the checked package and checksum
+        if: inputs.package_set != 'runtime'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: busybox-package-${{ matrix.arch }}
@@ -109,57 +120,72 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+      - name: Upload the runtime packages and checksums
+        if: inputs.package_set == 'runtime'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime-packages-${{ matrix.arch }}
+          path: ${{ runner.temp }}/runtime-packages/
+          compression-level: 0
+          if-no-files-found: error
+
   stage:
-    name: Sign and stage the release
+    name: Sign and stage ${{ matrix.package }}
     if: inputs.stage_release && github.repository == 'vinix-ports/vinix-ports' && github.ref == 'refs/heads/main'
     needs: build
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        package: ${{ fromJSON(inputs.package_set == 'runtime' && '["musl","ca-certificates-bundle","openssl","ssl-client"]' || '["busybox"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: release-signing
-    concurrency: busybox-release-signing
+    concurrency: package-release-${{ matrix.package }}
     env:
-      PACKAGE_REPO: vinix-ports/busybox
+      PACKAGE_NAME: ${{ matrix.package }}
+      PACKAGE_REPO: vinix-ports/${{ matrix.package }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Download this run's BusyBox packages
+      - name: Download this run's packages
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: busybox-package-*
-          path: ${{ runner.temp }}/busybox-download
+          pattern: ${{ inputs.package_set == 'runtime' && 'runtime-packages-*' || 'busybox-package-*' }}
+          path: ${{ runner.temp }}/package-download
           digest-mismatch: error
 
-      - name: Check both packages
+      - name: Check the package archives
         id: packages
-        run: bash .github/workflows/busybox-release.sh verify
+        run: bash .github/workflows/package-release.sh verify
 
-      - name: Authorize uploads to the BusyBox repository
+      - name: Authorize uploads to the package repository
         id: publisher
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.VINIX_PUBLISHER_CLIENT_ID }}
           private-key: ${{ secrets.VINIX_PUBLISHER_PRIVATE_KEY }}
           owner: vinix-ports
-          repositories: busybox
+          repositories: ${{ matrix.package }}
           permission-contents: write
 
       - name: Read existing draft assets
         env:
           GH_TOKEN: ${{ steps.publisher.outputs.token }}
           PACKAGE_VERSION: ${{ steps.packages.outputs.version }}
-        run: bash .github/workflows/busybox-release.sh inspect
+        run: bash .github/workflows/package-release.sh inspect
 
-      - name: Sign and verify both package archives
+      - name: Sign and verify the package archives
         env:
           PACKAGE_VERSION: ${{ steps.packages.outputs.version }}
           VINIX_SIGNING_SUBKEY: ${{ secrets.VINIX_SIGNING_SUBKEY }}
           VINIX_SIGNING_PASSPHRASE: ${{ secrets.VINIX_SIGNING_PASSPHRASE }}
-        run: bash .github/workflows/busybox-release.sh sign
+        run: bash .github/workflows/package-release.sh sign
 
-      - name: Stage four assets in the BusyBox release
+      - name: Stage the assets in the package release
         env:
           GH_TOKEN: ${{ steps.publisher.outputs.token }}
           PACKAGE_VERSION: ${{ steps.packages.outputs.version }}
-        run: bash .github/workflows/busybox-release.sh upload
+        run: bash .github/workflows/package-release.sh upload
