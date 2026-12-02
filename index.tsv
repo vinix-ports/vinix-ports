@@ -1,5 +1,6 @@
 package	repository	tag
 acl	vinix-ports/acl	2.3.2-1
+alsa-lib	vinix-ports/alsa-lib	1.2.15.3-1
 argp-standalone	vinix-ports/argp-standalone	1.5.0-1
 at-spi2-core	vinix-ports/at-spi2-core	2.58.3-1
 attr	vinix-ports/attr	2.5.2-3
@@ -26,6 +27,7 @@ ffmpeg	vinix-ports/ffmpeg	7.1.5-1
 file	vinix-ports/file	5.46-1
 font-alias	vinix-ports/font-alias	1.0.5-1
 font-cursor-misc	vinix-ports/font-cursor-misc	1.0.4-1
+font-dejavu	vinix-ports/font-dejavu	2.37-1
 font-misc-misc	vinix-ports/font-misc-misc	1.1.3-1
 font-util	vinix-ports/font-util	1.4.1-1
 fontconfig	vinix-ports/fontconfig	2.15.0-1
