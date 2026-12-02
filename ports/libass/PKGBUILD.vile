@@ -11,7 +11,8 @@ defpkgbuild(libass,
   #:source, ["libass-0.17.5.tar.gz::https://codeload.github.com/libass/libass/tar.gz/refs/tags/0.17.5"],
   #:sha256sums, ["fa286fc9ee1ba3b932703a3df7b8474d01dc8abe29ec69b6fa68781dc4bf7acc"],
   #:build, fn() {
-    run("vinix-meson", "libass-0.17.5", "build", "-Dauto_features=disabled", "-Dfontconfig=enabled")
+    run("vinix-meson", "libass-0.17.5", "build", "-Ddefault_library=shared",
+        "-Dauto_features=disabled", "-Dfontconfig=enabled")
     run("vinix-ninja", "build", "all")
   },
   #:package, fn() {
