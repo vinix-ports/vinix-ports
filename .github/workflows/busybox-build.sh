@@ -138,7 +138,7 @@ load_released_packages() {
     [[ "$selected" == "$name" && "$repository" == "vinix-ports/$name" ]]
     arch="$VPAC_TARGET_ARCH"
     case "$name" in
-      ca-certificates-bundle|vinix-accounts|vinix-filesystem) arch=any ;;
+      ca-certificates-bundle|font-dejavu|vinix-accounts|vinix-filesystem) arch=any ;;
     esac
     filename="$name-$version-$arch.pkg.tar.zst"
     base_url="https://github.com/$repository/releases/download/$version"
@@ -353,9 +353,10 @@ elif [[ "$package_set" == firefox ]]; then
   client="$work/browser-build-base"
   feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot \
     gcc linux-headers libxt xorgproto zlib libffi libpng libxdamage libxi libxml2 libxrender \
-    libxrandr libxtst libepoxy libxft fontconfig freetype fribidi harfbuzz expat pcre2 pixman
+    libxrandr libxtst libepoxy libxft fontconfig freetype fribidi harfbuzz expat pcre2 pixman \
+    ca-certificates ffmpeg vinix-release-x11
   feed keys "$work/keys"
-  sdk=(gtk3 alsa-lib at-spi2-core cairo dbus gdk-pixbuf glib libxcomposite libxcursor libxinerama pango)
+  sdk=(gtk3 alsa-lib at-spi2-core cairo dbus font-dejavu gdk-pixbuf glib libxcomposite libxcursor libxinerama pango)
   load_released_packages "${sdk[@]}"
   for archive in "$client/cache/"*.pkg.tar.zst; do
     name=$(bsdtar -xOf "$archive" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2}')
