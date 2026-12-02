@@ -1,0 +1,34 @@
+defpkgbuild(iputils-ping,
+  #:pkgname, "iputils-ping",
+  #:pkgver, "20250605",
+  #:pkgrel, 1,
+  #:pkgdesc, "IPv4 and IPv6 echo requests through Vinix ICMP datagram sockets",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/iputils/iputils",
+  #:license, "BSD-3-Clause AND GPL-2.0-or-later",
+  #:depends, ["musl"],
+  #:conflicts, ["busybox<1.38.0-6"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://github.com/iputils/iputils/releases/download/20250605/iputils-20250605.tar.xz"],
+  #:sha256sums, ["6f213700dbf96b5cc4499ca70cb15ecd69c09f405b06785bb4a1a10b572b6276"],
+  #:build, fn() {
+    run("vinix-meson", "iputils-20250605", "ping-build",
+        "-DBUILD_ARPING=false", "-DBUILD_CLOCKDIFF=false", "-DBUILD_TRACEPATH=false",
+        "-DBUILD_MANS=false", "-DUSE_CAP=false", "-DUSE_IDN=false", "-DUSE_GETTEXT=false",
+        "-DNO_SETCAP_OR_SUID=true", "-DSKIP_TESTS=true")
+    run("vinix-ninja", "ping-build", "ping/ping")
+  },
+  #:check, fn() {
+    run("vinix-run", "./ping-build/ping/ping", "-V")
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "ping-build/ping/ping", string-append(pkgdir(), "/bin/ping"))
+    run("ln", "-s", "ping", string-append(pkgdir(), "/bin/ping6"))
+    run("install", "-Dm644", "iputils-20250605/LICENSE",
+        string-append(pkgdir(), "/usr/share/licenses/iputils-ping/LICENSE"))
+    for-each(fn(license) {
+      run("install", "-Dm644", string-append("iputils-20250605/Documentation/", license),
+          string-append(pkgdir(), "/usr/share/licenses/iputils-ping/", license))
+    }, list("LICENSE.BSD3", "LICENSE.GPL2"))
+  })

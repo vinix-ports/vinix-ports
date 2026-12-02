@@ -14,7 +14,7 @@ aports := "https://raw.githubusercontent.com/alpinelinux/aports/284d827a2793963e
 defpkgbuild(busybox,
   #:pkgname, "busybox",
   #:pkgver, "1.38.0",
-  #:pkgrel, 5,
+  #:pkgrel, 6,
   #:pkgdesc, "Static shell and Unix utilities for the Vinix release",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -86,6 +86,13 @@ defpkgbuild(busybox,
     ; The desktop supplies its own PID 1. Bootstrap images install busybox-init.
     run("rm", string-append(pkgdir(), "/sbin/init"))
     run("sed", "-i", "\\|^sbin/init$|d", string-append(pkgdir(), "/etc/busybox-paths.d/busybox"))
+    ; iputils owns the public ping commands. BusyBox still provides both applets.
+    for-each(fn(name) {
+      path := string-append("bin/", name)
+      run("test", "-L", string-append(pkgdir(), "/", path))
+      run("rm", string-append(pkgdir(), "/", path))
+      run("sed", "-i", string-append("\\|^", path, "$|d"), string-append(pkgdir(), "/etc/busybox-paths.d/busybox"))
+    }, list("ping", "ping6"))
     ; The release's bzip2, ncurses, binutils, xz and vim packages own these commands.
     ; The corresponding applets remain available through /bin/busybox.
     for-each(fn(name) {

@@ -1,0 +1,48 @@
+vinix-revision := "4a38f229b3e7d05e6b2b39238fbf14af0dea7531"
+config-source := string-append("https://raw.githubusercontent.com/vinix-ports/vinix/", vinix-revision, "/build-support/sshd/")
+
+defpkgbuild(openssh-server,
+  #:pkgname, "openssh-server",
+  #:pkgver, "10.6p2",
+  #:pkgrel, 1,
+  #:pkgdesc, "OpenSSH server with the Vinix account and PAM policy",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.openssh.com/portable.html",
+  #:license, "SSH-OpenSSH",
+  #:depends, ["musl", "linux-pam", "openssl", "zlib", "openssh-client", "vinix-desktop", "vinix-accounts"],
+  #:makedepends, ["linux-headers"],
+  #:backup, ["etc/ssh/sshd_config", "etc/ssh/sshd_config.d/90-vinix.conf", "etc/pam.d/vinix-sshd"],
+  #:source, list("https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz",
+                 string-append(config-source, "vinix.conf"), string-append(config-source, "vinix-sshd.pam")),
+  #:sha256sums, ["9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b",
+                 "d48ec5b4fd429ce9e604fbda469dd61181405bdd6f8c5f07b938e871d5925224",
+                 "fc20b3345451886d19485269542c9405d14b7bfc5e1194f62973fecbfafd8cdc"],
+  #:build, fn() {
+    run("vinix-configure", "openssh-10.6p2/configure", "--sysconfdir=/etc/ssh", "--libexecdir=/usr/lib/ssh",
+        "--with-pam", "--with-pam-service=vinix-sshd", "--with-pid-dir=/run",
+        "--with-privsep-user=vinix-sshd", "--with-privsep-path=/var/empty", "--with-xauth=/usr/bin/xauth",
+        "--disable-utmp", "--disable-wtmp", "--disable-lastlog")
+    run("make", "sshd", "sshd-auth", "sshd-session")
+  },
+  #:check, fn() {
+    run("vinix-run", "./sshd", "-V")
+    for-each(fn(program) {
+      run("sh", "-ec", "readelf -d \"$1\" | grep -Fq '[libpam.so.0]'", "check-pam-linkage", program)
+    }, list("sshd-auth", "sshd-session"))
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "sshd", string-append(pkgdir(), "/usr/sbin/sshd"))
+    for-each(fn(program) {
+      run("install", "-Dm755", program, string-append(pkgdir(), "/usr/lib/ssh/", program))
+    }, list("sshd-auth", "sshd-session"))
+    run("install", "-d", "-m755", string-append(pkgdir(), "/var/empty"))
+    run("install", "-Dm644", "openssh-10.6p2/sshd_config", string-append(pkgdir(), "/etc/ssh/sshd_config"))
+    run("sed", "-i", "1i Include /etc/ssh/sshd_config.d/*.conf",
+        string-append(pkgdir(), "/etc/ssh/sshd_config"))
+    run("sed", "-i", "-E", "s|^(Subsystem[[:space:]]+sftp[[:space:]]+).*|\\1internal-sftp|",
+        string-append(pkgdir(), "/etc/ssh/sshd_config"))
+    run("install", "-Dm644", "vinix.conf", string-append(pkgdir(), "/etc/ssh/sshd_config.d/90-vinix.conf"))
+    run("install", "-Dm644", "vinix-sshd.pam", string-append(pkgdir(), "/etc/pam.d/vinix-sshd"))
+    run("install", "-Dm644", "openssh-10.6p2/LICENCE", string-append(pkgdir(), "/usr/share/licenses/openssh-server/LICENCE"))
+  })

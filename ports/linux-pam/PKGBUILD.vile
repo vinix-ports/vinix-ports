@@ -1,0 +1,32 @@
+defpkgbuild(linux-pam,
+  #:pkgname, "linux-pam",
+  #:pkgver, "1.7.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "Pluggable Authentication Modules for Linux-compatible applications",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/linux-pam/linux-pam",
+  #:license, "BSD-3-Clause",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://github.com/linux-pam/linux-pam/releases/download/v1.7.4/Linux-PAM-1.7.4.tar.xz"],
+  #:sha256sums, ["c343f85891c6fbdd039599612a63144a4c6ebc1b74cad7cfd1e49315d67c0ab2"],
+  #:build, fn() {
+    run("vinix-meson", "Linux-PAM-1.7.4", "pam-build",
+        "-Dsecuredir=/usr/lib/security", "-Dexamples=false", "-Ddocs=disabled",
+        "-Di18n=disabled", "-Daudit=disabled", "-Deconf=disabled", "-Dlogind=disabled",
+        "-Delogind=disabled", "-Dpwaccess=disabled", "-Dselinux=disabled", "-Dnis=disabled",
+        "-Dpam_userdb=disabled", "-Dgetlogin=disabled")
+    run("vinix-ninja", "pam-build")
+  },
+  #:check, fn() {
+    run("sh", "-ec", "readelf -Ws pam-build/libpam/libpam.so.0 | grep -q 'pam_start@@LIBPAM_1.0'")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "meson", "install", "-C", "pam-build", "--no-rebuild")
+    for-each(fn(module) {
+      run("test", "-f", string-append(pkgdir(), "/usr/lib/security/", module, ".so"))
+    }, list("pam_deny", "pam_exec", "pam_nologin", "pam_permit"))
+    run("install", "-Dm644", "Linux-PAM-1.7.4/Copyright",
+        string-append(pkgdir(), "/usr/share/licenses/linux-pam/Copyright"))
+  })

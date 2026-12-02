@@ -37,7 +37,7 @@ verify_packages() {
     runner_arch="$arch"
     [[ "$arch" != any ]] || runner_arch=x86_64
     artifact="$RUNNER_TEMP/package-download/$PACKAGE_SET-packages-$runner_arch/$PACKAGE_NAME"
-    if [[ "$PACKAGE_NAME" == busybox ]]; then
+    if [[ "$PACKAGE_SET" == busybox ]]; then
       artifact="$RUNNER_TEMP/package-download/busybox-package-$runner_arch"
     fi
     archives=("$artifact"/*.pkg.tar.zst)

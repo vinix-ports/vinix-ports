@@ -4,7 +4,7 @@ set -euo pipefail
 [[ "$(uname -m)" == "$VPAC_TARGET_ARCH" ]]
 package_set="${1:-busybox}"
 [[ "$package_set" == busybox || "$package_set" == runtime || "$package_set" == foundation ||
-   "$package_set" == abi || "$package_set" == vpac || "$package_set" == desktop-tools ||
+   "$package_set" == abi || "$package_set" == vpac || "$package_set" == desktop-tools || "$package_set" == release-network ||
    "$package_set" == desktop-system || "$package_set" == v-dev || "$package_set" == ffmpeg ||
    "$package_set" == media-base || "$package_set" == media-libraries || "$package_set" == libplacebo || "$package_set" == libass ||
    "$package_set" == media-player || "$package_set" == boot || "$package_set" == kernel-update ||
@@ -305,6 +305,37 @@ elif [[ "$package_set" == v-dev || "$package_set" == ffmpeg || "$package_set" ==
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done
+elif [[ "$package_set" == release-network ]]; then
+  for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
+    v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
+  done
+  ln -s vinix-cc "$work/bin/vinix-c++"
+  feed keys "$work/keys"
+  sdk=(musl linux-headers openssl zlib ssl-client)
+  load_released_packages "${sdk[@]}"
+  install_sdk network-base "${sdk[@]}"
+  build_package linux-pam
+  collect_package linux-pam
+  build_package busybox
+  collect_package busybox
+  build_package iputils-ping
+  collect_package iputils-ping
+  # Install the signed SSH runtime dependencies once and reuse the verified
+  # archives alongside the new PAM package in the build SDK.
+  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  client="$work/network-runtime"
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot \
+    openssh-client vinix-desktop linux-headers
+  ssh_sdk=(linux-pam)
+  for archive in "$client/cache/"*.pkg.tar.zst; do
+    name=$(bsdtar -xOf "$archive" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2}')
+    [[ -n "$name" && "$name" != linux-pam ]]
+    archives["$name"]="$archive"
+    ssh_sdk+=("$name")
+  done
+  install_sdk network-pam "${ssh_sdk[@]}"
+  build_package openssh-server
+  release_packages=(openssh-server)
 elif [[ "$package_set" == abi || "$package_set" == vpac || "$package_set" == desktop-tools || "$package_set" == desktop-system ]]; then
   v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
   ln -s vinix-cc "$work/bin/vinix-c++"

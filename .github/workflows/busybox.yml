@@ -13,7 +13,10 @@ on:
       - ports/busybox/**
       - ports/ca-certificates-bundle/**
       - ports/linux-headers/**
+      - ports/linux-pam/**
+      - ports/iputils-ping/**
       - ports/musl/**
+      - ports/openssh-server/**
       - ports/openssl/**
       - ports/ssl-client/**
       - ports/vpac/**
@@ -51,6 +54,7 @@ on:
           - vpac
           - desktop-tools
           - desktop-system
+          - release-network
           - desktop-runtime
           - desktop-init
           - desktop-helpers
@@ -228,6 +232,9 @@ jobs:
             openssl pacman-package-manager patch perl python3 rsync xz-utils zstd
           if [[ "$PACKAGE_SET" == media-base || "$PACKAGE_SET" == media-libraries || "$PACKAGE_SET" == libplacebo || "$PACKAGE_SET" == libass || "$PACKAGE_SET" == media-player ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends cmake meson ninja-build
+          fi
+          if [[ "$PACKAGE_SET" == release-network ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends meson ninja-build
           fi
           if [[ "$PACKAGE_SET" == boot || "$PACKAGE_SET" == kernel-update || "$PACKAGE_SET" == limine ||
                 "$PACKAGE_SET" == desktop-runtime || "$PACKAGE_SET" == witty ]]; then
@@ -410,7 +417,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Preserve checked native packages when a later build fails
-        if: failure() && (inputs.package_set == 'native-tools' || inputs.package_set == 'desktop-helpers')
+        if: failure() && (inputs.package_set == 'native-tools' || inputs.package_set == 'desktop-helpers' || inputs.package_set == 'release-network')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.package_set }}-packages-${{ matrix.arch }}
@@ -442,6 +449,7 @@ jobs:
             inputs.package_set == 'vpac' && '["vpac"]' ||
             inputs.package_set == 'desktop-tools' && '["gmp","isl25","mpfr","mpc"]' ||
             inputs.package_set == 'desktop-system' && '["git","openssh-client","xbps","vinix-desktop-init","vinix-keyring"]' ||
+            inputs.package_set == 'release-network' && '["linux-pam","openssh-server","busybox","iputils-ping"]' ||
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
             inputs.package_set == 'desktop-init' && '["vinix-desktop-init"]' ||
             inputs.package_set == 'desktop-helpers' && '["vinix-minecraft-tools","vinix-desktop-launchers"]' ||
