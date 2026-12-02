@@ -152,7 +152,7 @@ vinix-m1-wifi	vinix-ports/vinix-m1-wifi	20261202+36f68c76-1
 vinix-minecraft-tools	vinix-ports/vinix-minecraft-tools	20261202+36f68c76-1
 vinix-pkg	vinix-ports/vinix-pkg	1.0.0-2
 vinix-release	vinix-ports/vinix-release	0.1.0-2
-vinix-release-desktop	vinix-ports/vinix-release-desktop	20261130-3
+vinix-release-desktop	vinix-ports/vinix-release-desktop	20261130-4
 vinix-release-x11	vinix-ports/vinix-release-x11	20261128-1
 vinix-security-tools	vinix-ports/vinix-security-tools	20261202+36f68c76-1
 vinix-volume	vinix-ports/vinix-volume	20261202+36f68c76-1
