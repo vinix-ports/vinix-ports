@@ -85,7 +85,7 @@ restore_mpv_packages() {
 }
 
 restore_browser_package() {
-  local name="$1" input="$RUNNER_TEMP/browser-gtk-inputs/$1"
+  local name="$1" input="$RUNNER_TEMP/browser-inputs/$1"
   local archive checksum recipe
   local -a candidates=("$input/"*.pkg.tar.zst)
   [[ "${#candidates[@]}" == 1 && -f "${candidates[0]}" ]]
@@ -369,6 +369,11 @@ elif [[ "$package_set" == firefox ]]; then
   release_packages=(firefox)
   build_package firefox
 elif [[ "$package_set" == browser-support ]]; then
+  if [[ "$VPAC_TARGET_ARCH" == aarch64 && -d "$RUNNER_TEMP/browser-inputs/alsa-lib" ]]; then
+    restore_browser_package alsa-lib
+    collect_package alsa-lib
+    exit 0
+  fi
   for tool in vinix-cc vinix-configure; do
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
   done
@@ -378,7 +383,11 @@ elif [[ "$package_set" == browser-support ]]; then
   export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
   release_packages=(alsa-lib)
   if [[ "$VPAC_TARGET_ARCH" == x86_64 ]]; then release_packages+=(font-dejavu); fi
-  for name in "${release_packages[@]}"; do build_package "$name"; done
+  for name in "${release_packages[@]}"; do
+    build_package "$name"
+    collect_package "$name"
+  done
+  exit 0
 elif [[ "$package_set" == browser-core || "$package_set" == browser-gtk ]]; then
   for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
@@ -420,7 +429,7 @@ elif [[ "$package_set" == browser-core || "$package_set" == browser-gtk ]]; then
     done
     install_sdk browser-graphics "${sdk[@]}"
     for name in at-spi2-core cairo gdk-pixbuf; do
-      if [[ -d "$RUNNER_TEMP/browser-gtk-inputs/$name" ]]; then
+      if [[ -d "$RUNNER_TEMP/browser-inputs/$name" ]]; then
         restore_browser_package "$name"
       else
         build_package "$name"
@@ -429,7 +438,7 @@ elif [[ "$package_set" == browser-core || "$package_set" == browser-gtk ]]; then
       sdk+=("$name")
     done
     install_sdk browser-text "${sdk[@]}"
-    if [[ -d "$RUNNER_TEMP/browser-gtk-inputs/pango" ]]; then
+    if [[ -d "$RUNNER_TEMP/browser-inputs/pango" ]]; then
       restore_browser_package pango
     else
       setup_sdk_cxx
