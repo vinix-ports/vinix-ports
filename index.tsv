@@ -44,6 +44,7 @@ hwdata-pci	vinix-ports/hwdata-pci	0.393-1
 isl25	vinix-ports/isl25	0.25-3
 jansson	vinix-ports/jansson	2.14-1
 libarchive	vinix-ports/libarchive	3.8.11-1
+libass	vinix-ports/libass	0.17.5-1
 libassuan	vinix-ports/libassuan	2.5.7-2
 libbsd	vinix-ports/libbsd	0.12.2-2
 libcap	vinix-ports/libcap	2.78-2
