@@ -428,3 +428,42 @@ retained kernel selection and booted it. The fixture invokes the updater
 directly. The worker stores the serial logs in
 `/srv/vinix-build/upstream-sync.Qe6iHz`, with `kernel-boot.sha256` digest
 `4ae9b6466f31ea465366f1c53fb0fddcb33443b602d2ff0cab18a312d9c2fea7`.
+
+## Witty and the synced desktop
+
+Witty `0.0.3+20261202.a5f12f24-1` uses upstream revision `a5f12f24`. The
+build and signing workflow `46839720696` produced packages for x86_64 and
+AArch64, and signed index run `46841475846` made them available over HTTPS.
+Fresh vpac installs verified the signed package on both architectures. The
+installed executables were static target ELFs, and `infocmp` loaded both
+`witty` and `xterm-witty` from each installed tree. The worker stores the
+install logs and checks in
+`/srv/vinix-build/upstream-sync.Qe6iHz/witty-install.4fNQuX`, with
+`SHA256SUMS` digest
+`fe588f907c3415ffe408b90bab82c408dfaba4d16c8f97f0f068e75c952f9312`.
+
+Desktop build and signing run `46840688296` produced
+`vinix-desktop 20261202.2+cfa6ca3c-1` for both architectures from the
+synced Vinix fork. Signed index run `46841929777` selected that compositor.
+
+Desktop profile build and signing run `46842575313` installed the new
+dependencies on both architectures and checked for the absence of the full
+GCC package. `vinix-release-desktop 20261130-5` requires Witty and the new
+compositor. Signed index run `46842977170` put that profile in the public feed.
+
+The fork's prepared-input and signed-release fixtures passed with the
+synced release driver. The worker stores the log in
+`/srv/vinix-build/upstream-sync.Qe6iHz/release-verified.log`, SHA-256
+`61025ccb935e87cf64a3f6c19f167adc178498ec3379e8101d844d43aaf4d23c`.
+
+Preview ISO run `46843555921` assembled both images from that signed feed.
+The worker verified both artifact and image checksums, checked the package
+versions, and matched each boot initramfs's Witty executable and terminal
+definitions to the signed package. Both previews excluded the full GCC
+package and offline package archives. The receipt manifests under
+`/srv/vinix-build/upstream-sync.Qe6iHz` have these SHA-256 digests.
+
+| Directory | `receipt.sha256` digest |
+| --- | --- |
+| `preview-x86_64.ZqnVDF` | `b978eab67e10ee8469d9bb845c3c18124f9ab91b94993707113b8bf80ad7dbb1` |
+| `preview-aarch64.fiJXk7` | `dd9311c100b98c12f9217bb555c4d53a2b689ccb23965fd3e68bdf6f4cdb7d01` |
