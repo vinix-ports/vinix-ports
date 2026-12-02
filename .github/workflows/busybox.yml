@@ -37,6 +37,7 @@ on:
           - foundation
           - host-tools
           - abi
+          - vpac
       stage_release:
         description: Sign and upload the selected packages to draft releases
         default: false
@@ -225,7 +226,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload the package set and checksums
-        if: inputs.package_set == 'runtime' || inputs.package_set == 'foundation' || inputs.package_set == 'abi'
+        if: inputs.package_set == 'runtime' || inputs.package_set == 'foundation' || inputs.package_set == 'abi' || inputs.package_set == 'vpac'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.package_set }}-packages-${{ matrix.arch }}
@@ -250,6 +251,7 @@ jobs:
             inputs.package_set == 'foundation' && '["vinix-filesystem","vinix-accounts","netbase","vinix-release","busybox-init"]' ||
             inputs.package_set == 'runtime' && '["musl","ca-certificates-bundle","openssl","ssl-client"]' ||
             inputs.package_set == 'abi' && '["linux-headers","attr","zlib","ncurses","libseccomp"]' ||
+            inputs.package_set == 'vpac' && '["vpac"]' ||
             '["busybox"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15

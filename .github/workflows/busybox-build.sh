@@ -3,7 +3,7 @@ set -euo pipefail
 
 [[ "$(uname -m)" == "$VPAC_TARGET_ARCH" ]]
 package_set="${1:-busybox}"
-[[ "$package_set" == busybox || "$package_set" == runtime || "$package_set" == foundation || "$package_set" == abi ]]
+[[ "$package_set" == busybox || "$package_set" == runtime || "$package_set" == foundation || "$package_set" == abi || "$package_set" == vpac ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -47,7 +47,9 @@ load_released_packages() {
     IFS=$'\t' read -r selected repository version < <(awk -F '\t' -v name="$name" '$1 == name' index.tsv)
     [[ "$selected" == "$name" && "$repository" == "vinix-ports/$name" ]]
     arch="$VPAC_TARGET_ARCH"
-    [[ "$name" != ca-certificates-bundle ]] || arch=any
+    if [[ "$name" == ca-certificates-bundle || "$name" == vinix-accounts ]]; then
+      arch=any
+    fi
     filename="$name-$version-$arch.pkg.tar.zst"
     base_url="https://github.com/$repository/releases/download/$version"
     for suffix in '' .sig; do
@@ -69,19 +71,29 @@ if [[ "$package_set" == foundation ]]; then
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done
-elif [[ "$package_set" == abi ]]; then
-  release_packages=(linux-headers attr zlib ncurses libseccomp)
+elif [[ "$package_set" == abi || "$package_set" == vpac ]]; then
   v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
   ln -s vinix-cc "$work/bin/vinix-c++"
   v -cc gcc -gc none -o "$work/bin/vinix-run" tools/vinix-run.v
   v -cc gcc -gc none -o "$work/bin/vinix-configure" tools/vinix-configure.v
   feed keys "$work/keys"
-  load_released_packages musl
-  build_package linux-headers
-  install_sdk abi musl linux-headers
-  for name in attr zlib ncurses libseccomp; do
-    build_package "$name"
-  done
+  if [[ "$package_set" == abi ]]; then
+    release_packages=(linux-headers attr zlib ncurses libseccomp)
+    load_released_packages musl
+    build_package linux-headers
+    install_sdk abi musl linux-headers
+    for name in attr zlib ncurses libseccomp; do
+      build_package "$name"
+    done
+  else
+    release_packages=(vpac)
+    mapfile -t reused < <(awk -F '\t' -v arch="$VPAC_TARGET_ARCH" '$3 == arch {print $1}' \
+      release-recipes/vpac-runtime-reuse.tsv release-recipes/vpac-runtime-linked.tsv)
+    sdk=(musl linux-headers attr zlib ncurses libseccomp ca-certificates-bundle openssl vinix-accounts "${reused[@]}")
+    load_released_packages "${sdk[@]}"
+    install_sdk vpac "${sdk[@]}"
+    build_package vpac
+  fi
 else
   v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
   v -cc gcc -gc none -o "$work/bin/vinix-run" tools/vinix-run.v

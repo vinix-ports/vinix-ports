@@ -5,7 +5,7 @@ v-arch := if string=?("aarch64", arch) { "arm64" } else { "x64" }
 defpkgbuild(vpac,
   #:pkgname, "vpac",
   #:pkgver, "1.0.0",
-  #:pkgrel, 2,
+  #:pkgrel, 3,
   #:pkgdesc, "Vinix package manager and native Vile package builder",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
