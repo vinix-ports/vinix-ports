@@ -98,6 +98,9 @@ on:
       profile_candidates:
         description: Optional space-separated signed packages selected in index.tsv for a desktop profile build before feed deployment
         type: string
+      browser_gtk_artifact_run:
+        description: Optional main-branch run ID with checked GTK dependency packages
+        type: string
       foundation_artifact_run:
         description: Optional main-branch run ID with an existing foundation build
         type: string
@@ -412,6 +415,29 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/vendetta-source"
           tar -xf "$RUNNER_TEMP/vendetta-source.tar" -C "$RUNNER_TEMP/vendetta-source"
+
+      - name: Verify the previous GTK build
+        if: inputs.package_set == 'browser-gtk' && inputs.browser_gtk_artifact_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_RUN: ${{ inputs.browser_gtk_artifact_run }}
+        run: |
+          [[ "$PREVIOUS_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS_RUN" |
+            jq -e --arg repo "$GITHUB_REPOSITORY" '
+              .head_branch == "main" and .head_repository.full_name == $repo and
+              .path == ".github/workflows/busybox.yml" and .event == "workflow_dispatch" and
+              .status == "completed"' >/dev/null
+
+      - name: Restore checked GTK dependencies
+        if: inputs.package_set == 'browser-gtk' && inputs.browser_gtk_artifact_run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: browser-gtk-packages-${{ matrix.arch }}
+          path: ${{ runner.temp }}/browser-gtk-inputs
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.browser_gtk_artifact_run }}
+          digest-mismatch: error
 
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'

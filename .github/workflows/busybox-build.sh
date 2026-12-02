@@ -84,6 +84,33 @@ restore_mpv_packages() {
   done
 }
 
+restore_browser_package() {
+  local name="$1" input="$RUNNER_TEMP/browser-gtk-inputs/$1"
+  local archive checksum recipe
+  local -a candidates=("$input/"*.pkg.tar.zst)
+  [[ "${#candidates[@]}" == 1 && -f "${candidates[0]}" ]]
+  archive="${candidates[0]}"
+  checksum=$(cd "$input" && sha256sum -- "${archive##*/}")
+  [[ "$checksum" == "$(cat "$input/SHA256SUMS")" ]]
+  recipe=$(sha256sum "ports/$name/PKGBUILD.vile" | cut -d ' ' -f1)
+  bsdtar -xOf "$archive" .BUILDINFO | grep -Fx "pkgbuild_sha256sum = $recipe" >/dev/null
+  archives["$name"]="$archive"
+}
+
+setup_sdk_cxx() {
+  local version triple headers runtime link="$work/cxx-link"
+  version=$(awk -F '\t' '$1 == "gcc" {print $3}' index.tsv)
+  version="${version%-*}"
+  triple="$VPAC_TARGET_ARCH-linux-musl"
+  headers="$VPAC_MAKEPKG_ROOT/usr/include/c++/$version"
+  runtime="$VPAC_MAKEPKG_ROOT/usr/lib/gcc/$triple/$version"
+  [[ -f "$headers/$triple/bits/c++config.h" && -f "$runtime/libgcc_eh.a" ]]
+  # Keep compiler intrinsics, including arm_neon.h, matched to the host driver.
+  mkdir "$link"
+  ln -s "$runtime/"*.a "$runtime/"*.o "$link/"
+  export CXXFLAGS="-B$link/ -isystem $headers -isystem $headers/$triple -isystem $headers/backward"
+}
+
 cache_vendetta_source() {
   local url=https://gitly.divio.city/me/vendetta
   local revision=d81505db14fa82ca3fd312aab073a648c7b38fbc
@@ -265,18 +292,7 @@ elif [[ "$package_set" == media-libraries || "$package_set" == libplacebo || "$p
   feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$work/sdk-media" --fakeroot "${sdk[@]}"
   export VPAC_MAKEPKG_ROOT="$work/sdk-media/root"
   export VPAC_MAKEPKG_DB="$work/sdk-media/db"
-  if [[ "$package_set" == media-libraries || "$package_set" == libplacebo ]]; then
-    gcc_version=$(awk -F '\t' '$1 == "gcc" {print $3}' index.tsv)
-    gcc_version="${gcc_version%-*}"
-    triple="$VPAC_TARGET_ARCH-linux-musl"
-    cxx_headers="$VPAC_MAKEPKG_ROOT/usr/include/c++/$gcc_version"
-    cxx_runtime="$VPAC_MAKEPKG_ROOT/usr/lib/gcc/$triple/$gcc_version"
-    [[ -f "$cxx_headers/$triple/bits/c++config.h" && -f "$cxx_runtime/libgcc_eh.a" ]]
-    # Keep compiler intrinsics, including arm_neon.h, matched to the host driver.
-    mkdir "$work/cxx-link"
-    ln -s "$cxx_runtime/"*.a "$cxx_runtime/"*.o "$work/cxx-link/"
-    export CXXFLAGS="-B$work/cxx-link/ -isystem $cxx_headers -isystem $cxx_headers/$triple -isystem $cxx_headers/backward"
-  fi
+  if [[ "$package_set" == media-libraries || "$package_set" == libplacebo ]]; then setup_sdk_cxx; fi
   for name in "${release_packages[@]}"; do
     if [[ "$name" == libmpv ]]; then
       collect_package mpv
@@ -368,7 +384,7 @@ elif [[ "$package_set" == browser-core || "$package_set" == browser-gtk ]]; then
   client="$work/sdk-$package_set"
   sdk=(linux-headers libffi pcre2 zlib expat libx11 libxext libxfixes libxrender xorgproto)
   if [[ "$package_set" == browser-gtk ]]; then
-    sdk+=(fontconfig freetype fribidi harfbuzz libepoxy libpng libxdamage libxft libxi libxml2 libxrandr libxtst pixman)
+    sdk+=(gcc fontconfig freetype fribidi harfbuzz libepoxy libpng libxdamage libxft libxi libxml2 libxrandr libxtst pixman)
   fi
   feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot \
     "${sdk[@]}"
@@ -392,12 +408,22 @@ elif [[ "$package_set" == browser-core || "$package_set" == browser-gtk ]]; then
     done
     install_sdk browser-graphics "${sdk[@]}"
     for name in at-spi2-core cairo gdk-pixbuf; do
-      build_package "$name"
+      if [[ -d "$RUNNER_TEMP/browser-gtk-inputs/$name" ]]; then
+        restore_browser_package "$name"
+      else
+        build_package "$name"
+      fi
       collect_package "$name"
       sdk+=("$name")
     done
     install_sdk browser-text "${sdk[@]}"
-    build_package pango
+    if [[ -d "$RUNNER_TEMP/browser-gtk-inputs/pango" ]]; then
+      restore_browser_package pango
+    else
+      setup_sdk_cxx
+      build_package pango
+      unset CXXFLAGS
+    fi
     collect_package pango
     install_sdk browser-toolkit "${sdk[@]}" pango
     build_package gtk3
