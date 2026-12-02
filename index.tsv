@@ -4,6 +4,7 @@ attr	vinix-ports/attr	2.5.2-3
 binutils	vinix-ports/binutils	2.43.1-5
 brotli	vinix-ports/brotli	1.1.1-2
 btop	vinix-ports/btop	1.4.0-1
+build-base	vinix-ports/build-base	1.0-1
 busybox	vinix-ports/busybox	1.38.0-5
 busybox-init	vinix-ports/busybox-init	1.38.0-1
 bzip2	vinix-ports/bzip2	1.0.8-2
@@ -17,6 +18,7 @@ fortify-headers	vinix-ports/fortify-headers	1.1-1
 gc	vinix-ports/gc	8.2.8-1
 gcc	vinix-ports/gcc	14.2.0-4
 gcc-libs	vinix-ports/gcc-libs	14.2.0-3
+git	vinix-ports/git	2.47.3-1
 gmp	vinix-ports/gmp	6.3.0-3
 gnupg	vinix-ports/gnupg	2.4.9-1
 gpgme	vinix-ports/gpgme	1.24.1-1
@@ -45,6 +47,7 @@ ncurses	vinix-ports/ncurses	6.5_p20241006-4
 netbase	vinix-ports/netbase	6.4-1
 nghttp2	vinix-ports/nghttp2	1.69.0-1
 npth	vinix-ports/npth	1.6-1
+openssh-client	vinix-ports/openssh-client	9.9p2-1
 openssl	vinix-ports/openssl	3.5.9-6
 patch	vinix-ports/patch	2.7.6-1
 pcre2	vinix-ports/pcre2	10.49-2
@@ -55,10 +58,14 @@ sqlite	vinix-ports/sqlite	3.48.0-1
 ssl-client	vinix-ports/ssl-client	1.37.0-1
 vim	vinix-ports/vim	9.2.1352-2
 vinix-accounts	vinix-ports/vinix-accounts	0.1.0-2
+vinix-desktop-init	vinix-ports/vinix-desktop-init	20261130-2
 vinix-filesystem	vinix-ports/vinix-filesystem	0.1.0-2
+vinix-keyring	vinix-ports/vinix-keyring	20261202-1
 vinix-pkg	vinix-ports/vinix-pkg	1.0.0-2
 vinix-release	vinix-ports/vinix-release	0.1.0-2
+vinix-release-desktop	vinix-ports/vinix-release-desktop	20261130-2
 vpac	vinix-ports/vpac	1.0.0-3
+xbps	vinix-ports/xbps	0.59.2-1
 xz	vinix-ports/xz	5.8.4-2
 zlib	vinix-ports/zlib	1.4-4
 zsh	vinix-ports/zsh	5.9.2-2
