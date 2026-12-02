@@ -49,11 +49,12 @@ load_released_packages() {
     IFS=$'\t' read -r selected repository version < <(awk -F '\t' -v name="$name" '$1 == name' index.tsv)
     [[ "$selected" == "$name" && "$repository" == "vinix-ports/$name" ]]
     arch="$VPAC_TARGET_ARCH"
-    if [[ "$name" == ca-certificates-bundle || "$name" == vinix-accounts ]]; then
-      arch=any
-    fi
+    case "$name" in
+      ca-certificates-bundle|vinix-accounts|vinix-filesystem) arch=any ;;
+    esac
     filename="$name-$version-$arch.pkg.tar.zst"
     base_url="https://github.com/$repository/releases/download/$version"
+    printf 'Fetching %s\n' "$filename"
     for suffix in '' .sig; do
       curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 \
         -o "$work/$filename$suffix" "$base_url/$filename$suffix"
