@@ -4,7 +4,7 @@ wifi := string-append(repo, "/tools/m1-wifi")
 
 defpkgbuild(vinix-m1-wifi,
   #:pkgname, "vinix-m1-wifi",
-  #:pkgver, "20261202.3+4a38f229",
+  #:pkgver, "20261202+5774c531",
   #:pkgrel, 1,
   #:pkgdesc, "Vinix Apple M1 Wi-Fi control utility",
   #:packager, "diviocity <diviocity@vlang.io>",
