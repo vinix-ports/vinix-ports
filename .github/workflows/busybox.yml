@@ -59,6 +59,7 @@ on:
           - m1-wifi
           - desktop-profile
           - vinix-x11
+          - vinix-sync
           - witty
           - boot
           - kernel-update
@@ -168,7 +169,7 @@ jobs:
           if-no-files-found: error
 
   build:
-    name: Build ${{ inputs.package_set || 'busybox' }} (${{ matrix.arch }})
+    name: Build ${{ matrix.package_set }} (${{ matrix.arch }})
     if: >-
       !cancelled() && needs.sources.result == 'success' &&
       (needs.vendetta-source.result == 'success' || needs.vendetta-source.result == 'skipped')
@@ -176,6 +177,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        package_set: >-
+          ${{ fromJSON(inputs.package_set == 'vinix-sync' &&
+            '["kernel-update","desktop-runtime","witty","m1-wifi"]' ||
+            format('["{0}"]', inputs.package_set || 'busybox')) }}
         arch: >-
           ${{ fromJSON((inputs.package_set == 'foundation' ||
             (inputs.package_set == 'optional-native' && inputs.stage_release && inputs.ios_runtime_artifact_run) ||
@@ -185,6 +190,9 @@ jobs:
              (inputs.package_set == 'desktop-helpers' && inputs.stage_release && inputs.desktop_helpers_x86_64_artifact_run) ||
              (inputs.package_set == 'boot' && inputs.stage_release && inputs.boot_x86_64_artifact_run)) &&
             '["aarch64"]' || '["x86_64","aarch64"]') }}
+        exclude:
+          - package_set: m1-wifi
+            arch: x86_64
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 90
     env:
@@ -226,7 +234,7 @@ jobs:
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends llvm
           fi
         env:
-          PACKAGE_SET: ${{ inputs.package_set }}
+          PACKAGE_SET: ${{ matrix.package_set }}
 
       - name: Restore the compiled V and vpac toolchain
         id: host-tools
@@ -371,7 +379,7 @@ jobs:
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'
         env:
-          PACKAGE_SET: ${{ inputs.package_set || 'busybox' }}
+          PACKAGE_SET: ${{ matrix.package_set }}
         run: bash .github/workflows/busybox-build.sh "$PACKAGE_SET"
 
       - name: Upload the checked package and checksum
@@ -387,8 +395,8 @@ jobs:
         if: inputs.package_set && inputs.package_set != 'busybox' && inputs.package_set != 'host-tools'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ inputs.package_set }}-packages-${{ matrix.arch }}
-          path: ${{ runner.temp }}/${{ inputs.package_set }}-packages/
+          name: ${{ matrix.package_set }}-packages-${{ matrix.arch }}
+          path: ${{ runner.temp }}/${{ matrix.package_set }}-packages/
           compression-level: 0
           if-no-files-found: error
 
@@ -442,6 +450,7 @@ jobs:
             inputs.package_set == 'm1-wifi' && '["vinix-m1-wifi"]' ||
             inputs.package_set == 'desktop-profile' && '["vinix-release-desktop"]' ||
             inputs.package_set == 'vinix-x11' && '["vinix-x11"]' ||
+            inputs.package_set == 'vinix-sync' && '["vinix-kernel","vinix-desktop","witty","vinix-m1-wifi"]' ||
             inputs.package_set == 'witty' && '["witty"]' ||
             inputs.package_set == 'boot' && '["vinix-kernel","limine"]' ||
             inputs.package_set == 'kernel-update' && '["vinix-kernel"]' ||
@@ -461,7 +470,10 @@ jobs:
     env:
       PACKAGE_NAME: ${{ matrix.package }}
       PACKAGE_REPO: vinix-ports/${{ matrix.package }}
-      PACKAGE_SET: ${{ inputs.package_set || 'busybox' }}
+      PACKAGE_SET: >-
+        ${{ inputs.package_set == 'vinix-sync' &&
+          fromJSON('{"vinix-kernel":"kernel-update","vinix-desktop":"desktop-runtime","witty":"witty","vinix-m1-wifi":"m1-wifi"}')[matrix.package] ||
+          inputs.package_set || 'busybox' }}
       PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' }}
       WIFI_ARTIFACT: ${{ matrix.package == 'vinix-m1-wifi' && 'm1-wifi-packages-aarch64' || 'optional-native-packages-x86_64' }}
     steps:
@@ -515,7 +527,7 @@ jobs:
 
       - name: Verify the previous Wi-Fi package build
         if: >-
-          inputs.wifi_artifact_run && (env.PACKAGE_SET == 'm1-wifi' ||
+          inputs.package_set != 'vinix-sync' && inputs.wifi_artifact_run && (env.PACKAGE_SET == 'm1-wifi' ||
           (env.PACKAGE_NAME == 'vinix-ath10k' && inputs.ios_runtime_artifact_run))
         env:
           GH_TOKEN: ${{ github.token }}
@@ -540,7 +552,7 @@ jobs:
           name: ${{ env.WIFI_ARTIFACT }}
           path: ${{ runner.temp }}/package-download/${{ env.WIFI_ARTIFACT }}
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.wifi_artifact_run || github.run_id }}
+          run-id: ${{ (inputs.package_set != 'vinix-sync' && inputs.wifi_artifact_run) || github.run_id }}
           digest-mismatch: error
 
       - name: Verify the previous iOS runtime build

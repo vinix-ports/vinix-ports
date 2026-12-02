@@ -2,14 +2,14 @@ selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
 arm := string=?("aarch64", arch)
 v-arch := if arm { "arm64" } else { "amd64" }
-revision := "2316a0c4689e9d68532318f6cf40a1be2f9b4178"
+revision := "4a38f229b3e7d05e6b2b39238fbf14af0dea7531"
 repo := string-append("vinix-", revision)
 kernel := string-append(repo, "/kernel")
 image := string-append(kernel, "/bin/vinix")
 
 defpkgbuild(vinix-kernel,
   #:pkgname, "vinix-kernel",
-  #:pkgver, "20261202.2+2316a0c4",
+  #:pkgver, "20261202.3+4a38f229",
   #:pkgrel, 1,
   #:pkgdesc, "Vinix kernel for Limine",
   #:packager, "diviocity <diviocity@vlang.io>",
@@ -20,7 +20,7 @@ defpkgbuild(vinix-kernel,
   #:makedepends, ["musl", "linux-headers"],
   #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision),
                  "90-vinix-boot-update.hook"),
-  #:sha256sums, ["2b4e6f02a7bc1882e72b8408928033a5857e61ab1a1625e10d6873409f4be749",
+  #:sha256sums, ["67ecc92de78e9e10016b57b406287ee2a3f4bbbd1be1605d720bfd612781306e",
                  "940ed43bc959fa6ec685c1ff7c4848db640928018e16bfd52c346cda7bfcd177"],
   #:prepare, fn() {
     run("test", "-f", string-append(repo, "/tools/boot-update/bootslots/config.v"))
