@@ -1,14 +1,14 @@
 selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
 v-arch := if string=?("aarch64", arch) { "arm64" } else { "amd64" }
-revision := "7598ea62a471958c705b7aca231b4b9837b8693f"
+revision := "87450a3b1d1289e5c79644e098ca8d50c9cfe956"
 repo := string-append("vinix-", revision)
 ui2-revision := "74dff021511f871411a47dc37a778c7aa93e681a"
 ui2 := string-append("ui2-", ui2-revision)
 
 defpkgbuild(vinix-airdrop,
   #:pkgname, "vinix-airdrop",
-  #:pkgver, "20261202.4+7598ea62",
+  #:pkgver, "20261202.4+87450a3b",
   #:pkgrel, 1,
   #:pkgdesc, "Vinix AirDrop desktop client",
   #:packager, "diviocity <diviocity@vlang.io>",
@@ -19,7 +19,7 @@ defpkgbuild(vinix-airdrop,
   #:makedepends, ["gcc", "linux-headers"],
   #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision),
                  string-append(ui2, ".tar.gz::https://codeload.github.com/vlang/ui2/tar.gz/", ui2-revision)),
-  #:sha256sums, ["1fa9134d8450267ff652f0131493979620168a37057eccd80a41e50c41469252",
+  #:sha256sums, ["3861e92863736f3a8b6d859ca35701d13ed57845b4b53404a086889ab98903be",
                  "dc397b3f1b239187d33298c13179c7e68cb83e5d9df846f87a41d4b504fe3caa"],
   #:build, fn() {
     root := get-environment-variable("VPAC_MAKEPKG_ROOT")
