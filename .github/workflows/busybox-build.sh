@@ -150,6 +150,10 @@ elif [[ "$package_set" == desktop-runtime || "$package_set" == desktop-profile ]
     vpac --recipe-run "$PWD/tools/recipe-metadata.vile" check >"$work/profile-metadata.tsv"
   mapfile -t roots < <(awk -F '\t' '$1 == "depends" {sub(/[<>=].*/, "", $2); print $2}' "$work/profile-metadata.tsv")
   [[ "${#roots[@]}" -gt 0 ]]
+  if [[ "$package_set" == desktop-runtime ]]; then
+    v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
+    roots+=(linux-headers)
+  fi
   client="$work/sdk-$package_set"
   feed install-https "$work/keys" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot "${roots[@]}"
   [[ ! -x "$client/root/usr/bin/gcc" ]]

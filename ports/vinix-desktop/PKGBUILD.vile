@@ -2,31 +2,52 @@ selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
 arm := string=?("aarch64", arch)
 release := "https://github.com/vinix-ports/vinix-desktop/releases/download/inputs-20261130.9faf6dd8/"
+accounts-revision := "6b56667b975f8919243e57d3447e28345e50134f"
+accounts-source := string-append("vinix-", accounts-revision)
+v-arch := if arm { "arm64" } else { "amd64" }
 
 defpkgbuild(vinix-desktop,
   #:pkgname, "vinix-desktop",
   #:pkgver, "20261130+9faf6dd8",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Vinix compositor, built-in apps, login session and desktop services",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://github.com/vlang/vinix",
   #:license, "GPL-2.0-or-later",
   #:depends, ["musl", "busybox", "vinix-accounts", "vinix-pkg"],
+  #:makedepends, ["linux-headers"],
   #:backup, ["etc/vinix-packages/config.json"],
   #:source, list(string-append(release, "vinix-desktop-", arch, ".tar.zst"),
-                 "https://raw.githubusercontent.com/vlang/vinix/36f68c76c8ad4bbc550835023575131b3846c350/LICENSE"),
+                 "https://raw.githubusercontent.com/vlang/vinix/36f68c76c8ad4bbc550835023575131b3846c350/LICENSE",
+                 string-append(accounts-source, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", accounts-revision)),
   #:sha256sums, list(
     if arm {
       "baa5aa61159d7ca5b1100e2be8382f83f715afdd61844a48fb584de55afae0fd"
     } else {
       "f84b47b09f6cb1518a78d3661f1ec2fae91c5be66cc8ae94addf71a5a6ec95a9"
     },
-    "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"),
+    "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+    "9a6f8f6e6de2fb9286e36553600467d899e73e7c3276aa866c43ef5624e9d2b6"),
+  #:build, fn() {
+    ; The sudo client and the daemon that accepts its requests share a protocol.
+    ; Retain the audited desktop payload and compile only these two programs.
+    source := string-append(srcdir(), "/", accounts-source)
+    paths := string-append("@vlib|", source, "|", source, "/tools/accounts")
+    for-each(fn(program) {
+      run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc",
+          "-enable-globals", "-gc", "none", "-manualfree", "-path", paths,
+          "-d", "no_backtrace", "-d", "no_segfault_handler",
+          "-cflags", "-static -O2 -std=gnu11 -D_GNU_SOURCE", "-o", program,
+          string-append(source, "/tools/accounts/", program, ".v"))
+    }, list("sudo", "authd"))
+    run("install", "-Dm755", "sudo", "native-layer/usr/bin/sudo")
+    run("install", "-Dm755", "authd", "native-layer/usr/sbin/vinix-authd")
+  },
   #:check, fn() {
     for-each(fn(program) {
       run("test", "-x", string-append("native-layer/usr/", program))
-    }, list("bin/vinix-desktop", "bin/vinix-package", "bin/vinix-service-runner",
+    }, list("bin/vinix-desktop", "bin/vinix-package", "bin/vinix-service-runner", "bin/sudo",
             "sbin/vinix-account", "sbin/vinix-authd", "sbin/vinix-session", "sbin/vinix-system"))
     run("test", "-L", "native-layer/usr/bin/vinix-files")
     if arm {
