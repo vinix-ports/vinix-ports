@@ -1,0 +1,131 @@
+name: Repack and stage the audited vpac runtime
+
+on:
+  workflow_dispatch:
+    inputs:
+      archive_asset:
+        description: Asset ID of the draft containing the audited package archives
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  repack:
+    if: github.repository == 'vinix-ports/vinix-ports' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      packages: ${{ steps.manifest.outputs.packages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the draft build inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_ID: ${{ inputs.archive_asset }}
+        run: |
+          [[ "$ASSET_ID" =~ ^[0-9]+$ ]]
+          endpoint="repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID"
+          digest="$(gh api "$endpoint" | jq -er '
+            select(.name == "vpac-runtime-inputs.tar" and .state == "uploaded") |
+            .digest | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")')"
+          gh api "$endpoint" -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/vpac-runtime-inputs.tar"
+          printf '%s  %s\n' "$digest" "$RUNNER_TEMP/vpac-runtime-inputs.tar" | sha256sum --strict -c -
+
+      - name: Fetch the signed host toolchain
+        id: host-tools
+        env:
+          TOOLCHAIN_KEY: ubuntu-24.04-host-tools-x86_64-${{ hashFiles('.github/workflows/host-tools-build.sh', '.github/workflows/busybox-sources.sh', 'ports/vpac/*.patch') }}
+        run: bash .github/workflows/restore-published-host-tools.sh "$TOOLCHAIN_KEY"
+
+      - name: Install archive development tools
+        run: |
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends libarchive-dev libarchive-tools zstd
+
+      - name: Preserve payloads and update the packager metadata
+        id: manifest
+        if: steps.host-tools.outputs.found == 'true'
+        run: |
+          bash .github/workflows/repack-vpac-runtime.sh
+          packages="$(awk -F '\t' '$3 == "x86_64" {print $1}' release-recipes/vpac-runtime-reuse.tsv | jq -Rsc 'split("\n") | map(select(length > 0))')"
+          printf 'packages=%s\n' "$packages" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reuse-packages-x86_64
+          path: ${{ runner.temp }}/reuse-packages-x86_64/
+          compression-level: 0
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reuse-packages-aarch64
+          path: ${{ runner.temp }}/reuse-packages-aarch64/
+          compression-level: 0
+          if-no-files-found: error
+
+  stage:
+    name: Sign and stage ${{ matrix.package }}
+    needs: repack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: release-signing
+    concurrency: package-release-${{ matrix.package }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        package: ${{ fromJSON(needs.repack.outputs.packages) }}
+    env:
+      PACKAGE_SET: reuse
+      PACKAGE_NAME: ${{ matrix.package }}
+      PACKAGE_REPO: vinix-ports/${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: reuse-packages-*
+          path: ${{ runner.temp }}/package-download
+          digest-mismatch: error
+
+      - name: Verify the repacked archives
+        id: checked
+        run: bash .github/workflows/package-release.sh verify
+
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: publisher
+        with:
+          client-id: ${{ secrets.VINIX_PUBLISHER_CLIENT_ID }}
+          private-key: ${{ secrets.VINIX_PUBLISHER_PRIVATE_KEY }}
+          owner: vinix-ports
+          repositories: ${{ matrix.package }}
+          permission-contents: write
+
+      - name: Read existing draft assets
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          PACKAGE_VERSION: ${{ steps.checked.outputs.version }}
+        run: bash .github/workflows/package-release.sh inspect
+
+      - name: Sign and verify both package archives
+        env:
+          PACKAGE_VERSION: ${{ steps.checked.outputs.version }}
+          VINIX_SIGNING_SUBKEY: ${{ secrets.VINIX_SIGNING_SUBKEY }}
+          VINIX_SIGNING_PASSPHRASE: ${{ secrets.VINIX_SIGNING_PASSPHRASE }}
+        run: bash .github/workflows/package-release.sh sign
+
+      - name: Stage the assets in the package release
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          PACKAGE_VERSION: ${{ steps.checked.outputs.version }}
+        run: bash .github/workflows/package-release.sh upload

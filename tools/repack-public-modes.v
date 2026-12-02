@@ -14,6 +14,8 @@ const revisions = {
 	'xorg-server':      2
 }
 const metadata_files = ['.PKGINFO', '.BUILDINFO', '.MTREE']
+const release_packager = 'diviocity <diviocity@vlang.io>'
+const packager_field = '  #:packager, "' + release_packager + '",'
 
 struct Entry {
 	kind    string
@@ -111,10 +113,11 @@ fn main() {
 }
 
 fn run() ! {
-	options := portlib.args(os.args[1..], 'repack-public-modes.v ARCH PACKAGE COVERAGE OLD_RECIPE RECIPE OUTPUT', 6, 6, [], [])!
+	options := portlib.args(os.args[1..], 'repack-public-modes.v ARCH PACKAGE COVERAGE OLD_RECIPE RECIPE OUTPUT [--packager-only]', 6, 6, ['packager-only'], [])!
+	packager_only := options.has('packager-only')
 	arch := portlib.architecture(options.pos[0])!
 	name := options.pos[1]
-	portlib.require(name in revisions, 'unsupported package: ${name}')!
+	portlib.require(packager_only || name in revisions, 'unsupported package: ${name}')!
 	coverage, old_recipe, recipe, out := os.real_path(options.pos[2]), os.real_path(options.pos[3]), os.real_path(options.pos[4]), os.real_path(options.pos[5])
 	rows := portlib.tsv(coverage)!.filter(it['package'] == name)
 	portlib.require(rows.len == 1, '${name}: expected one coverage record')!
@@ -123,14 +126,24 @@ fn run() ! {
 	portlib.require(row['status'] == 'verified' && row['source_recipe'] == name, '${name}: missing verified source archive')!
 	portlib.require(portlib.sha(original)! == row['archive_sha256'] && portlib.sha(old_recipe)! == row['recipe_sha256'],
 		'${name}: original archive or recipe checksum changed')!
-	portlib.require(os.read_file(recipe)! == revised_recipe(old_recipe, name)!, '${name}: recipe changes exceed the package release and permission fix')!
 	old_version := row['version']
-	at := old_version.last_index('-') or { return error('missing package release') }
-	previous := strconv.atoi(old_version[at + 1..])!
-	release := revisions[name]
-	new_version := old_version[..at] + '-${release}'
-	portlib.require(release > previous && os.base(original) == '${name}-${old_version}-${arch}.pkg.tar.zst',
-		'${original}: archive architecture or package release mismatch')!
+	new_version := if packager_only {
+		lines := os.read_file(recipe)!.split('\n')
+		portlib.require(lines.filter(it == packager_field).len == 1
+			&& lines.filter(it != packager_field).join('\n') == os.read_file(old_recipe)!,
+			'${name}: recipe changes exceed the packager field')!
+		old_version
+	} else {
+		portlib.require(os.read_file(recipe)! == revised_recipe(old_recipe, name)!,
+			'${name}: recipe changes exceed the package release and permission fix')!
+		at := old_version.last_index('-') or { return error('missing package release') }
+		previous := strconv.atoi(old_version[at + 1..])!
+		release := revisions[name]
+		portlib.require(release > previous, '${name}: package release must increase')!
+		old_version[..at] + '-${release}'
+	}
+	portlib.require(os.base(original) == '${name}-${old_version}-${arch}.pkg.tar.zst',
+		'${original}: archive name, architecture or package release mismatch')!
 	before, metadata := package_entries(original)!
 	mut info := metadata['.PKGINFO']
 	mut build := metadata['.BUILDINFO']
@@ -152,7 +165,16 @@ fn run() ! {
 	info = replace_field(info, 'pkgver', old_version, new_version)!
 	build = replace_field(build, 'pkgver', old_version, new_version)!
 	build = replace_field(build, 'pkgbuild_sha256sum', row['recipe_sha256'], portlib.sha(recipe)!)!
-	build += 'pkgsource_sha256sum = ${row['archive_sha256']}\npkgsource_pkgbuild_sha256sum = ${row['recipe_sha256']}\n'
+	if packager_only {
+		info = replace_field(info, 'packager', 'Vinix bootstrap', release_packager)!
+		build = replace_field(build, 'packager', 'Vinix bootstrap', release_packager)!
+	}
+	// Retain earlier provenance when the input was already repacked.
+	build += if 'pkgsource_sha256sum' in portlib.metadata(build) {
+		'pkgprevious_sha256sum = ${row['archive_sha256']}\npkgprevious_pkgbuild_sha256sum = ${row['recipe_sha256']}\n'
+	} else {
+		'pkgsource_sha256sum = ${row['archive_sha256']}\npkgsource_pkgbuild_sha256sum = ${row['recipe_sha256']}\n'
+	}
 	os.mkdir_all(out)!
 	archive_name := '${name}-${new_version}-${arch}.pkg.tar.zst'
 	target := os.join_path(out, archive_name)
@@ -167,7 +189,7 @@ fn run() ! {
 	mut changed := map[string]int{}
 	mut top := map[string]bool{}
 	for path, entry in before {
-		mode := public_mode(name, path, entry)
+		mode := if packager_only { entry.mode } else { public_mode(name, path, entry) }
 		expected[path] = Entry{entry.kind, mode, entry.content}
 		top[path.all_before('/')] = true
 		if mode != entry.mode {
