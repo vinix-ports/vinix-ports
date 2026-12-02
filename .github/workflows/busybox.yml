@@ -54,6 +54,9 @@ on:
       foundation_artifact_run:
         description: Optional main-branch run ID with an existing foundation build
         type: string
+      media_player_artifact_run:
+        description: Optional main-branch run ID with checked mpv and libmpv builds
+        type: string
 
 permissions:
   actions: read
@@ -223,6 +226,29 @@ jobs:
           path: ${{ runner.temp }}/host-tools/*.tar.zst
           compression-level: 0
           if-no-files-found: error
+
+      - name: Verify the previous media player build
+        if: inputs.package_set == 'media-player' && inputs.media_player_artifact_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_RUN: ${{ inputs.media_player_artifact_run }}
+        run: |
+          [[ "$PREVIOUS_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS_RUN" |
+            jq -e --arg repo "$GITHUB_REPOSITORY" '
+              .head_branch == "main" and .head_repository.full_name == $repo and
+              .path == ".github/workflows/busybox.yml" and .event == "workflow_dispatch" and
+              .status == "completed"' >/dev/null
+
+      - name: Restore checked mpv and libmpv packages
+        if: inputs.package_set == 'media-player' && inputs.media_player_artifact_run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: media-player-partial-${{ matrix.arch }}
+          path: ${{ runner.temp }}/media-player-inputs
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.media_player_artifact_run }}
+          digest-mismatch: error
 
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'

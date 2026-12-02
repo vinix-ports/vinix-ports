@@ -66,6 +66,33 @@ collect_package() {
   (cd "$output" && sha256sum -- "${archive##*/}" > SHA256SUMS)
 }
 
+restore_mpv_packages() {
+  local name archive receipt
+  local expected_recipe
+  expected_recipe=$(sha256sum ports/mpv/PKGBUILD.vile | cut -d ' ' -f1)
+  for name in mpv libmpv; do
+    archive="$RUNNER_TEMP/media-player-inputs/$name/$name-0.39.0-1-$VPAC_TARGET_ARCH.pkg.tar.zst"
+    receipt="$(cd "$(dirname "$archive")" && sha256sum -- "${archive##*/}")"
+    [[ "$receipt" == "$(cat "$(dirname "$archive")/SHA256SUMS")" ]]
+    bsdtar -xOf "$archive" .BUILDINFO | grep -Fx "pkgbuild_sha256sum = $expected_recipe"
+    archives["$name"]="$archive"
+  done
+}
+
+cache_vendetta_source() {
+  local url=https://gitly.divio.city/me/vendetta
+  local revision=d81505db14fa82ca3fd312aab073a648c7b38fbc
+  local attempt
+  git init --quiet "$work/vendetta"
+  for attempt in 1 2 3; do
+    if timeout --kill-after=5s 45s git -C "$work/vendetta" -c http.version=HTTP/1.1 \
+      fetch --quiet --no-tags --depth=1 "$url" "$revision"; then
+      break
+    fi
+  done
+  git -C "$work/vendetta" checkout --quiet --detach "$revision"
+}
+
 load_released_packages() {
   local name selected repository version arch filename base_url suffix
   gpg --batch --dearmor --output "$work/release.gpg" ports/vinix-keyring/vinix-release.asc
@@ -153,6 +180,13 @@ elif [[ "$package_set" == media-libraries || "$package_set" == libplacebo || "$p
       sed -e "s|^path-gpg = .*|path-gpg = \"$work/player-key/verify/\"|" \
           -e 's|^repositories = .*|repositories = list()|' "$work/sdk-media/config.vile" > "$work/sdk-player-local.vile"
       fakeroot -- vpac --config "$work/sdk-player-local.vile" i --noconfirm "$player_input"
+    elif [[ "$name" == mpv && -d "$RUNNER_TEMP/media-player-inputs" ]]; then
+      restore_mpv_packages
+    elif [[ "$name" == vendetta ]]; then
+      cache_vendetta_source
+      # Vile still checks out the pinned commit from the local source cache.
+      GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.file://$work/vendetta.insteadOf" \
+        GIT_CONFIG_VALUE_0=https://gitly.divio.city/me/vendetta build_package "$name"
     else
       build_package "$name"
     fi
