@@ -23,7 +23,9 @@ defpkgbuild(vinix-kernel,
   #:sha256sums, ["9295fe3f8212a2ebf790cedd3cd66718aafca0fbc7e61bacc5d8d7ef256714b9",
                  "19f8c18f090d8ae095abf79a34b4a1e5d4d907372952a7f4a42b1dde73502a75", "940ed43bc959fa6ec685c1ff7c4848db640928018e16bfd52c346cda7bfcd177"],
   #:prepare, fn() {
-    run("git", "-C", repo, "apply", "--unidiff-zero", string-append(srcdir(), "/managed-boot.patch"))
+    run("env", "-u", "GIT_DIR", "-u", "GIT_WORK_TREE", string-append("GIT_CEILING_DIRECTORIES=", srcdir()),
+        "git", "-C", repo, "apply", "--unidiff-zero", string-append(srcdir(), "/managed-boot.patch"))
+    run("test", "-f", string-append(repo, "/tools/boot-update/bootslots/config.v"))
     run(string-append(kernel, "/get-deps"))
   },
   #:build, fn() {
