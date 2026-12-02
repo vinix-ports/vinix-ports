@@ -331,6 +331,13 @@ See `/srv/vinix-build/rolling-boot.OjrqOO/boot-evidence.sha256` on the build
 worker, manifest SHA-256
 `d5ae9881eff198018870645892acbdc39b179f064e1f1286610d5b35e4f5cf27`.
 
+The signed index from workflow run `46805801465` was deployed to
+`https://vinix.divio.city`. Cold vpac installs verified both packages from
+the public feed on each architecture. Their installed kernel and EFI loader
+matched the tested ISO. See
+`/srv/vinix-build/rolling-boot.OjrqOO/public-install.yKb2xd/install-receipts.sha256`,
+manifest SHA-256 `877db317e5a6e9bcd6fe6c02195fd18ea58789c25f38a5062e23055d87579745`.
+
 The package payload is available to the ISO assembler and package manager.
 An installed disk still boots from its EFI partition. Updating that copy
 and keeping a bootable fallback need an installed-system upgrade test.
