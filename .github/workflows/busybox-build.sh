@@ -138,28 +138,23 @@ EOF
 elif [[ "$package_set" == limine ]]; then
   release_packages=(limine)
   build_package limine
-elif [[ "$package_set" == desktop-runtime ]]; then
-  release_packages=(vinix-desktop)
-  mapfile -t reused < <(awk -F '\t' -v arch="$VPAC_TARGET_ARCH" '$3 == arch {print $1}' \
-    release-recipes/vpac-runtime-reuse.tsv release-recipes/vpac-runtime-linked.tsv)
-  sdk=(musl attr zlib ncurses libseccomp ca-certificates-bundle openssl vinix-accounts
-       busybox ssl-client vpac vinix-pkg "${reused[@]}")
-  feed keys "$work/keys"
-  load_released_packages "${sdk[@]}"
-  install_sdk desktop-runtime "${sdk[@]}"
-  build_package vinix-desktop
-elif [[ "$package_set" == desktop-profile ]]; then
-  release_packages=(vinix-release-desktop)
+elif [[ "$package_set" == desktop-runtime || "$package_set" == desktop-profile ]]; then
+  if [[ "$package_set" == desktop-runtime ]]; then
+    package=vinix-desktop
+  else
+    package=vinix-release-desktop
+  fi
+  release_packages=("$package")
   feed trust "$work/keys" "$PWD/ports/vinix-keyring/vinix-release.asc" 43AAC57E329A02F244CCF5183EA5049413CA8DCE
-  VINIX_RECIPE="$PWD/ports/vinix-release-desktop/PKGBUILD.vile" \
+  VINIX_RECIPE="$PWD/ports/$package/PKGBUILD.vile" \
     vpac --recipe-run "$PWD/tools/recipe-metadata.vile" check >"$work/profile-metadata.tsv"
   mapfile -t roots < <(awk -F '\t' '$1 == "depends" {sub(/[<>=].*/, "", $2); print $2}' "$work/profile-metadata.tsv")
   [[ "${#roots[@]}" -gt 0 ]]
-  client="$work/sdk-desktop-profile"
+  client="$work/sdk-$package_set"
   feed install-https "$work/keys" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot "${roots[@]}"
   [[ ! -x "$client/root/usr/bin/gcc" ]]
   export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
-  build_package vinix-release-desktop
+  build_package "$package"
 elif [[ "$package_set" == foundation ]]; then
   release_packages=(vinix-filesystem vinix-accounts netbase vinix-release busybox-init)
   feed keys "$work/keys"
