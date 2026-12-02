@@ -410,3 +410,21 @@ records. A separate AArch64 transaction installed and validated the iOS runner.
 See `/srv/vinix-build/native-tools-delivery.9zyW7o/install-receipts.sha256` on
 the build worker, manifest SHA-256
 `f77f639aba4bdd3ab769aaa4540944287db49e0d0e5b313678e4035ff3976dab`.
+
+## Upstream sync and kernel boot slots
+
+The Vinix ports fork merged upstream `d60707a9` in `2316a0c4`. The
+`20261202.2+2316a0c4-1` kernel, desktop init, security and volume packages
+use that fork revision. `vinix-x11 0.1.0-2` uses the same revision and the
+maintained X11 bridge generator. Signed index run `46839636502` selected
+those packages for both architectures.
+
+Managed-boot preview run `46840132251` verified both ISO kernels and EFI
+loaders against their package bytes and checked the installed slot A image.
+The build worker ran the installed-disk fixture with the separately verified
+signed replacement kernel and updater. x86_64 booted the replacement under
+BIOS and UEFI. AArch64 booted the replacement under UEFI. Both restored the
+retained kernel selection and booted it. The fixture invokes the updater
+directly. The worker stores the serial logs in
+`/srv/vinix-build/upstream-sync.Qe6iHz`, with `kernel-boot.sha256` digest
+`4ae9b6466f31ea465366f1c53fb0fddcb33443b602d2ff0cab18a312d9c2fea7`.
