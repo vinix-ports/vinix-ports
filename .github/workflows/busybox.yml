@@ -196,10 +196,14 @@ jobs:
           fi
           for attempt in 1 2 3; do
             if sudo apt-get -o Acquire::Languages=none -o Acquire::Retries=3 \
+              -o Acquire::By-Hash=force \
               -o Acquire::https::No-Cache=true -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update; then
               break
             fi
             [[ "$attempt" != 3 ]]
+            if [[ "$VPAC_TARGET_ARCH" == aarch64 && "$attempt" == 1 ]]; then
+              sudo sed -i 's|https://ports.ubuntu.com/ubuntu-ports|https://ftp.fau.de/ubuntu-ports|g' /etc/apt/sources.list.d/ubuntu.sources
+            fi
             sleep 10
           done
           sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
