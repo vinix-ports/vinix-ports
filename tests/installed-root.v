@@ -126,32 +126,33 @@ fn (client &Client) library(name string, search []string) string {
 }
 
 fn (mut client Client) symbol_versions(path string, providers map[string]string) ! {
-	// objdump -p prints the version tables without dumping a line per symbol.
-	result := os.exec(['objdump', '-p', client.root + '/' + path])
-	if result.exit_code != 0 { return error('objdump ${path}: ${result.output}') }
+	// readelf decodes the target ELF version tables on either host architecture.
+	result := os.exec(['readelf', '--wide', '--version-info', client.root + '/' + path])
+	if result.exit_code != 0 { return error('readelf ${path}: ${result.output}') }
 	mut section := ''
 	mut provider := ''
 	for line in result.output.split_into_lines() {
 		entry := line.trim_space()
-		if entry in ['Version definitions:', 'Version References:'] {
-			section = entry
-		} else if entry == '' {
-			section = ''
-		} else if section == 'Version definitions:' {
-			words := entry.fields()
-			// A single indented name is an inherited version.
-			if words.len == 4 { client.exports[path] << words[3] }
-		} else if section == 'Version References:' {
-			if entry.starts_with('required from ') {
-				lib := entry.all_after('required from ').trim_right(':')
+		if entry.starts_with('Version ') && entry.contains(' section ') {
+			section = entry.all_after('Version ').all_before(' section ')
+			provider = ''
+		} else if section == 'definition' && entry.contains(' Rev: ') {
+			name := entry.all_after(' Name: ').trim_space()
+			if name == '' { return error('missing version definition in ${path}: ${entry}') }
+			client.exports[path] << name
+		} else if section == 'needs' {
+			if entry.contains(' File: ') {
+				lib := entry.all_after(' File: ').all_before(' Cnt: ').trim_space()
 				provider = providers[lib] or { return error('${path} names unknown version provider ${lib}') }
-			} else {
-				words := entry.fields()
-				if provider == '' || words.len != 4 { return error('unexpected version reference in ${path}: ${entry}') }
+			} else if entry.contains(' Name: ') {
+				name := entry.all_after(' Name: ').all_before(' Flags: ').trim_space()
+				flags := entry.all_after(' Flags: ').all_before(' Version: ').fields()
+				if provider == '' || name == '' || flags.len == 0 {
+					return error('unexpected version reference in ${path}: ${entry}')
+				}
 				// VER_FLG_WEAK lets the requested version be absent.
-				flags := strconv.parse_uint(words[1], 0, 16)!
-				if (flags & 2) == 0 {
-					client.imports << VersionUse{consumer: path, provider: provider, version: words[3]}
+				if 'WEAK' !in flags {
+					client.imports << VersionUse{consumer: path, provider: provider, version: name}
 				}
 			}
 		}
