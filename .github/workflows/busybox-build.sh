@@ -3,7 +3,7 @@ set -euo pipefail
 
 [[ "$(uname -m)" == "$VPAC_TARGET_ARCH" ]]
 package_set="${1:-busybox}"
-[[ "$package_set" == busybox || "$package_set" == runtime || "$package_set" == foundation ]]
+[[ "$package_set" == busybox || "$package_set" == runtime || "$package_set" == foundation || "$package_set" == abi ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -40,11 +40,10 @@ install_sdk() {
   export VPAC_MAKEPKG_DB="$work/sdk-$stage/db"
 }
 
-if [[ "$package_set" == foundation ]]; then
-  release_packages=(vinix-filesystem vinix-accounts netbase vinix-release busybox-init)
-  feed keys "$work/keys"
+load_released_packages() {
+  local name selected repository version arch filename base_url suffix
   gpg --batch --dearmor --output "$work/release.gpg" ports/vinix-keyring/vinix-release.asc
-  for name in musl ca-certificates-bundle openssl ssl-client busybox; do
+  for name in "$@"; do
     IFS=$'\t' read -r selected repository version < <(awk -F '\t' -v name="$name" '$1 == name' index.tsv)
     [[ "$selected" == "$name" && "$repository" == "vinix-ports/$name" ]]
     arch="$VPAC_TARGET_ARCH"
@@ -60,8 +59,27 @@ if [[ "$package_set" == foundation ]]; then
     # feed publish signs its own copies using the isolated SDK key.
     rm -- "$work/$filename.sig"
   done
+}
+
+if [[ "$package_set" == foundation ]]; then
+  release_packages=(vinix-filesystem vinix-accounts netbase vinix-release busybox-init)
+  feed keys "$work/keys"
+  load_released_packages musl ca-certificates-bundle openssl ssl-client busybox
   install_sdk foundation musl ca-certificates-bundle openssl ssl-client busybox
   for name in "${release_packages[@]}"; do
+    build_package "$name"
+  done
+elif [[ "$package_set" == abi ]]; then
+  release_packages=(linux-headers attr zlib ncurses libseccomp)
+  v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
+  ln -s vinix-cc "$work/bin/vinix-c++"
+  v -cc gcc -gc none -o "$work/bin/vinix-run" tools/vinix-run.v
+  v -cc gcc -gc none -o "$work/bin/vinix-configure" tools/vinix-configure.v
+  feed keys "$work/keys"
+  load_released_packages musl
+  build_package linux-headers
+  install_sdk abi musl linux-headers
+  for name in attr zlib ncurses libseccomp; do
     build_package "$name"
   done
 else

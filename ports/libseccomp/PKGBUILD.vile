@@ -6,7 +6,7 @@ musl := if arm { "musl>=1.2.6-4" } else { "musl" }
 defpkgbuild(libseccomp,
   #:pkgname, "libseccomp",
   #:pkgver, "2.5.5",
-  #:pkgrel, if arm { 2 } else { 1 },
+  #:pkgrel, 3,
   #:pkgdesc, "Library and tools for Linux syscall filtering",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],

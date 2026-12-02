@@ -8,7 +8,7 @@ prefix := if string?(cross) { cross } else { "" }
 defpkgbuild(zlib,
   #:pkgname, "zlib",
   #:pkgver, "1.4",
-  #:pkgrel, if arm { 3 } else { 2 },
+  #:pkgrel, 4,
   #:pkgdesc, "DEFLATE compression library and development headers",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
