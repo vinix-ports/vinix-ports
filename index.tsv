@@ -94,6 +94,7 @@ libxt	vinix-ports/libxt	1.3.1-1
 libxtst	vinix-ports/libxtst	1.2.5-2
 libxv	vinix-ports/libxv	1.0.12-1
 libxxf86vm	vinix-ports/libxxf86vm	1.1.5-1
+limine	vinix-ports/limine	12.9.3-2
 linux-headers	vinix-ports/linux-headers	6.6-1
 llvm17-dev	vinix-ports/llvm17-dev	17.0.6-1
 llvm17-libs	vinix-ports/llvm17-libs	17.0.6-2
@@ -141,6 +142,7 @@ vim	vinix-ports/vim	9.2.1352-2
 vinix-accounts	vinix-ports/vinix-accounts	0.1.0-2
 vinix-desktop-init	vinix-ports/vinix-desktop-init	20261130-2
 vinix-filesystem	vinix-ports/vinix-filesystem	0.1.0-2
+vinix-kernel	vinix-ports/vinix-kernel	20261202+36f68c76-1
 vinix-keyring	vinix-ports/vinix-keyring	20261202-1
 vinix-pkg	vinix-ports/vinix-pkg	1.0.0-2
 vinix-release	vinix-ports/vinix-release	0.1.0-2
