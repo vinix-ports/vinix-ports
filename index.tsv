@@ -1,6 +1,7 @@
 package	repository	tag
 acl	vinix-ports/acl	2.3.2-1
 argp-standalone	vinix-ports/argp-standalone	1.5.0-1
+at-spi2-core	vinix-ports/at-spi2-core	2.58.3-1
 attr	vinix-ports/attr	2.5.2-3
 bdftopcf	vinix-ports/bdftopcf	1.1.2-2
 binutils	vinix-ports/binutils	2.43.1-5
@@ -15,6 +16,7 @@ bzip2	vinix-ports/bzip2	1.0.8-2
 c-ares	vinix-ports/c-ares	1.34.9-1
 ca-certificates	vinix-ports/ca-certificates	20261020-1
 ca-certificates-bundle	vinix-ports/ca-certificates-bundle	20261020-3
+cairo	vinix-ports/cairo	1.18.4-1
 curl	vinix-ports/curl	8.14.1-1
 dbus	vinix-ports/dbus	1.16.4-1
 elfutils	vinix-ports/elfutils	0.191-1
@@ -34,6 +36,7 @@ fribidi	vinix-ports/fribidi	1.0.16-1
 gc	vinix-ports/gc	8.2.8-1
 gcc	vinix-ports/gcc	14.2.0-4
 gcc-libs	vinix-ports/gcc-libs	14.2.0-3
+gdk-pixbuf	vinix-ports/gdk-pixbuf	2.44.8-1
 git	vinix-ports/git	2.47.3-1
 glib	vinix-ports/glib	2.90.2-1
 glu	vinix-ports/glu	9.0.3-1
@@ -41,6 +44,7 @@ glu-headers	vinix-ports/glu-headers	9.0.3-1
 gmp	vinix-ports/gmp	6.3.0-3
 gnupg	vinix-ports/gnupg	2.4.9-1
 gpgme	vinix-ports/gpgme	1.24.1-1
+gtk3	vinix-ports/gtk3	3.24.52-1
 harfbuzz	vinix-ports/harfbuzz	14.5.0-1
 hwdata-pci	vinix-ports/hwdata-pci	0.393-1
 iputils-ping	vinix-ports/iputils-ping	20250605-1
@@ -131,6 +135,7 @@ npth	vinix-ports/npth	1.6-1
 openssh-client	vinix-ports/openssh-client	9.9p2-1
 openssh-server	vinix-ports/openssh-server	10.6p2-1
 openssl	vinix-ports/openssl	3.5.9-6
+pango	vinix-ports/pango	1.56.4-1
 patch	vinix-ports/patch	2.7.6-1
 pcre2	vinix-ports/pcre2	10.49-2
 pinentry	vinix-ports/pinentry	1.3.1-1
