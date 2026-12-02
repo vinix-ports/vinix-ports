@@ -132,6 +132,7 @@ jobs:
 
       - name: Reuse V from the earlier tool bundle
         if: steps.host-v.outcome == 'success' && steps.host-v.outputs.cache-hit != 'true' && steps.v-sources.outputs.hash == '9cf078bf557294a19d439028aff7229f6ce6c98260404075fe2d5befab3f89bb'
+        id: previous-tools
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -140,6 +141,10 @@ jobs:
           github-token: ${{ github.token }}
           run-id: 46778868364
           digest-mismatch: error
+
+      - name: Discard an unsuccessful tool bundle download
+        if: steps.previous-tools.outcome == 'failure'
+        run: rm -rf -- "$RUNNER_TEMP/previous-host-tools"
 
       - name: Download the shared host tool sources
         if: steps.host-tools.outputs.cache-hit != 'true' && steps.published-tools.outputs.found != 'true'
@@ -160,15 +165,8 @@ jobs:
           path: ${{ runner.temp }}/host-v/
           key: ${{ steps.host-v.outputs.cache-primary-key }}
 
-      - name: Cache the compiled toolchain before package builds
-        if: steps.host-tools.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/host-tools/
-          key: ${{ steps.host-tools.outputs.cache-primary-key }}
-
       - name: Smoke-test the extracted toolchain
-        if: inputs.package_set == 'host-tools'
+        if: steps.host-tools.outputs.cache-hit != 'true' || inputs.package_set == 'host-tools'
         run: |
           tools="$(mktemp -d "$RUNNER_TEMP/check-tools.XXXXXX")"
           tar -C "$tools" --zstd -xf "$RUNNER_TEMP/host-tools/vinix-host-tools-ubuntu-24.04-$(uname -m).tar.zst"
@@ -187,6 +185,13 @@ jobs:
           repositories = list()
           CONFIG
           "$tools/bin/vpac" --config "$tools/vpac.vile" search --local --quiet
+
+      - name: Cache the checked toolchain before package builds
+        if: steps.host-tools.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/host-tools/
+          key: ${{ steps.host-tools.outputs.cache-primary-key }}
 
       - name: Upload the checked toolchain
         if: inputs.package_set == 'host-tools'
