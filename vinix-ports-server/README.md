@@ -53,5 +53,4 @@ network-siglevel = ["package", "database"]
 repositories = list(sync-repo("vinix", ["https://packages.example.org/x86_64"]))
 ```
 
-The initial index lists BusyBox. Add the published runtime dependencies before
-using this feed for a clean install in a guest.
+The index includes BusyBox and its runtime dependencies for a clean install.
