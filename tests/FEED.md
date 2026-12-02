@@ -341,3 +341,19 @@ manifest SHA-256 `877db317e5a6e9bcd6fe6c02195fd18ea58789c25f38a5062e23055d875797
 The package payload is available to the ISO assembler and package manager.
 An installed disk still boots from its EFI partition. Updating that copy
 and keeping a bootable fallback need an installed-system upgrade test.
+
+## Desktop ISO size
+
+Vinix revision `b62f6117` takes its boot files from the installed packages.
+Its release-driver fixture passed both architecture handoffs and rejected
+initramfs inputs containing GCC or an offline package archive.
+
+The worker assembled previews from the slim dependency list and the audited
+native desktop layer. Their manifests contain the installed package records
+and signed HTTPS index. The x86_64 preview is 164,472,832 bytes, down from
+444,069,888 bytes in the previous preview. The AArch64 preview is
+170,184,704 bytes. The x86_64 guest passed the desktop and input checks.
+The AArch64 serial log records the compositor starting to draw.
+See `/srv/vinix-build/rolling-boot.OjrqOO/slim-image.Glb3bS/preview-receipts.sha256`
+on the build worker, manifest SHA-256
+`b5eb1a449368aa5925d094bc2b983ec1fae760151402930b29c78d696daa95b3`.
