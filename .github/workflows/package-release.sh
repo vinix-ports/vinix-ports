@@ -8,6 +8,10 @@ arches=(x86_64 aarch64)
 if [[ "$PACKAGE_SET" == foundation || "$PACKAGE_NAME" == ca-certificates-bundle || "${PACKAGE_SHARED:-false}" == true ]]; then
   arches=(any)
 fi
+case "$PACKAGE_NAME" in
+  vinix-ath10k) arches=(x86_64) ;;
+  vinix-ios-runtime) arches=(aarch64) ;;
+esac
 
 package_field() {
   local field="$1"

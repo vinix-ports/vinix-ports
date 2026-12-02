@@ -17,6 +17,13 @@ struct Release {
 	assets     []ReleaseAsset
 }
 
+// Most packages require both builds. These source release payloads are
+// architecture-specific, so a missing build stays an error for other ports.
+const single_arch_packages = {
+	'vinix-ath10k':      'x86_64'
+	'vinix-ios-runtime': 'aarch64'
+}
+
 fn release_token(value string) bool {
 	return value != '' && value[0].is_alnum()
 		&& value.bytes().all(it.is_alnum() || it in [`-`, `_`, `.`, `+`])
@@ -71,8 +78,12 @@ fn release_packages(row map[string]string, work string, keyring string) ![]Packa
 		packages << Package{name, tag, arch, meta['pkgdesc'][0], filename, url, signature}
 	}
 	found := packages.map(it.arch)
-	portlib.require(found == ['any'] || found == architectures,
-		'${repo} ${tag}: expected one any package or both native packages')!
+	if arch := single_arch_packages[name] {
+		portlib.require(found == [arch], '${repo} ${tag}: expected only a ${arch} package')!
+	} else {
+		portlib.require(found == ['any'] || found == architectures,
+			'${repo} ${tag}: expected one any package or both native packages')!
+	}
 	return packages
 }
 

@@ -1,0 +1,40 @@
+firmware := "https://raw.githubusercontent.com/wkennington/linux-firmware/711d3297bac870af42088a467459a0634c1970ca/"
+hardware := "ath10k/QCA9377/hw1.0/"
+
+defpkgbuild(vinix-ath10k,
+  #:pkgname, "vinix-ath10k",
+  #:pkgver, "20261202+36f68c76",
+  #:pkgrel, 1,
+  #:pkgdesc, "QCA9377 Wi-Fi firmware and Vinix wireless control utility",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64],
+  #:url, "https://github.com/vlang/vinix/tree/master/tools/ath10k",
+  #:license, "ISC AND LicenseRef-Qualcomm-Atheros-ath10k",
+  #:makedepends, ["musl", "linux-headers"],
+  #:source, list("https://raw.githubusercontent.com/vlang/vinix/36f68c76c8ad4bbc550835023575131b3846c350/tools/ath10k/wifi-ctl.v",
+                 string-append(firmware, hardware, "firmware-6.bin"),
+                 string-append(firmware, hardware, "board-2.bin"),
+                 string-append(firmware, "LICENSE.QualcommAtheros_ath10k"),
+                 string-append(firmware, hardware, "notice_ath10k_firmware-6.txt")),
+  #:sha256sums, ["a5273f084c537162ff5bff6a6f42f9fbf30125bd573965d4273bf36ac24e2940",
+                 "8f8b002fccfe81d42238f27dd1f56d189604f180bd4772c7c8e75ae1fef16f01",
+                 "0fdcc7838f478da81704de88f7b33e28862110c6d5decf7818543f8e37e6cd98",
+                 "337a55102138d7baa143ee4a4c6c91693e0113fece35d380b2a12109e8c23b3f",
+                 "8ce5c6ea0542bf4aac31fc3ae16a39792ad22d0eae4543063fac56fb3380f021"],
+  #:build, fn() {
+    run("v", "-os", "linux", "-arch", "amd64", "-cc", "vinix-cc", "-gc", "none", "-autofree",
+        "-d", "no_backtrace", "-d", "no_segfault_handler", "-cflags", "-static -Os -pthread",
+        "-o", "wifi-ctl", "wifi-ctl.v")
+  },
+  #:check, fn() {
+    run("sh", "-ec", "\"$1\" | grep -F 'Usage: wifi-ctl status'", "check-wifi-ctl", "./wifi-ctl")
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "wifi-ctl", string-append(pkgdir(), "/usr/bin/wifi-ctl"))
+    for-each(fn(file) {
+      run("install", "-Dm644", file, string-append(pkgdir(), "/lib/firmware/", hardware, file))
+    }, ["firmware-6.bin", "board-2.bin"])
+    for-each(fn(file) {
+      run("install", "-Dm644", file, string-append(pkgdir(), "/usr/share/licenses/ath10k/", file))
+    }, ["LICENSE.QualcommAtheros_ath10k", "notice_ath10k_firmware-6.txt"])
+  })

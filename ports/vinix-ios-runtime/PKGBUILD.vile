@@ -1,0 +1,24 @@
+defpkgbuild(vinix-ios-runtime,
+  #:pkgname, "vinix-ios-runtime",
+  #:pkgver, "20261128",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix native AArch64 runner for compatible iOS executables",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:aarch64],
+  #:url, "https://github.com/vlang/vinix",
+  #:license, "GPL-2.0-or-later",
+  ; Reuse the runner built from c34a6707 for the last upstream ISO release.
+  #:source, ["https://github.com/vlang/vinix/releases/download/iso-2026-11-28/vinix-ios-runtime-arm64",
+             "https://raw.githubusercontent.com/vlang/vinix/c34a6707e1d8d3a23d0b1bfe6e6dbb16290e4f75/LICENSE"],
+  #:sha256sums, ["18dcc9cd124c5c647785a84d60a0f084f168bfbba31bb9ce1fb096459f6ec135",
+                 "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"],
+  #:check, fn() {
+    run("sh", "-ec",
+        "report=$(LC_ALL=C readelf -W -h -l \"$1\"); printf '%s\\n' \"$report\" | grep -Eq 'Machine:[[:space:]]+AArch64$'; if printf '%s\\n' \"$report\" | grep -Eq '^[[:space:]]+(DYNAMIC|INTERP)[[:space:]]'; then exit 1; fi",
+        "check-ios-runner", "vinix-ios-runtime-arm64")
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "vinix-ios-runtime-arm64", string-append(pkgdir(), "/usr/bin/run-ios"))
+    run("install", "-Dm644", "LICENSE",
+        string-append(pkgdir(), "/usr/share/licenses/vinix-ios-runtime/LICENSE"))
+  })
