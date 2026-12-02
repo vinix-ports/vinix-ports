@@ -310,10 +310,11 @@ elif [[ "$package_set" == release-network ]]; then
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
   done
   ln -s vinix-cc "$work/bin/vinix-c++"
-  feed keys "$work/keys"
-  sdk=(musl linux-headers openssl zlib ssl-client)
-  load_released_packages "${sdk[@]}"
-  install_sdk network-base "${sdk[@]}"
+  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  client="$work/network-runtime"
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot \
+    openssh-client vinix-desktop linux-headers
+  export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
   build_package linux-pam
   collect_package linux-pam
   build_package busybox
@@ -322,10 +323,7 @@ elif [[ "$package_set" == release-network ]]; then
   collect_package iputils-ping
   # Install the signed SSH runtime dependencies once and reuse the verified
   # archives alongside the new PAM package in the build SDK.
-  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
-  client="$work/network-runtime"
-  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot \
-    openssh-client vinix-desktop linux-headers
+  feed keys "$work/keys"
   ssh_sdk=(linux-pam)
   for archive in "$client/cache/"*.pkg.tar.zst; do
     name=$(bsdtar -xOf "$archive" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2}')
