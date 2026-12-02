@@ -7,7 +7,7 @@ package_set="${1:-busybox}"
    "$package_set" == abi || "$package_set" == vpac || "$package_set" == desktop-tools ||
    "$package_set" == desktop-system || "$package_set" == v-dev || "$package_set" == ffmpeg ||
    "$package_set" == media-base || "$package_set" == media-libraries || "$package_set" == libplacebo || "$package_set" == libass ||
-   "$package_set" == mpv || "$package_set" == vendetta ]]
+   "$package_set" == media-player ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -86,7 +86,7 @@ if [[ "$package_set" == foundation ]]; then
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done
-elif [[ "$package_set" == media-libraries || "$package_set" == libplacebo || "$package_set" == libass || "$package_set" == mpv || "$package_set" == vendetta ]]; then
+elif [[ "$package_set" == media-libraries || "$package_set" == libplacebo || "$package_set" == libass || "$package_set" == media-player ]]; then
   for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
   done
@@ -105,13 +105,10 @@ elif [[ "$package_set" == media-libraries || "$package_set" == libplacebo || "$p
       release_packages=(libass)
       sdk+=(fontconfig freetype fribidi harfbuzz)
       ;;
-    mpv)
-      release_packages=(mpv libmpv)
-      sdk+=(ffmpeg libass libplacebo mesa mesa-gallium-sdk sdl2 libx11 libxext libxpresent libxrandr libxscrnsaver xorgproto zlib)
-      ;;
-    vendetta)
-      release_packages=(vendetta)
-      sdk+=(libmpv fontconfig mesa mesa-glx-legacy)
+    media-player)
+      release_packages=(mpv libmpv vendetta)
+      sdk+=(ffmpeg libass libplacebo mesa mesa-gallium-sdk mesa-glx-legacy sdl2 libx11 libxext
+           libxpresent libxrandr libxscrnsaver fontconfig xorgproto zlib)
       ;;
   esac
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
@@ -131,8 +128,17 @@ elif [[ "$package_set" == media-libraries || "$package_set" == libplacebo || "$p
     export CXXFLAGS="-B$work/cxx-link/ -isystem $cxx_headers -isystem $cxx_headers/$triple -isystem $cxx_headers/backward"
   fi
   for name in "${release_packages[@]}"; do
-    [[ "$name" != libmpv ]] || continue
-    build_package "$name"
+    if [[ "$name" == libmpv ]]; then
+      # Use the split output from this build as Vendetta's SDK input.
+      feed keys "$work/player-key"
+      feed publish "$work/player-key" "$work/player-feed" "$VPAC_TARGET_ARCH" "${archives[libmpv]}"
+      sed -e "s|^path-gpg = .*|path-gpg = \"$work/player-key/verify/\"|" \
+          -e 's|^repositories = .*|repositories = list()|' "$work/sdk-media/config.vile" > "$work/sdk-player-local.vile"
+      fakeroot -- vpac --config "$work/sdk-player-local.vile" i --noconfirm \
+        "$work/player-feed/$VPAC_TARGET_ARCH/${archives[libmpv]##*/}"
+    else
+      build_package "$name"
+    fi
   done
 elif [[ "$package_set" == v-dev || "$package_set" == ffmpeg || "$package_set" == media-base ]]; then
   v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v

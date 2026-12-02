@@ -46,8 +46,7 @@ on:
           - media-libraries
           - libplacebo
           - libass
-          - mpv
-          - vendetta
+          - media-player
       stage_release:
         description: Sign and upload the selected packages to draft releases
         default: false
@@ -116,7 +115,7 @@ jobs:
             libarchive-dev libarchive-tools libcurl4-openssl-dev libgc-dev \
             libgpg-error-dev libgpgme-dev libseccomp-dev libssl-dev linux-libc-dev makepkg \
             openssl pacman-package-manager patch perl python3 rsync xz-utils zstd
-          if [[ "$PACKAGE_SET" == media-base || "$PACKAGE_SET" == media-libraries || "$PACKAGE_SET" == libplacebo || "$PACKAGE_SET" == libass || "$PACKAGE_SET" == mpv ]]; then
+          if [[ "$PACKAGE_SET" == media-base || "$PACKAGE_SET" == media-libraries || "$PACKAGE_SET" == libplacebo || "$PACKAGE_SET" == libass || "$PACKAGE_SET" == media-player ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends cmake meson ninja-build
           fi
         env:
@@ -275,8 +274,7 @@ jobs:
             inputs.package_set == 'media-libraries' && '["harfbuzz","libxpresent","libxscrnsaver"]' ||
             inputs.package_set == 'libplacebo' && '["libplacebo"]' ||
             inputs.package_set == 'libass' && '["libass"]' ||
-            inputs.package_set == 'mpv' && '["mpv","libmpv"]' ||
-            inputs.package_set == 'vendetta' && '["vendetta"]' ||
+            inputs.package_set == 'media-player' && '["mpv","libmpv","vendetta"]' ||
             '["busybox"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
