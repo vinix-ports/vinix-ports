@@ -496,3 +496,63 @@ Witty and AArch64 Wi-Fi utility and validated both Witty terminfo entries.
 The worker stores the logs under
 `/srv/vinix-build/dhcp-sync.0wtVav/desktop-feed.mSob6l`. Its `SHA256SUMS`
 digest is `3997efcad9e36d4017817d464aa32ac004c692cc598cb31459966ad02b69f889`.
+
+## Native networking and AirDrop
+
+Desktop profile `20261130-6` adds PAM-enabled OpenSSH, ordinary-user ping,
+and the AirDrop client. The profile requires BusyBox `1.38.0-6`, which
+hands ownership of `/bin/ping` and `/bin/ping6` to `iputils-ping`. The
+OpenSSH defaults require public-key authentication. The desktop account
+initializer creates the locked `vinix-sshd` account used for privilege
+separation.
+
+| Package release | Source | Build and signing run |
+| --- | --- | --- |
+| `busybox 1.38.0-6` | BusyBox 1.38.0 | `46913802680` |
+| `iputils-ping 20250605-1` | iputils 20250605 | `46913802680` |
+| `linux-pam 1.7.4-1` | Linux-PAM 1.7.4 | `46913802680` |
+| `openssh-server 10.6p2-1` | OpenSSH portable 10.6p2, policy from Vinix `4a38f229` | `46913802680` |
+| `vinix-desktop 20261202.4+7598ea62-1` | Vinix `7598ea62` | `46913811572` |
+| `vinix-airdrop 20261202.4+87450a3b-1` | Vinix `87450a3b`, UI2 `74dff021` | `46914889008` |
+| `vinix-release-desktop 20261130-6` | Ports `bcfc26d` | `46915959812` |
+
+Each release contains the x86_64 and AArch64 archives with their detached
+signatures. The release signing subkey is
+`6974FF6FF55D7415FB3115BA98D2F6DA28E4BB9B`. The profile-signing run checked
+clean installs with the candidate releases on each architecture before
+the index-signing run `46916653076` signed both architectures' databases.
+
+One feed switch activated `46916653076` at `vinix.divio.city`. Both served
+databases and file indexes matched the signed artifact bytes. Fresh vpac
+installs verified 77 signed package records on x86_64 and 76 on AArch64.
+They also verified the new binaries and their owners, including the ping
+links and PAM modules. The `public-desktop.K6BLsA/SHA256SUMS` receipt under
+`/srv/vinix-build/ports-completion.wBiHh4` has SHA-256
+`519d6ff36db0f7ffc333dc8f3bae28c2894dde6c77c2aec8382f2ba9bf9d1a96`.
+
+QEMU guests on both architectures booted the preview kernels and the
+verified package payloads. The fixtures passed ordinary-user IPv4 and IPv6
+ping, ping to the QEMU gateway, and AirDrop window and discovery checks.
+OpenSSH passed key login, terminal allocation, SFTP, and Git over SSH.
+A second loopback listener enabled password authentication for the test.
+It accepted the correct password through `vinix-authd` and rejected login
+with the wrong password, a locked account, or an unavailable auth service.
+The worker keeps the signed package checks and serial logs below
+`/srv/vinix-build/ports-completion.wBiHh4`.
+
+| File | SHA-256 |
+| --- | --- |
+| `x86-runtime-replay.OLgf7r/SHA256SUMS` | `ed937888547a69e6ddd32c1ba44ae2a1dd54ac6498001fc019d67e04f449b843` |
+| `arm-runtime-replay.TQbQqP/SHA256SUMS` | `65e6d76b453fa39000bf36d42d8fbc78b59eef94285ae240c6c628e9ce22f0fb` |
+
+Preview workflow `46920137432` assembled both ISOs from the new public feed.
+The worker verified the GitHub artifact digests, ISO checksums, package
+manifests, and the package paths inside each initramfs. Both images omit
+full GCC and offline package archives. Each build manifest's database
+digest matches the corresponding live feed. The receipt files are under
+`/srv/vinix-build/ports-completion.wBiHh4/preview-46920137432`.
+
+| File | SHA-256 |
+| --- | --- |
+| `x86_64/out/RECEIPT.sha256` | `cf448c19bd6a81c5c45c233a446676827efd77ba5bbccc2c9ad9654de397bf13` |
+| `aarch64/out/RECEIPT.sha256` | `8fb6082d473914a32b8a46defe39b89dc34d25a62f3d321b79a7068fabff25e3` |
