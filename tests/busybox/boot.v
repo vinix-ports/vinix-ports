@@ -2,6 +2,7 @@
 // For ARM provide AARCH64_EFI_CODE and AARCH64_EFI_VARS, and CROSS_COMPILE for a cross GCC.
 // Set VINIX_QEMU_AMD64_DISK_BUS=nvme to use an NVMe disk for x86_64 fixtures.
 // Set VINIX_QEMU_VCPUS=1 to reproduce a single-vCPU guest.
+// Set VINIX_QEMU_NETWORK=user to attach a NAT-backed network adapter.
 module main
 
 import crypto.sha256
@@ -51,6 +52,17 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 		return error('VINIX_QEMU_ACCEL must be tcg or kvm on a matching host')
 	}
 	cpu := if acceleration == 'kvm' { 'host' } else { 'max' }
+	network := match os.getenv('VINIX_QEMU_NETWORK') {
+		'' { ['-nic', 'none'] }
+		'user' {
+			if arm {
+				['-netdev', 'user,id=net0', '-device', 'virtio-net-device,netdev=net0']
+			} else {
+				['-nic', 'user,model=e1000']
+			}
+		}
+		else { return error('VINIX_QEMU_NETWORK must be empty or user') }
+	}
 	loader := '/lib/ld-musl-${machine}.so.1'
 	amd64_disk_bus := os.getenv_opt('VINIX_QEMU_AMD64_DISK_BUS') or { 'ide' }
 	if !arm && disk != '' && amd64_disk_bus !in ['ide', 'nvme'] {
@@ -163,7 +175,7 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 		}
 	}
 	emulator << ['-accel', acceleration, '-cpu', cpu, '-m', memory.str(), '-smp', vcpus.str(),
-		'-nic', 'none', '-display', 'none', '-monitor', 'none', '-serial', 'file:' + log, '-no-reboot']
+		...network, '-display', 'none', '-monitor', 'none', '-serial', 'file:' + log, '-no-reboot']
 	run(['timeout', '${deadline}s', ...emulator])!
 	lines := os.read_lines(log)!.map(it.trim_space())
 	if disk != '' {
