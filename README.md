@@ -66,6 +66,21 @@ input receipts and asset hashes. Its `receipts.sha256` has SHA-256
 [Published file differences](PROFILES.md#tracking-replacement-owners) ·
 [Graphics fixture evidence](tests/x11/README.md)
 
+## Reuse the Ubuntu deployment tools
+
+The [vpac release repository](https://github.com/vinix-ports/vpac/releases)
+hosts signed `host-tools-*` releases for Ubuntu 24.04 on x86_64 and AArch64.
+Each bundle includes V, its standard library and the vpac executable. The
+release notes list runtime dependencies and show how to verify and unpack it.
+These binaries run on the Ubuntu build and deployment host.
+
+The package and feed workflows reuse the compiled toolchain from the GitHub
+Actions cache. The cache key includes the target architecture, pinned source
+revisions, build script and vpac patches. To build and sign fresh bundles,
+run `busybox.yml` on `main` with `package_set=host-tools` and
+`stage_release=true`. The job publishes the checked archives and signatures
+as the `vinix-signed-host-tools` workflow artifact.
+
 ## Bootstrap a build root
 
 Use an ordinary user on x86-64 Linux with vpac's native Vile builder. The
