@@ -371,3 +371,11 @@ database and signed HTTPS index. See
 `/srv/vinix-build/rolling-boot.OjrqOO/slim-profile.yajUvv/receipts.sha256`
 on the build worker, manifest SHA-256
 `6ed1657f9ad86448f4c329770425d259725fae179858d47c7f6b403fc277efe0`.
+
+The desktop package `20261130+9faf6dd8-2` retains the audited desktop assets
+and builds `sudo` and `vinix-authd` together from Vinix revision
+`6b56667b975f8919243e57d3447e28345e50134f`. Both architectures passed the
+package build and signing checks in Actions run `46814883926`. Index run
+`46815392931` selected that package on both architectures. The deployment
+verified all four index signatures and compared the live database and its
+signature with the signed artifact on each architecture.
