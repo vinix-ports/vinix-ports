@@ -311,3 +311,26 @@ Both candidate kernels passed the signed upgrade over HTTPS with the fixture CA 
 The original ext2 files from `vinix-pkg-guest-01`, `vinix-pkg-upgrade-01` and `vpac-transaction-08` are compressed in `foundation/archived-pkg-fixture-disks-01`. Its `restore.tsv` gives their original paths, uncompressed checksums, modes and timestamps. Restore each needed file with `zstd -d --sparse` before rerunning its disk receipt checks. Each expanded archive matched the original checksum before relocation. The archive receipt manifest has SHA-256 `c5b49fbb69cddfe2fcb3828cd1b7316d48b4f1ef90a155fa369f2ba63a32bbf9`.
 
 To exercise the original release binaries against the installed libraries on a worker of the same architecture, run `v run tests/exec-linkage.v "$arch" "$client" "$auditor" --proot "$proot" --release "$archive" "$sha256" "$report"`. The probe binds one original executable over its guest path and runs the installed musl loader with `--list`. A negative control changed a library import in the original input and verified that the installed loader diagnosed the changed SONAME. In the 129-package x86_64 root, 52 of 95 dynamic image executables relocated, 27 reported failures and 16 fixed-address executables needed direct execution. Twelve of 17 X11 sidecar executables relocated. See `foundation/release-binary-relocation-02`, receipt SHA-256 `8483666ef4294f1ac5d44c1eb637a8f5200be4e613e635d835ef4f86e7ffa37b`. Directly starting the release `cpp` and `cc1` in that root expanded `__SIZEOF_POINTER__` to 8. See `foundation/release-original-exec-02`, receipt SHA-256 `b9f1659e4669df9f3d4aeddea37fd9b85abc40f9d55045fff1fc7096f091a209`.
+
+## Packaged boot files
+
+The `vinix-kernel` release `20261202+36f68c76-1` builds Vinix source
+`36f68c76c8ad4bbc550835023575131b3846c350` for both architectures.
+Limine `12.9.3-2` includes the patched AArch64 loader and the x86_64
+BIOS and UEFI inputs. The build jobs produced the two architecture archives
+under one tag per package. Detached signatures verified against the feed key.
+
+Vinix commit `4a830c37` lets the architecture-specific ISO assemblers take
+`VINIX_LIMINE_DIR` from an installed package root at `usr/lib/vinix/boot/limine`.
+Set `VINIX_AMD64_KERNEL` or `VINIX_AARCH64_KERNEL` to the same root's
+`usr/lib/vinix/boot/vinix`. The build worker compared the assembled ISO's
+kernel and EFI loader byte for byte with the package payloads and ran
+`tests/busybox/release.sh` through the existing QEMU fixture on both targets.
+The guests checked 298 x86_64 and 322 AArch64 BusyBox applet links.
+See `/srv/vinix-build/rolling-boot.OjrqOO/boot-evidence.sha256` on the build
+worker, manifest SHA-256
+`d5ae9881eff198018870645892acbdc39b179f064e1f1286610d5b35e4f5cf27`.
+
+The package payload is available to the ISO assembler and package manager.
+An installed disk still boots from its EFI partition. Updating that copy
+and keeping a bootable fallback need an installed-system upgrade test.
