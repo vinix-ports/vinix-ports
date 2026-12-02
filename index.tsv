@@ -1,7 +1,9 @@
 package	repository	tag
 acl	vinix-ports/acl	2.3.2-1
 attr	vinix-ports/attr	2.5.2-3
+binutils	vinix-ports/binutils	2.43.1-5
 brotli	vinix-ports/brotli	1.1.1-2
+btop	vinix-ports/btop	1.4.0-1
 busybox	vinix-ports/busybox	1.38.0-5
 busybox-init	vinix-ports/busybox-init	1.38.0-1
 bzip2	vinix-ports/bzip2	1.0.8-2
@@ -13,8 +15,12 @@ expat	vinix-ports/expat	2.11.0-2
 file	vinix-ports/file	5.46-1
 fortify-headers	vinix-ports/fortify-headers	1.1-1
 gc	vinix-ports/gc	8.2.8-1
+gcc	vinix-ports/gcc	14.2.0-4
+gcc-libs	vinix-ports/gcc-libs	14.2.0-3
+gmp	vinix-ports/gmp	6.3.0-3
 gnupg	vinix-ports/gnupg	2.4.9-1
 gpgme	vinix-ports/gpgme	1.24.1-1
+isl25	vinix-ports/isl25	0.25-3
 jansson	vinix-ports/jansson	2.14-1
 libarchive	vinix-ports/libarchive	3.8.11-1
 libassuan	vinix-ports/libassuan	2.5.7-2
@@ -31,6 +37,8 @@ libuuid	vinix-ports/libuuid	2.40.4-2
 linux-headers	vinix-ports/linux-headers	6.6-1
 lz4	vinix-ports/lz4	1.10.0-1
 make	vinix-ports/make	4.4.1-4
+mpc	vinix-ports/mpc	1.3.1-4
+mpfr	vinix-ports/mpfr	4.2.1-6
 musl	vinix-ports/musl	1.2.6-5
 musl-utils	vinix-ports/musl-utils	1.2.6-1
 ncurses	vinix-ports/ncurses	6.5_p20241006-4
