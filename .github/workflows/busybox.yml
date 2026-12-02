@@ -182,6 +182,8 @@ jobs:
           path-gpg = "$tools/gpg/"
           path-hook = ["$tools/hooks/"]
           pkg-arch = "$(uname -m)"
+          network-user = ""
+          network-disable-sandbox = true
           repositories = list()
           CONFIG
           "$tools/bin/vpac" --config "$tools/vpac.vile" search --local --quiet
