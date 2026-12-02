@@ -11,7 +11,8 @@ package_set="${1:-busybox}"
    "$package_set" == limine || "$package_set" == vinix-x11 || "$package_set" == vinix-airdrop || "$package_set" == witty ||
    "$package_set" == desktop-runtime || "$package_set" == desktop-init || "$package_set" == desktop-profile ||
    "$package_set" == native-tools || "$package_set" == optional-native || "$package_set" == m1-wifi ||
-   "$package_set" == desktop-helpers || "$package_set" == browser-core || "$package_set" == browser-gtk ]]
+   "$package_set" == desktop-helpers || "$package_set" == browser-core || "$package_set" == browser-gtk ||
+   "$package_set" == firefox ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -327,6 +328,29 @@ elif [[ "$package_set" == v-dev || "$package_set" == ffmpeg || "$package_set" ==
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done
+elif [[ "$package_set" == firefox ]]; then
+  export PATH="/usr/lib/llvm-20/bin:$PATH"
+  export RUSTUP_TOOLCHAIN=1.94.1
+  rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target "$VPAC_TARGET_ARCH-unknown-linux-musl"
+  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  client="$work/browser-build-base"
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot \
+    gcc linux-headers libxt xorgproto zlib libffi libpng libxdamage libxi libxml2 libxrender \
+    libxrandr libxtst libepoxy libxft fontconfig freetype fribidi harfbuzz expat pcre2 pixman
+  feed keys "$work/keys"
+  sdk=(gtk3 at-spi2-core cairo dbus gdk-pixbuf glib libxcomposite libxcursor libxinerama pango)
+  load_released_packages "${sdk[@]}"
+  for archive in "$client/cache/"*.pkg.tar.zst; do
+    name=$(bsdtar -xOf "$archive" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2}')
+    [[ -n "$name" ]]
+    if [[ ! -v 'archives[$name]' ]]; then
+      archives["$name"]="$archive"
+      sdk+=("$name")
+    fi
+  done
+  install_sdk firefox "${sdk[@]}"
+  release_packages=(firefox)
+  build_package firefox
 elif [[ "$package_set" == browser-core || "$package_set" == browser-gtk ]]; then
   for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"

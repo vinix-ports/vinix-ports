@@ -14,6 +14,7 @@ on:
       - ports/at-spi2-core/**
       - ports/cairo/**
       - ports/dbus/**
+      - ports/firefox/**
       - ports/gdk-pixbuf/**
       - ports/glib/**
       - ports/gtk3/**
@@ -68,6 +69,7 @@ on:
           - release-network
           - browser-core
           - browser-gtk
+          - firefox
           - desktop-runtime
           - vinix-airdrop
           - desktop-init
@@ -215,7 +217,7 @@ jobs:
           - package_set: m1-wifi
             arch: x86_64
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    timeout-minutes: 90
+    timeout-minutes: ${{ matrix.package_set == 'firefox' && 350 || 90 }}
     env:
       VPAC_TARGET_ARCH: ${{ matrix.arch }}
       MAKEFLAGS: -j2
@@ -258,6 +260,11 @@ jobs:
           fi
           if [[ "$PACKAGE_SET" == browser-gtk ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends libglib2.0-dev-bin
+          fi
+          if [[ "$PACKAGE_SET" == firefox ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+              clang-20 libclang-20-dev libclang-rt-20-dev-wasm32 lld-20 llvm-20 \
+              nasm pkg-config python3-venv wasi-libc zip
           fi
           if [[ "$PACKAGE_SET" == boot || "$PACKAGE_SET" == kernel-update || "$PACKAGE_SET" == limine ||
                 "$PACKAGE_SET" == desktop-runtime || "$PACKAGE_SET" == vinix-airdrop || "$PACKAGE_SET" == witty ]]; then
@@ -476,6 +483,7 @@ jobs:
             inputs.package_set == 'release-network' && '["linux-pam","openssh-server","busybox","iputils-ping"]' ||
             inputs.package_set == 'browser-core' && '["libxcomposite","libxcursor","libxinerama","dbus","glib"]' ||
             inputs.package_set == 'browser-gtk' && '["at-spi2-core","cairo","gdk-pixbuf","pango","gtk3"]' ||
+            inputs.package_set == 'firefox' && '["firefox"]' ||
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
             inputs.package_set == 'vinix-airdrop' && '["vinix-airdrop"]' ||
             inputs.package_set == 'desktop-init' && '["vinix-desktop-init"]' ||

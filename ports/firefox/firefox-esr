@@ -1,0 +1,6 @@
+#!/bin/sh
+# The legacy Vinix launcher exports these for its old compatibility build.
+unset MOZ_DISABLE_CONTENT_SANDBOX MOZ_DISABLE_GMP_SANDBOX MOZ_DISABLE_GPU_SANDBOX
+unset MOZ_DISABLE_RDD_SANDBOX MOZ_DISABLE_SOCKET_PROCESS_SANDBOX
+export GDK_BACKEND=x11 MOZ_DISABLE_XSHM=1 MOZ_WEBRENDER_SOFTWARE=1
+exec /usr/lib/firefox-esr/firefox-esr "$@"

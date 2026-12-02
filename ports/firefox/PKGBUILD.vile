@@ -1,0 +1,37 @@
+source-tree := "firefox-153.8.0"
+
+defpkgbuild(firefox,
+  #:pkgname, "firefox",
+  #:pkgver, "153.8.0esr",
+  #:pkgrel, 1,
+  #:pkgdesc, "Web browser built from Mozilla ESR sources for Vinix",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://mozilla.org/firefox/enterprise/",
+  #:license, "MPL-2.0 AND LGPL-2.1-only AND LGPL-3.0-only AND GPL-3.0-only",
+  #:depends, ["musl", "gcc-libs", "gtk3", "dbus", "ca-certificates", "ffmpeg", "vinix-release-x11"],
+  #:makedepends, ["gcc", "linux-headers", "libxt", "xorgproto"],
+  #:source, ["https://archive.mozilla.org/pub/firefox/releases/153.8.0esr/source/firefox-153.8.0esr.source.tar.xz",
+             "mozconfig", "build-firefox.sh", "firefox-esr"],
+  #:sha256sums, ["824d5e0bbcae30825ee4ec3267d21018b01d33ac2fda50065de8c41153d4ec85",
+                 "16ec6b24dc1c84e707de70ecb2061ef4249550f72c5f4c1519b6c567fc79d360",
+                 "48107e9440a8c5c06ec4b44262741b75a1d0f12305362b6fd862ab890fb4bcee",
+                 "83043f925e1686ba02059e6213d601fac6e9d6c9c600ffa7759b92061bcb8212"],
+  #:build, fn() {
+    run("sh", "build-firefox.sh", string-append(srcdir(), "/", source-tree),
+        string-append(srcdir(), "/mozconfig"), "build", "-j2")
+  },
+  #:check, fn() {
+    run("sh", "-ec", "readelf -d \"$1/obj-vinix/dist/bin/libxul.so\" | grep -Fq '[libgtk-3.so.0]'",
+        "check-gtk-linkage", source-tree)
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "sh", "build-firefox.sh", string-append(srcdir(), "/", source-tree),
+        string-append(srcdir(), "/mozconfig"), "install")
+    run("test", "-x", string-append(pkgdir(), "/usr/lib/firefox-esr/firefox-esr"))
+    run("rm", "-f", string-append(pkgdir(), "/usr/bin/firefox-esr"))
+    run("install", "-Dm755", "firefox-esr", string-append(pkgdir(), "/usr/bin/firefox-esr"))
+    run("ln", "-s", "firefox-esr", string-append(pkgdir(), "/usr/bin/firefox"))
+    run("install", "-Dm644", string-append(source-tree, "/toolkit/content/license.html"),
+        string-append(pkgdir(), "/usr/share/licenses/firefox/license.html"))
+  })
