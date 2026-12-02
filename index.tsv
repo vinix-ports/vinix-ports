@@ -37,6 +37,7 @@ ssl-client	vinix-ports/ssl-client	1.37.0-1
 vinix-accounts	vinix-ports/vinix-accounts	0.1.0-2
 vinix-filesystem	vinix-ports/vinix-filesystem	0.1.0-2
 vinix-release	vinix-ports/vinix-release	0.1.0-2
+vpac	vinix-ports/vpac	1.0.0-3
 xz	vinix-ports/xz	5.8.4-2
 zlib	vinix-ports/zlib	1.4-4
 zstd	vinix-ports/zstd	1.6.0-2
