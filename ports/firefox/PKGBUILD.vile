@@ -26,7 +26,8 @@ defpkgbuild(firefox,
         string-append(srcdir(), "/mozconfig"), "build", "-j2")
   },
   #:check, fn() {
-    run("sh", "-ec", "readelf -d \"$1/obj-vinix/dist/bin/libxul.so\" | grep -Fq '[libgtk-3.so.0]'",
+    run("grep", "-Fx", "#define MOZ_SANDBOX 1", string-append(source-tree, "/obj-vinix/mozilla-config.h"))
+    run("sh", "-ec", "readelf -d \"$1/obj-vinix/dist/bin/libmozgtk.so\" | grep -F '[libgtk-3.so.0]'",
         "check-gtk-linkage", source-tree)
   },
   #:package, fn() {
