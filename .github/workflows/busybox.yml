@@ -43,6 +43,7 @@ on:
           - desktop-runtime
           - desktop-profile
           - boot
+          - kernel-update
           - limine
           - v-dev
           - ffmpeg
@@ -164,7 +165,8 @@ jobs:
 
       - name: Install host build tools
         run: |
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
+          sudo apt-get -o Acquire::Languages=none -o Acquire::Retries=3 \
+            -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
           sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
             bison build-essential bzip2 clang curl fakeroot flex gawk gettext git gnupg gperf lld pkg-config \
             libarchive-dev libarchive-tools libcurl4-openssl-dev libgc-dev \
@@ -173,7 +175,7 @@ jobs:
           if [[ "$PACKAGE_SET" == media-base || "$PACKAGE_SET" == media-libraries || "$PACKAGE_SET" == libplacebo || "$PACKAGE_SET" == libass || "$PACKAGE_SET" == media-player ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends cmake meson ninja-build
           fi
-          if [[ "$PACKAGE_SET" == boot || "$PACKAGE_SET" == limine ]]; then
+          if [[ "$PACKAGE_SET" == boot || "$PACKAGE_SET" == kernel-update || "$PACKAGE_SET" == limine ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends llvm
           fi
         env:
@@ -377,6 +379,7 @@ jobs:
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
             inputs.package_set == 'desktop-profile' && '["vinix-release-desktop"]' ||
             inputs.package_set == 'boot' && '["vinix-kernel","limine"]' ||
+            inputs.package_set == 'kernel-update' && '["vinix-kernel"]' ||
             inputs.package_set == 'limine' && '["limine"]' ||
             inputs.package_set == 'v-dev' && '["v-dev"]' ||
             inputs.package_set == 'ffmpeg' && '["ffmpeg"]' ||

@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = vinix-kernel
+
+[Action]
+Description = Installing the Vinix kernel in the inactive boot slot
+When = PostTransaction
+Exec = /usr/libexec/vinix-boot-update

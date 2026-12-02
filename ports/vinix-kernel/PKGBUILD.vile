@@ -1,6 +1,7 @@
 selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
 arm := string=?("aarch64", arch)
+v-arch := if arm { "arm64" } else { "amd64" }
 revision := "36f68c76c8ad4bbc550835023575131b3846c350"
 repo := string-append("vinix-", revision)
 kernel := string-append(repo, "/kernel")
@@ -8,16 +9,21 @@ image := string-append(kernel, "/bin/vinix")
 
 defpkgbuild(vinix-kernel,
   #:pkgname, "vinix-kernel",
-  #:pkgver, "20261202+36f68c76",
+  #:pkgver, "20261202+f9f50c8b",
   #:pkgrel, 1,
   #:pkgdesc, "Vinix kernel for Limine",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://github.com/vlang/vinix",
   #:license, "GPL-2.0-only",
-  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", revision)),
-  #:sha256sums, ["9295fe3f8212a2ebf790cedd3cd66718aafca0fbc7e61bacc5d8d7ef256714b9"],
+  #:depends, ["limine>=12.9.3-2"],
+  #:makedepends, ["musl", "linux-headers"],
+  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", revision),
+                 "managed-boot.patch", "90-vinix-boot-update.hook"),
+  #:sha256sums, ["9295fe3f8212a2ebf790cedd3cd66718aafca0fbc7e61bacc5d8d7ef256714b9",
+                 "19f8c18f090d8ae095abf79a34b4a1e5d4d907372952a7f4a42b1dde73502a75", "8599894745459e0835086e7338f251fcb19d7a0862bd7b563a9bcc9f3422b3f7"],
   #:prepare, fn() {
+    run("git", "-C", repo, "apply", "--unidiff-zero", string-append(srcdir(), "/managed-boot.patch"))
     run(string-append(kernel, "/get-deps"))
   },
   #:build, fn() {
@@ -25,14 +31,21 @@ defpkgbuild(vinix-kernel,
         "AR=llvm-ar", "PROD=true", "KERNEL_LINK_SEED=1",
         if arm { "LD_AARCH64=ld.lld" } else { "LD_X86_64=ld.lld" },
         if arm { "LIMINE_MP=1" } else { "LIMINE_MP=0" })
+    run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc", "-gc", "none",
+        "-cflags", "-static -O2", "-o", "vinix-boot-update", string-append(repo, "/tools/boot-update"))
   },
   #:check, fn() {
-    run("sh", "-ec",
-        "report=$(LC_ALL=C readelf -W -h -l \"$1\"); printf '%s\\n' \"$report\" | grep -E \"Machine:[[:space:]]+$2$\"; if printf '%s\\n' \"$report\" | grep -E '^[[:space:]]+(DYNAMIC|INTERP)[[:space:]]'; then exit 1; fi",
-        "check-kernel", image, if arm { "AArch64" } else { "Advanced Micro Devices X86-64" })
+    for-each(fn(binary) {
+      run("sh", "-ec",
+          "report=$(LC_ALL=C readelf -W -h -l \"$1\"); printf '%s\\n' \"$report\" | grep -E \"Machine:[[:space:]]+$2$\"; if printf '%s\\n' \"$report\" | grep -E '^[[:space:]]+(DYNAMIC|INTERP)[[:space:]]'; then exit 1; fi",
+          "check-boot-program", binary, if arm { "AArch64" } else { "Advanced Micro Devices X86-64" })
+    }, list(image, "vinix-boot-update"))
   },
   #:package, fn() {
     run("install", "-Dm644", image, string-append(pkgdir(), "/usr/lib/vinix/boot/vinix"))
+    run("install", "-Dm755", "vinix-boot-update", string-append(pkgdir(), "/usr/libexec/vinix-boot-update"))
+    run("install", "-Dm644", "90-vinix-boot-update.hook",
+        string-append(pkgdir(), "/usr/share/libalpm/hooks/90-vinix-boot-update.hook"))
     run("install", "-Dm644", string-append(repo, "/LICENSE"),
         string-append(pkgdir(), "/usr/share/licenses/vinix-kernel/LICENSE"))
   })

@@ -7,7 +7,8 @@ package_set="${1:-busybox}"
    "$package_set" == abi || "$package_set" == vpac || "$package_set" == desktop-tools ||
    "$package_set" == desktop-system || "$package_set" == v-dev || "$package_set" == ffmpeg ||
    "$package_set" == media-base || "$package_set" == media-libraries || "$package_set" == libplacebo || "$package_set" == libass ||
-   "$package_set" == media-player || "$package_set" == boot || "$package_set" == limine ||
+   "$package_set" == media-player || "$package_set" == boot || "$package_set" == kernel-update ||
+   "$package_set" == limine ||
    "$package_set" == desktop-runtime || "$package_set" == desktop-profile ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
@@ -123,7 +124,7 @@ load_released_packages() {
   done
 }
 
-if [[ "$package_set" == boot ]]; then
+if [[ "$package_set" == boot || "$package_set" == kernel-update ]]; then
   # The host-tools bundle omits Boehm. The kernel's host generators run
   # separately from the freestanding build and need the same GC setting.
   cat > "$work/bin/v" <<'EOF'
@@ -131,7 +132,15 @@ if [[ "$package_set" == boot ]]; then
 exec "$(dirname "$0")/../v/v" -gc none "$@"
 EOF
   chmod +x "$work/bin/v"
-  release_packages=(vinix-kernel limine)
+  v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
+  feed trust "$work/keys" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  client="$work/sdk-boot"
+  feed install-https "$work/keys" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot musl linux-headers
+  export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
+  release_packages=(vinix-kernel)
+  if [[ "$package_set" == boot ]]; then
+    release_packages+=(limine)
+  fi
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done
