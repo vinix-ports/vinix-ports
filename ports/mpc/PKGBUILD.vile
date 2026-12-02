@@ -5,7 +5,7 @@ libc := if arm { "musl>=1.2.6-4" } else { "musl" }
 defpkgbuild(mpc,
   #:pkgname, "mpc",
   #:pkgver, "1.3.1",
-  #:pkgrel, if arm { 3 } else { 2 },
+  #:pkgrel, 4,
   #:pkgdesc, "Multiple precision complex arithmetic",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],

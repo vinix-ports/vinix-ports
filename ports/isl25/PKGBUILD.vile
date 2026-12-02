@@ -6,7 +6,7 @@ musl := if arm { "musl>=1.2.6-4" } else { "musl" }
 defpkgbuild(isl25,
   #:pkgname, "isl25",
   #:pkgver, "0.25",
-  #:pkgrel, if arm { 2 } else { 1 },
+  #:pkgrel, 3,
   #:pkgdesc, "Integer set and relation library with the libisl.so.23 ABI",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],

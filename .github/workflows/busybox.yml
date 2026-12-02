@@ -38,6 +38,8 @@ on:
           - host-tools
           - abi
           - vpac
+          - desktop-tools
+          - desktop-system
       stage_release:
         description: Sign and upload the selected packages to draft releases
         default: false
@@ -102,7 +104,7 @@ jobs:
         run: |
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
           sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-            bison build-essential bzip2 curl fakeroot flex gawk git gnupg gperf \
+            bison build-essential bzip2 clang curl fakeroot flex gawk gettext git gnupg gperf lld pkg-config \
             libarchive-dev libarchive-tools libcurl4-openssl-dev libgc-dev \
             libgpg-error-dev libgpgme-dev libseccomp-dev libssl-dev linux-libc-dev makepkg \
             openssl pacman-package-manager patch perl python3 rsync xz-utils zstd
@@ -226,7 +228,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload the package set and checksums
-        if: inputs.package_set == 'runtime' || inputs.package_set == 'foundation' || inputs.package_set == 'abi' || inputs.package_set == 'vpac'
+        if: inputs.package_set && inputs.package_set != 'busybox' && inputs.package_set != 'host-tools'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.package_set }}-packages-${{ matrix.arch }}
@@ -252,6 +254,8 @@ jobs:
             inputs.package_set == 'runtime' && '["musl","ca-certificates-bundle","openssl","ssl-client"]' ||
             inputs.package_set == 'abi' && '["linux-headers","attr","zlib","ncurses","libseccomp"]' ||
             inputs.package_set == 'vpac' && '["vpac"]' ||
+            inputs.package_set == 'desktop-tools' && '["gmp","isl25","mpfr","mpc"]' ||
+            inputs.package_set == 'desktop-system' && '["git","openssh-client","xbps","vinix-desktop-init","vinix-keyring"]' ||
             '["busybox"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -261,6 +265,7 @@ jobs:
       PACKAGE_NAME: ${{ matrix.package }}
       PACKAGE_REPO: vinix-ports/${{ matrix.package }}
       PACKAGE_SET: ${{ inputs.package_set || 'busybox' }}
+      PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

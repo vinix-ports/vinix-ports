@@ -1,0 +1,21 @@
+defpkgbuild(vinix-keyring,
+  #:pkgname, "vinix-keyring",
+  #:pkgver, "20261202",
+  #:pkgrel, 1,
+  #:pkgdesc, "Public certificate used to verify the Vinix package repository",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:any],
+  #:url, "https://github.com/vlang/vinix",
+  #:license, "0BSD",
+  #:source, ["vinix-release.asc"],
+  #:sha256sums, ["eb81ed641b8e35896b4d4597328e0162b4e3726ec7e575041c221d61b2ad8ff5"],
+  #:build, fn() {
+    run("gpg", "--batch", "--output", "vinix.gpg", "--dearmor", "vinix-release.asc")
+    run("sh", "-ec", "gpg --batch --with-colons --show-keys vinix.gpg | awk -F: '$1 == \"fpr\" { print $10; exit }' > vinix.fingerprint")
+    run("grep", "-Fx", "43AAC57E329A02F244CCF5183EA5049413CA8DCE", "vinix.fingerprint")
+  },
+  #:package, fn() {
+    for-each(fn(file) {
+      run("install", "-Dm644", file, string-append(pkgdir(), "/usr/share/vpac/keyrings/", file))
+    }, list("vinix.gpg", "vinix.fingerprint"))
+  })

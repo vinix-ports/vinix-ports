@@ -3,7 +3,9 @@ set -euo pipefail
 
 [[ "$(uname -m)" == "$VPAC_TARGET_ARCH" ]]
 package_set="${1:-busybox}"
-[[ "$package_set" == busybox || "$package_set" == runtime || "$package_set" == foundation || "$package_set" == abi || "$package_set" == vpac ]]
+[[ "$package_set" == busybox || "$package_set" == runtime || "$package_set" == foundation ||
+   "$package_set" == abi || "$package_set" == vpac || "$package_set" == desktop-tools ||
+   "$package_set" == desktop-system ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -71,7 +73,7 @@ if [[ "$package_set" == foundation ]]; then
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done
-elif [[ "$package_set" == abi || "$package_set" == vpac ]]; then
+elif [[ "$package_set" == abi || "$package_set" == vpac || "$package_set" == desktop-tools || "$package_set" == desktop-system ]]; then
   v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
   ln -s vinix-cc "$work/bin/vinix-c++"
   v -cc gcc -gc none -o "$work/bin/vinix-run" tools/vinix-run.v
@@ -85,7 +87,7 @@ elif [[ "$package_set" == abi || "$package_set" == vpac ]]; then
     for name in attr zlib ncurses libseccomp; do
       build_package "$name"
     done
-  else
+  elif [[ "$package_set" == vpac ]]; then
     release_packages=(vpac)
     mapfile -t reused < <(awk -F '\t' -v arch="$VPAC_TARGET_ARCH" '$3 == arch {print $1}' \
       release-recipes/vpac-runtime-reuse.tsv release-recipes/vpac-runtime-linked.tsv)
@@ -93,6 +95,30 @@ elif [[ "$package_set" == abi || "$package_set" == vpac ]]; then
     load_released_packages "${sdk[@]}"
     install_sdk vpac "${sdk[@]}"
     build_package vpac
+  elif [[ "$package_set" == desktop-tools ]]; then
+    release_packages=(gmp isl25 mpfr mpc)
+    load_released_packages musl linux-headers
+    install_sdk desktop-base musl linux-headers
+    build_package gmp
+    install_sdk desktop-gmp musl linux-headers gmp
+    build_package isl25
+    build_package mpfr
+    install_sdk desktop-mpfr musl linux-headers gmp mpfr
+    build_package mpc
+  else
+    release_packages=(git openssh-client xbps vinix-desktop-init)
+    if [[ "$VPAC_TARGET_ARCH" == x86_64 ]]; then
+      release_packages+=(vinix-keyring)
+    fi
+    mapfile -t reused < <(awk -F '\t' -v arch="$VPAC_TARGET_ARCH" '$3 == arch {print $1}' \
+      release-recipes/vpac-runtime-reuse.tsv release-recipes/vpac-runtime-linked.tsv)
+    sdk=(musl linux-headers attr zlib ncurses libseccomp ca-certificates-bundle openssl vinix-accounts
+         busybox ssl-client vinix-filesystem pcre2 libedit zsh "${reused[@]}")
+    load_released_packages "${sdk[@]}"
+    install_sdk desktop-system "${sdk[@]}"
+    for name in "${release_packages[@]}"; do
+      build_package "$name"
+    done
   fi
 else
   v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
