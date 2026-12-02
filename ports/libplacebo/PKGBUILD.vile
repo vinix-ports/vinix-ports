@@ -13,8 +13,10 @@ defpkgbuild(libplacebo,
              "fast_float::git+https://github.com/fastfloat/fast_float.git#commit=2b2395f9ac836ffca6404424bcc252bff7aa80e4",
              "glad::git+https://github.com/Dav1dde/glad.git#commit=d08b1aa01f8fe57498f04d47b5fa8c48725be877",
              "jinja::git+https://github.com/pallets/jinja.git#commit=b08cd4bc64bb980df86ed2876978ae5735572280",
-             "markupsafe::git+https://github.com/pallets/markupsafe.git#commit=c0254f0cfe51720ecc9e72e8896022af29af5b44"],
-  #:sha256sums, ["2f1e624e09d72a8c9db70f910f7560e764a1c126dae42acc5b3bcef836a7aec6", "SKIP", "SKIP", "SKIP", "SKIP"],
+             "markupsafe::git+https://github.com/pallets/markupsafe.git#commit=c0254f0cfe51720ecc9e72e8896022af29af5b44",
+             "vulkan-headers-1.3.296.tar.gz::https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/refs/tags/v1.3.296"],
+  #:sha256sums, ["2f1e624e09d72a8c9db70f910f7560e764a1c126dae42acc5b3bcef836a7aec6", "SKIP", "SKIP", "SKIP", "SKIP",
+                "e204e0b3c19f622d197df945737f5db913d6621830999b8578d34e80a7c90585"],
   #:prepare, fn() {
     for-each(fn(name) {
       target := string-append("libplacebo-6.338.2/3rdparty/", name)
@@ -23,8 +25,10 @@ defpkgbuild(libplacebo,
     }, list("fast_float", "glad", "jinja", "markupsafe"))
   },
   #:build, fn() {
+    ; libplacebo also includes the Vulkan declarations when it builds stub functions.
+    headers := string-append(srcdir(), "/Vulkan-Headers-1.3.296/include")
     run("vinix-meson", "libplacebo-6.338.2", "build", "-Dauto_features=disabled", "-Dopengl=enabled",
-        "-Dgl-proc-addr=enabled", "-Ddemos=false")
+        "-Dgl-proc-addr=enabled", "-Ddemos=false", string-append("-Dc_args=-I", headers))
     run("vinix-ninja", "build", "all")
   },
   #:package, fn() {

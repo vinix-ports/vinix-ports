@@ -6,7 +6,7 @@ package_set="${1:-busybox}"
 [[ "$package_set" == busybox || "$package_set" == runtime || "$package_set" == foundation ||
    "$package_set" == abi || "$package_set" == vpac || "$package_set" == desktop-tools ||
    "$package_set" == desktop-system || "$package_set" == v-dev || "$package_set" == ffmpeg ||
-   "$package_set" == media-base || "$package_set" == media-libraries || "$package_set" == libass ||
+   "$package_set" == media-base || "$package_set" == media-libraries || "$package_set" == libplacebo || "$package_set" == libass ||
    "$package_set" == mpv || "$package_set" == vendetta ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
@@ -86,7 +86,7 @@ if [[ "$package_set" == foundation ]]; then
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done
-elif [[ "$package_set" == media-libraries || "$package_set" == libass || "$package_set" == mpv || "$package_set" == vendetta ]]; then
+elif [[ "$package_set" == media-libraries || "$package_set" == libplacebo || "$package_set" == libass || "$package_set" == mpv || "$package_set" == vendetta ]]; then
   for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
   done
@@ -94,8 +94,12 @@ elif [[ "$package_set" == media-libraries || "$package_set" == libass || "$packa
   sdk=(musl linux-headers)
   case "$package_set" in
     media-libraries)
-      release_packages=(harfbuzz libxpresent libxscrnsaver libplacebo)
-      sdk+=(freetype gcc libx11 libxext libxfixes libxrandr xorgproto mesa mesa-gallium-sdk)
+      release_packages=(harfbuzz libxpresent libxscrnsaver)
+      sdk+=(freetype gcc libx11 libxext libxfixes libxrandr xorgproto)
+      ;;
+    libplacebo)
+      release_packages=(libplacebo)
+      sdk+=(gcc mesa mesa-gallium-sdk)
       ;;
     libass)
       release_packages=(libass)
@@ -114,14 +118,17 @@ elif [[ "$package_set" == media-libraries || "$package_set" == libass || "$packa
   feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$work/sdk-media" --fakeroot "${sdk[@]}"
   export VPAC_MAKEPKG_ROOT="$work/sdk-media/root"
   export VPAC_MAKEPKG_DB="$work/sdk-media/db"
-  if [[ "$package_set" == media-libraries ]]; then
+  if [[ "$package_set" == media-libraries || "$package_set" == libplacebo ]]; then
     gcc_version=$(awk -F '\t' '$1 == "gcc" {print $3}' index.tsv)
     gcc_version="${gcc_version%-*}"
     triple="$VPAC_TARGET_ARCH-linux-musl"
     cxx_headers="$VPAC_MAKEPKG_ROOT/usr/include/c++/$gcc_version"
     cxx_runtime="$VPAC_MAKEPKG_ROOT/usr/lib/gcc/$triple/$gcc_version"
     [[ -f "$cxx_headers/$triple/bits/c++config.h" && -f "$cxx_runtime/libgcc_eh.a" ]]
-    export CXXFLAGS="-B$cxx_runtime/ -isystem $cxx_headers -isystem $cxx_headers/$triple -isystem $cxx_headers/backward"
+    # Keep compiler intrinsics, including arm_neon.h, matched to the host driver.
+    mkdir "$work/cxx-link"
+    ln -s "$cxx_runtime/"*.a "$cxx_runtime/"*.o "$work/cxx-link/"
+    export CXXFLAGS="-B$work/cxx-link/ -isystem $cxx_headers -isystem $cxx_headers/$triple -isystem $cxx_headers/backward"
   fi
   for name in "${release_packages[@]}"; do
     [[ "$name" != libmpv ]] || continue
