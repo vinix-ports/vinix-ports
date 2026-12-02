@@ -95,9 +95,40 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  vendetta-source:
+    name: Verify the saved Vendetta source
+    if: >-
+      inputs.package_set == 'media-player' && inputs.vendetta_source_asset &&
+      github.repository == 'vinix-ports/vinix-ports' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch and verify the draft asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_ID: ${{ inputs.vendetta_source_asset }}
+        run: |
+          [[ "$ASSET_ID" =~ ^[0-9]+$ ]]
+          snapshot="$RUNNER_TEMP/vendetta-source.tar"
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" \
+            -H 'Accept: application/octet-stream' > "$snapshot"
+          printf '%s  %s\n' 026b8bc8bcafa770e77dde4c54e346fb152123b77a7e11550cbbce08c75bd2e2 "$snapshot" |
+            sha256sum --strict -c -
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vendetta-source
+          path: ${{ runner.temp }}/vendetta-source.tar
+          if-no-files-found: error
+
   build:
     name: Build ${{ inputs.package_set || 'busybox' }} (${{ matrix.arch }})
-    needs: sources
+    if: >-
+      !cancelled() && needs.sources.result == 'success' &&
+      (needs.vendetta-source.result == 'success' || needs.vendetta-source.result == 'skipped')
+    needs: [sources, vendetta-source]
     strategy:
       fail-fast: false
       matrix:
@@ -253,20 +284,19 @@ jobs:
           run-id: ${{ inputs.media_player_artifact_run }}
           digest-mismatch: error
 
-      - name: Fetch the pinned Vendetta source snapshot
+      - name: Download the checked Vendetta source
         if: inputs.package_set == 'media-player' && inputs.vendetta_source_asset
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ASSET_ID: ${{ inputs.vendetta_source_asset }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vendetta-source
+          path: ${{ runner.temp }}
+          digest-mismatch: error
+
+      - name: Unpack the pinned Vendetta source
+        if: inputs.package_set == 'media-player' && inputs.vendetta_source_asset
         run: |
-          [[ "$ASSET_ID" =~ ^[0-9]+$ ]]
-          snapshot="$RUNNER_TEMP/vendetta-source.tar"
-          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" \
-            -H 'Accept: application/octet-stream' > "$snapshot"
-          printf '%s  %s\n' 026b8bc8bcafa770e77dde4c54e346fb152123b77a7e11550cbbce08c75bd2e2 "$snapshot" |
-            sha256sum --strict -c -
           mkdir "$RUNNER_TEMP/vendetta-source"
-          tar -xf "$snapshot" -C "$RUNNER_TEMP/vendetta-source"
+          tar -xf "$RUNNER_TEMP/vendetta-source.tar" -C "$RUNNER_TEMP/vendetta-source"
 
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'
