@@ -27,6 +27,8 @@ fn release_packages(row map[string]string, work string, keyring string) ![]Packa
 	repo_name := repo.trim_string_left('vinix-ports/')
 	portlib.require(release_token(name) && release_token(tag) && release_token(repo_name)
 		&& repo == 'vinix-ports/' + repo_name, 'invalid release entry: ${name} ${repo} ${tag}')!
+	package_dir := os.join_path(work, name)
+	os.mkdir(package_dir)!
 	base_url := 'https://github.com/${repo}/releases/download/${tag}/'
 	endpoint := 'repos/${repo}/releases/tags/${urllib.query_escape(tag)}'
 	response := if os.getenv('GH_TOKEN') == '' {
@@ -54,7 +56,7 @@ fn release_packages(row map[string]string, work string, keyring string) ![]Packa
 			&& urllib.path_unescape(url)! == base_url + filename
 			&& urllib.path_unescape(signature)! == base_url + filename + '.sig',
 			'${filename}: unexpected asset URLs')!
-		path := os.join_path(work, filename)
+		path := os.join_path(package_dir, filename)
 		for suffix, remote in {
 			'':     url
 			'.sig': signature
@@ -88,12 +90,28 @@ fn build(index string, certificate string, signer string, output string) ! {
 	portlib.run(['gpg', '--batch', '--dearmor', '--output', keyring, os.abs_path(certificate)])!
 
 	mut names := map[string]bool{}
-	mut packages := []Package{}
 	for row in rows {
 		name := row['package']
 		portlib.require(name !in names, 'duplicate package in index: ${name}')!
 		names[name] = true
-		packages << release_packages(row, work, keyring)!
+	}
+	mut packages := []Package{}
+	// Each package writes to its own directory. Finish every download in the
+	// group before cleaning the shared scratch directory on an error.
+	for start := 0; start < rows.len; start += 6 {
+		mut pending := []thread ![]Package{}
+		for row in rows[start..int_min(start + 6, rows.len)] {
+			pending << spawn release_packages(row, work, keyring)
+		}
+		mut failure := ''
+		for job in pending {
+			found := job.wait() or {
+				if failure == '' { failure = err.msg() }
+				continue
+			}
+			packages << found
+		}
+		portlib.require(failure == '', failure)!
 	}
 	packages.sort(a.filename < b.filename)
 	mut repo_add := ['repo-add', '--nocolor']
@@ -107,7 +125,7 @@ fn build(index string, certificate string, signer string, output string) ! {
 		dir := os.join_path(stage, arch)
 		os.mkdir(dir)!
 		selected := packages.filter(it.arch == arch || it.arch == 'any')
-		archives := selected.map(os.join_path(work, it.filename))
+		archives := selected.map(os.join_path(work, it.name, it.filename))
 		portlib.run([...repo_add, os.join_path(dir, 'vinix.db.tar.gz'), ...archives])!
 		for pkg in selected {
 			meta := portlib.command(['bsdtar', '-xOf', os.join_path(dir, 'vinix.db'),
