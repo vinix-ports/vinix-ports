@@ -49,12 +49,16 @@ install_sdk() {
   local stage="$1" name
   shift
   local -a packages=()
+  local -a install_flags=(--fakeroot)
+  if [[ "$stage" == firefox ]]; then
+    install_flags+=(--build-sdk)
+  fi
   for name in "$@"; do
     packages+=("${archives[$name]}")
   done
 
   feed publish "$work/keys" "$work/feed-$stage" "$VPAC_TARGET_ARCH" "${packages[@]}"
-  feed install "$work/keys" "$work/feed-$stage" "$VPAC_TARGET_ARCH" "$work/sdk-$stage" --fakeroot "$@"
+  feed install "$work/keys" "$work/feed-$stage" "$VPAC_TARGET_ARCH" "$work/sdk-$stage" "${install_flags[@]}" "$@"
   export VPAC_MAKEPKG_ROOT="$work/sdk-$stage/root"
   export VPAC_MAKEPKG_DB="$work/sdk-$stage/db"
 }
@@ -352,7 +356,7 @@ elif [[ "$package_set" == firefox ]]; then
   export CBINDGEN="$work/bin/cbindgen"
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   client="$work/browser-build-base"
-  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot \
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot --build-sdk \
     gcc linux-headers libxt xorgproto zlib libffi libpng libxdamage libxi libxml2 libxrender \
     libxrandr libxtst libepoxy libxft fontconfig freetype fribidi harfbuzz expat pcre2 pixman \
     ca-certificates ffmpeg vinix-release-x11

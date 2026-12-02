@@ -130,7 +130,7 @@ fn publish(state string, repo string, arch string, archives []string) ! {
 	os.rename(stage, os.join_path(repo, arch))!
 }
 
-fn install(state string, url string, arch string, client string, packages []string, fakeroot bool, cross_sdk bool) ! {
+fn install(state string, url string, arch string, client string, packages []string, fakeroot bool, cross_sdk bool, build_sdk bool) ! {
 	if packages.any(it.len == 0 || it.starts_with('-') || it.contains('/')) {
 		return error('expected package names from the signed repository')
 	}
@@ -144,13 +144,13 @@ fn install(state string, url string, arch string, client string, packages []stri
 	root := os.join_path(client, 'root')
 	font_hook := '60-update-x11-misc-fonts.hook'
 	mask := os.join_path(client, 'hooks', font_hook)
-	if cross_sdk {
-		// libalpm's chroot cannot run a foreign executable on this worker.
-		// Run the packaged index generator under user-mode QEMU after installation.
+	if cross_sdk || build_sdk {
+		// A compile-only SDK needs no bitmap font index. For a cross-architecture
+		// runtime check, run the generator through QEMU after libalpm's transaction.
 		os.symlink('/dev/null', mask)!
 	}
 	defer {
-		if cross_sdk {
+		if cross_sdk || build_sdk {
 			os.rm(mask) or {}
 		}
 	}
@@ -219,22 +219,24 @@ fn command(args []string) ! {
 			fakeroot := args[5] == '--fakeroot'
 			mut first_package := if fakeroot { 6 } else { 5 }
 			cross_sdk := first_package < args.len && args[first_package] == '--cross-sdk'
-			if cross_sdk {
+			build_sdk := first_package < args.len && args[first_package] == '--build-sdk'
+			if cross_sdk || build_sdk {
 				first_package++
 			}
 			packages := args[first_package..]
 			if packages.len == 0 {
 				return error('expected at least one package name')
 			}
-			install(state, url, args[3], os.abs_path(args[4]), packages, fakeroot, cross_sdk)!
+			install(state, url, args[3], os.abs_path(args[4]), packages, fakeroot, cross_sdk,
+				build_sdk)!
 			return
 		}
 	}
 	eprintln('usage: feed keys NEW_KEY_STATE')
 	eprintln('       feed trust NEW_CLIENT_KEY_STATE PUBLIC_KEY EXPECTED_FINGERPRINT')
 	eprintln('       feed publish KEY_STATE NEW_REPO ARCH PACKAGE_ARCHIVE...')
-	eprintln('       feed install KEY_STATE REPO ARCH NEW_CLIENT [--fakeroot] [--cross-sdk] PACKAGE_NAME...')
-	eprintln('       feed install-https KEY_STATE https://vinix.divio.city ARCH NEW_CLIENT [--fakeroot] [--cross-sdk] PACKAGE_NAME...')
+	eprintln('       feed install KEY_STATE REPO ARCH NEW_CLIENT [--fakeroot] [--cross-sdk|--build-sdk] PACKAGE_NAME...')
+	eprintln('       feed install-https KEY_STATE https://vinix.divio.city ARCH NEW_CLIENT [--fakeroot] [--cross-sdk|--build-sdk] PACKAGE_NAME...')
 	exit(2)
 }
 
