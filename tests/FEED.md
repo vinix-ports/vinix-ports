@@ -135,7 +135,11 @@ feed install "$builder_keys" "$repo" x86_64 "$work/new-client" --fakeroot musl v
 v run tools/keyring.v seed "$work/new-client/root" "$trusted_fingerprint"
 ```
 
-`vinix-keyring` owns the public certificate and fingerprint in `/usr/share/vpac/keyrings/`. Image assembly initializes the mutable GnuPG keybox and trust database under `/etc/vpac.d/gnupg/`. The seed operation accepts a new destination or the empty directory installed by the vpac port. The builder compares the independently supplied fingerprint before packaging and again before seeding.
+`vinix-keyring` owns the public certificate and fingerprint in `/usr/share/vpac/keyrings/`. Image assembly places the public keybox and trust database directly in `/etc/vpac.d/gnupg/`. The root-owned files are readable for catalog searches by ordinary users. The seed operation accepts a new destination or replaces the empty directory installed by the vpac port. The builder compares the independently supplied fingerprint before packaging and again before seeding.
+
+The worker seeded the existing empty directory from both prepared desktop
+images. Running vpac as `nobody` found `vendetta` in each signed index and
+rejected each index after its bytes were changed.
 
 The worker used a disposable test signer in `foundation/keyring-04`. It rejected a wrong pin, installed the signed keyring, seeded an empty vpac key directory, verified the signed database and used that keyring alone for an offline vpac install of musl into another empty root. A second seed attempt preserved the existing keyring. The checksum manifest has SHA-256 `3ffb71fb6832d43af1cb2ec588d2d6a75ece24060d22bd1e70be59392a64d30d`. Both release kernels also passed signed target-vpac transactions over HTTPS with the test key in `foundation/ports-candidate-https-upgrades-03`. Public release assembly still requires the release signer's certificate and independently verified fingerprint.
 

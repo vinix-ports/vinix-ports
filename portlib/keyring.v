@@ -82,9 +82,14 @@ pub fn seed_keyring(path string, pin string) ! {
 	for name in [keybox, 'trustdb.gpg'] {
 		target := os.join_path(staging, name)
 		os.cp(os.join_path(home, name), target)!
-		os.chmod(target, 0o600)!
+		os.chmod(target, 0o644)!
 	}
-	os.rename(staging, dest)!
+	// Catalog searches verify signatures as the invoking user. This directory
+	// contains only the release certificate and its public trust database.
+	os.chmod(staging, 0o755)!
+	// Replace the package's empty directory in place. os.rename would move
+	// the staging directory inside an already-existing destination directory.
+	os.rename_dir(staging, dest)!
 }
 
 pub fn temp_at(parent string, prefix string) !string {
