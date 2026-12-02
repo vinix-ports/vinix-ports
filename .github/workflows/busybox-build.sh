@@ -6,17 +6,12 @@ package_set="${1:-busybox}"
 [[ "$package_set" == busybox || "$package_set" == runtime || "$package_set" == foundation ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
-mkdir -p "$work/bin" "$work/modules" "$work/manifests"
+mkdir -p "$work/bin" "$work/manifests"
 export PATH="$work/bin:$work/v:$PATH"
 
-tar -C "$work" --zstd -xf "$RUNNER_TEMP/busybox-host-sources.tar.zst"
-patch --batch --fuzz=0 -p1 -d "$work/vpac" -i "$PWD/ports/vpac/vinix-packager.patch"
-patch --batch --fuzz=0 -p1 -d "$work/modules/nspkg" -i "$PWD/ports/vpac/vinix-landlock.patch"
-make -C "$work/v" local=1 CC=gcc 'VFLAGS=-cc gcc'
-v -cc gcc -no-parallel -gc boehm -d dynamic_boehm -d nspkg_libcurl \
-  -path "$work/vpac|$work/modules|$work/modules/vile|@vlib|@vmodules" \
-  -o "$work/bin/vpac" "$work/vpac/src"
+tar -C "$work" --zstd -xf "$RUNNER_TEMP/host-tools/vinix-host-tools-ubuntu-24.04-$VPAC_TARGET_ARCH.tar.zst"
 v -cc gcc -gc none -o "$work/bin/archive-pages" tests/archive-pages.v
+v -cc gcc -gc none -o "$work/bin/feed" tests/feed.v
 
 declare -A archives
 build_package() {
@@ -47,13 +42,31 @@ install_sdk() {
 
 if [[ "$package_set" == foundation ]]; then
   release_packages=(vinix-filesystem vinix-accounts netbase vinix-release)
+  feed keys "$work/keys"
+  gpg --batch --dearmor --output "$work/release.gpg" ports/vinix-keyring/vinix-release.asc
+  for name in musl ca-certificates-bundle openssl ssl-client busybox; do
+    IFS=$'\t' read -r selected repository version < <(awk -F '\t' -v name="$name" '$1 == name' index.tsv)
+    [[ "$selected" == "$name" && "$repository" == "vinix-ports/$name" ]]
+    arch="$VPAC_TARGET_ARCH"
+    [[ "$name" != ca-certificates-bundle ]] || arch=any
+    filename="$name-$version-$arch.pkg.tar.zst"
+    base_url="https://github.com/$repository/releases/download/$version"
+    for suffix in '' .sig; do
+      curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 \
+        -o "$work/$filename$suffix" "$base_url/$filename$suffix"
+    done
+    gpgv --keyring "$work/release.gpg" "$work/$filename.sig" "$work/$filename"
+    archives["$name"]="$work/$filename"
+    # feed publish signs its own copies using the isolated SDK key.
+    rm -- "$work/$filename.sig"
+  done
+  install_sdk foundation musl ca-certificates-bundle openssl ssl-client busybox
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done
 else
   v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
   v -cc gcc -gc none -o "$work/bin/vinix-run" tools/vinix-run.v
-  v -cc gcc -gc none -o "$work/bin/feed" tests/feed.v
 
   # The temporary SDK repositories have their own throwaway test key.
   feed keys "$work/keys"
