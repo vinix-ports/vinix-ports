@@ -8,7 +8,7 @@ package_set="${1:-busybox}"
    "$package_set" == desktop-system || "$package_set" == v-dev || "$package_set" == ffmpeg ||
    "$package_set" == media-base || "$package_set" == media-libraries || "$package_set" == libplacebo || "$package_set" == libass ||
    "$package_set" == media-player || "$package_set" == boot || "$package_set" == kernel-update ||
-   "$package_set" == limine || "$package_set" == vinix-x11 || "$package_set" == witty ||
+   "$package_set" == limine || "$package_set" == vinix-x11 || "$package_set" == vinix-airdrop || "$package_set" == witty ||
    "$package_set" == desktop-runtime || "$package_set" == desktop-init || "$package_set" == desktop-profile ||
    "$package_set" == native-tools || "$package_set" == optional-native || "$package_set" == m1-wifi ||
    "$package_set" == desktop-helpers ]]
@@ -178,12 +178,13 @@ elif [[ "$package_set" == optional-native ]]; then
   release_packages=(vinix-ios-runtime)
   build_package vinix-ios-runtime
 elif [[ "$package_set" == desktop-runtime || "$package_set" == desktop-init ||
-        "$package_set" == desktop-profile || "$package_set" == vinix-x11 || "$package_set" == witty ]]; then
+        "$package_set" == desktop-profile || "$package_set" == vinix-x11 || "$package_set" == vinix-airdrop || "$package_set" == witty ]]; then
   case "$package_set" in
     desktop-runtime) package=vinix-desktop ;;
     desktop-init) package=vinix-desktop-init ;;
     desktop-profile) package=vinix-release-desktop ;;
     vinix-x11) package=vinix-x11 ;;
+    vinix-airdrop) package=vinix-airdrop ;;
     witty) package=witty ;;
   esac
   release_packages=("$package")
