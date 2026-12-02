@@ -1,0 +1,26 @@
+defpkgbuild(libxinerama,
+  #:pkgname, "libxinerama",
+  #:pkgver, "1.1.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 Xinerama extension library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.x.org/",
+  #:license, "MIT",
+  #:depends, ["libx11", "libxext"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://www.x.org/releases/individual/lib/libXinerama-1.1.6.tar.xz"],
+  #:sha256sums, ["d00fc1599c303dc5cbc122b8068bdc7405d6fcb19060f4597fc51bd3a8be51d7"],
+  #:build, fn() {
+    run("vinix-configure", "libXinerama-1.1.6/configure", "--disable-static")
+    run("make")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "src/.libs/libXinerama.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXinerama-1.1.6/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxinerama/COPYING"))
+  })

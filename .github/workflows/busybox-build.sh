@@ -11,7 +11,7 @@ package_set="${1:-busybox}"
    "$package_set" == limine || "$package_set" == vinix-x11 || "$package_set" == vinix-airdrop || "$package_set" == witty ||
    "$package_set" == desktop-runtime || "$package_set" == desktop-init || "$package_set" == desktop-profile ||
    "$package_set" == native-tools || "$package_set" == optional-native || "$package_set" == m1-wifi ||
-   "$package_set" == desktop-helpers ]]
+   "$package_set" == desktop-helpers || "$package_set" == browser-core ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -327,6 +327,29 @@ elif [[ "$package_set" == v-dev || "$package_set" == ffmpeg || "$package_set" ==
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done
+elif [[ "$package_set" == browser-core ]]; then
+  for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
+    v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
+  done
+  ln -s vinix-cc "$work/bin/vinix-c++"
+  meson=meson-1.8.5
+  curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 \
+    -o "$work/$meson.tar.gz" "https://github.com/mesonbuild/meson/releases/download/1.8.5/$meson.tar.gz"
+  printf '%s  %s\n' aa8082004d5a60568987efecc2fab0506bf2a15a23181fe57eb0699fac3275a4 \
+    "$work/$meson.tar.gz" | sha256sum --strict -c -
+  tar -xzf "$work/$meson.tar.gz" -C "$work"
+  ln -s "$work/$meson/meson.py" "$work/bin/meson"
+
+  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  client="$work/sdk-browser-core"
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot \
+    linux-headers libffi pcre2 zlib expat libx11 libxext libxfixes libxrender xorgproto
+  export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
+  for name in libxcomposite libxcursor libxinerama dbus glib; do
+    build_package "$name"
+    collect_package "$name"
+  done
+  exit 0
 elif [[ "$package_set" == release-network ]]; then
   for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"

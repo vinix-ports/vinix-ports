@@ -1,0 +1,26 @@
+defpkgbuild(dbus,
+  #:pkgname, "dbus",
+  #:pkgver, "1.16.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "D-Bus message bus and client library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.freedesktop.org/wiki/Software/dbus/",
+  #:license, "AFL-2.1 OR GPL-2.0-or-later",
+  #:depends, ["musl", "expat"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://dbus.freedesktop.org/releases/dbus/dbus-1.16.4.tar.xz"],
+  #:sha256sums, ["d08b05526c2cb7966a5fb79210d6112b1aca3d135f315c1b302e14b4b0297dac"],
+  #:build, fn() {
+    run("vinix-meson", "dbus-1.16.4", "build", "--wrap-mode=nodownload", "--auto-features=disabled",
+        "-Depoll=enabled", "-Dinotify=enabled", "-Dmodular_tests=disabled", "-Duser_session=false",
+        "-Druntime_dir=/run")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build/dbus", "build/bus/dbus-daemon", "--version")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "dbus-1.16.4/COPYING", string-append(pkgdir(), "/usr/share/licenses/dbus/COPYING"))
+  })

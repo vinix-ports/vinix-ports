@@ -1,0 +1,26 @@
+defpkgbuild(libxcursor,
+  #:pkgname, "libxcursor",
+  #:pkgver, "1.2.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 cursor theme and image library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.x.org/",
+  #:license, "MIT",
+  #:depends, ["libx11", "libxfixes", "libxrender"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://www.x.org/releases/individual/lib/libXcursor-1.2.3.tar.xz"],
+  #:sha256sums, ["fde9402dd4cfe79da71e2d96bb980afc5e6ff4f8a7d74c159e1966afb2b2c2c0"],
+  #:build, fn() {
+    run("vinix-configure", "libXcursor-1.2.3/configure", "--disable-static")
+    run("make")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "src/.libs/libXcursor.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXcursor-1.2.3/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxcursor/COPYING"))
+  })
