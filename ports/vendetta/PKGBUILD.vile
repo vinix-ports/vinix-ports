@@ -21,7 +21,7 @@ defpkgbuild(vendetta,
   #:prepare, fn() {
     run("mkdir", "-p", "builder")
     run("cp", "build.v", "vinix/build-support/vendetta/patch.v", "builder/")
-    run("v", "-path", "@vlib|vinix/build-support", "-o", "vendetta-build", "builder")
+    run("v", "-cc", "cc", "-gc", "none", "-path", "@vlib|vinix/build-support", "-o", "vendetta-build", "builder")
     run("./vendetta-build", "prepare", string-append(srcdir(), "/vendetta"), string-append(srcdir(), "/vinix"),
         string-append(srcdir(), "/ui2"), string-append(srcdir(), "/modules"))
   },
