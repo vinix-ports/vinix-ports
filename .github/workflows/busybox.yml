@@ -58,6 +58,9 @@ on:
       boot_arm64_artifact_run:
         description: Optional main-branch run ID with an existing AArch64 boot build
         type: string
+      boot_x86_64_artifact_run:
+        description: Optional main-branch run ID with an existing x86_64 boot build
+        type: string
       media_player_artifact_run:
         description: Optional main-branch run ID with checked mpv and libmpv builds
         type: string
@@ -72,7 +75,10 @@ permissions:
 jobs:
   sources:
     name: Fetch pinned host tool sources
-    if: inputs.package_set != 'foundation' || !inputs.foundation_artifact_run
+    if: >-
+      (inputs.package_set != 'foundation' || !inputs.foundation_artifact_run) &&
+      !(inputs.package_set == 'boot' && inputs.stage_release &&
+        inputs.boot_arm64_artifact_run && inputs.boot_x86_64_artifact_run)
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -138,8 +144,10 @@ jobs:
       matrix:
         arch: >-
           ${{ fromJSON((inputs.package_set == 'foundation' ||
-            (inputs.package_set == 'boot' && inputs.boot_arm64_artifact_run && inputs.stage_release)) &&
-            '["x86_64"]' || '["x86_64","aarch64"]') }}
+            (inputs.package_set == 'boot' && inputs.stage_release && inputs.boot_arm64_artifact_run)) &&
+            '["x86_64"]' ||
+            (inputs.package_set == 'boot' && inputs.stage_release && inputs.boot_x86_64_artifact_run) &&
+            '["aarch64"]' || '["x86_64","aarch64"]') }}
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 90
     env:
@@ -347,7 +355,9 @@ jobs:
       !cancelled() && inputs.stage_release && inputs.package_set != 'host-tools' &&
       github.repository == 'vinix-ports/vinix-ports' && github.ref == 'refs/heads/main' &&
       (needs.build.result == 'success' ||
-       (inputs.package_set == 'foundation' && inputs.foundation_artifact_run && needs.build.result == 'skipped'))
+       (needs.build.result == 'skipped' &&
+        ((inputs.package_set == 'foundation' && inputs.foundation_artifact_run) ||
+         (inputs.package_set == 'boot' && inputs.boot_arm64_artifact_run && inputs.boot_x86_64_artifact_run))))
     needs: build
     strategy:
       fail-fast: false
@@ -385,36 +395,54 @@ jobs:
           persist-credentials: false
 
       - name: Download this run's packages
-        if: env.PACKAGE_SET != 'foundation'
+        if: env.PACKAGE_SET != 'foundation' && env.PACKAGE_SET != 'boot'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: ${{ env.PACKAGE_SET == 'busybox' && 'busybox-package-*' || format('{0}-packages-*', env.PACKAGE_SET) }}
           path: ${{ runner.temp }}/package-download
           digest-mismatch: error
 
-      - name: Verify the previous AArch64 boot build
-        if: env.PACKAGE_SET == 'boot' && inputs.boot_arm64_artifact_run
+      - name: Verify the previous boot builds
+        if: env.PACKAGE_SET == 'boot' && (inputs.boot_arm64_artifact_run || inputs.boot_x86_64_artifact_run)
         env:
           GH_TOKEN: ${{ github.token }}
-          PREVIOUS_RUN: ${{ inputs.boot_arm64_artifact_run }}
+          ARM64_RUN: ${{ inputs.boot_arm64_artifact_run }}
+          X86_64_RUN: ${{ inputs.boot_x86_64_artifact_run }}
         run: |
-          [[ "$PREVIOUS_RUN" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS_RUN" |
-            jq -e --arg repo "$GITHUB_REPOSITORY" '
-              .head_branch == "main" and .head_repository.full_name == $repo and
-              .path == ".github/workflows/busybox.yml" and .event == "workflow_dispatch" and
-              .status == "completed"' >/dev/null
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS_RUN/jobs" |
-            jq -e 'any(.jobs[]; .name == "Build boot (aarch64)" and .conclusion == "success")' >/dev/null
+          check_run() {
+            local run="$1" arch="$2"
+            [[ -n "$run" ]] || return 0
+            [[ "$run" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" |
+              jq -e --arg repo "$GITHUB_REPOSITORY" '
+                .head_branch == "main" and .head_repository.full_name == $repo and
+                .path == ".github/workflows/busybox.yml" and .event == "workflow_dispatch" and
+                .status == "completed"' >/dev/null
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" |
+              jq -e --arg job "Build boot ($arch)" '
+                any(.jobs[]; .name == $job and .conclusion == "success")' >/dev/null
+          }
+          check_run "$ARM64_RUN" aarch64
+          check_run "$X86_64_RUN" x86_64
 
       - name: Download the checked AArch64 boot packages
-        if: env.PACKAGE_SET == 'boot' && inputs.boot_arm64_artifact_run
+        if: env.PACKAGE_SET == 'boot'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: boot-packages-aarch64
           path: ${{ runner.temp }}/package-download/boot-packages-aarch64
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.boot_arm64_artifact_run }}
+          run-id: ${{ inputs.boot_arm64_artifact_run || github.run_id }}
+          digest-mismatch: error
+
+      - name: Download the checked x86_64 boot packages
+        if: env.PACKAGE_SET == 'boot'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: boot-packages-x86_64
+          path: ${{ runner.temp }}/package-download/boot-packages-x86_64
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.boot_x86_64_artifact_run || github.run_id }}
           digest-mismatch: error
 
       - name: Verify the previous foundation build
