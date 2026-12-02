@@ -13,7 +13,7 @@ loader := string-append(if arm { string-append(repo, "/bin/") } else { "limine-b
 defpkgbuild(limine,
   #:pkgname, "limine",
   #:pkgver, version,
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Limine bootloader files for Vinix",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -43,6 +43,10 @@ defpkgbuild(limine,
     run("sh", "-ec",
         "report=$(llvm-readobj --file-headers \"$1\"); printf '%s\\n' \"$report\" | grep -F \"Machine: IMAGE_FILE_MACHINE_$2 \"; printf '%s\\n' \"$report\" | grep -F 'Subsystem: IMAGE_SUBSYSTEM_EFI_APPLICATION '",
         "check-limine", loader, if arm { "ARM64" } else { "AMD64" })
+    if not(arm) {
+      run("cc", "-O2", "-std=c99", "-D_FILE_OFFSET_BITS=64",
+          "-o", "limine-host-check", "limine-binary/limine.c")
+    }
   },
   #:package, fn() {
     boot := string-append(pkgdir(), "/usr/lib/vinix/boot/limine/")
@@ -52,6 +56,7 @@ defpkgbuild(limine,
       run("install", "-Dm644", "limine-binary/limine-bios-cd.bin", string-append(boot, "limine-bios-cd.bin"))
       run("install", "-Dm644", "limine-binary/limine-bios.sys", string-append(boot, "limine-bios.sys"))
       run("install", "-Dm644", "limine-binary/limine.c", string-append(boot, "limine.c"))
+      run("install", "-Dm644", "limine-binary/limine-bios-hdd.h", string-append(boot, "limine-bios-hdd.h"))
     }
     run("install", "-Dm644", "limine-binary/LICENSE", string-append(pkgdir(), "/usr/share/licenses/limine/LICENSE"))
     run("install", "-Dm644", "limine-binary/3RDPARTY.md", string-append(pkgdir(), "/usr/share/licenses/limine/3RDPARTY.md"))
