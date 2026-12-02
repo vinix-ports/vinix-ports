@@ -467,3 +467,32 @@ package and offline package archives. The receipt manifests under
 | --- | --- |
 | `preview-x86_64.ZqnVDF` | `b978eab67e10ee8469d9bb845c3c18124f9ab91b94993707113b8bf80ad7dbb1` |
 | `preview-aarch64.fiJXk7` | `dd9311c100b98c12f9217bb555c4d53a2b689ccb23965fd3e68bdf6f4cdb7d01` |
+
+## Realtek DHCP and desktop updates
+
+The ports fork merged upstream `5774c531` in `4a38f229`. The update builds
+the kernel, desktop, Witty, and AArch64 M1 Wi-Fi in the same workflow run
+(`46853108426`). The Wi-Fi recipe uses `20261202+5774c531-1` so existing
+vpac clients sort it above `20261202+36f68c76-1`. Its corrected package was
+built and signed by run `46854039741`.
+
+The Realtek register fixture passed at fork revision `4a38f229`. The build
+worker stores `rtl8169-private.log` under
+`/srv/vinix-build/dhcp-sync.0wtVav`. Its SHA-256 is
+`49a7100f82ddec6a73856907cd6ae4388c123c9dc780375b898f63826293b011`.
+
+The kernel archives from the combined run matched the published signed
+assets by SHA-256. The installed-boot fixture invoked the updater directly,
+booted the new slot using BIOS and UEFI on x86_64 and UEFI on AArch64,
+and booted the retained slot on both architectures. The worker stores the
+logs under `/srv/vinix-build/dhcp-sync.0wtVav/packaged-kernels.2ouiaB`. Its
+`SHA256SUMS` digest is
+`4d863f3c3a5682910aa237e9c3567d84c3ed69c4e7f66b01f074c8fb4fc7f6e8`.
+
+Signed index run `46855155718` deployed all four updated packages together.
+Fresh desktop-profile installs verified 73 signed records on x86_64 and 72
+on AArch64. They checked package ownership for the kernel, updater, desktop,
+Witty and AArch64 Wi-Fi utility and validated both Witty terminfo entries.
+The worker stores the logs under
+`/srv/vinix-build/dhcp-sync.0wtVav/desktop-feed.mSob6l`. Its `SHA256SUMS`
+digest is `3997efcad9e36d4017817d464aa32ac004c692cc598cb31459966ad02b69f889`.
