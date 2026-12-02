@@ -15,28 +15,17 @@ fn run(command string, args []string) ! {
 	}
 }
 
-fn compile_bridge(name string, binary string, arch string, root string) ! {
-	os.mkdir_all('${name}-build/${name}')!
-	os.write_file('${name}-build/v.mod', "Module { name: 'x11_bridge' }\n")!
-	os.write_file('${name}-build/entry.v', 'module main\nimport ${name} as _\n')!
-	for file in ['core', 'native'] {
-		os.cp('${name}-${file}.v', '${name}-build/${name}/${file}.v')!
-	}
-	mut flags := ['-shared', '-no-builtin', '-no-closures', '-os', 'vinix', '-arch', arch,
-		'-target-libc-headers', '-gc', 'none', '-manualfree']
+fn compile_bridge(source string, name string, binary string, arch string) ! {
+	bridge := os.join_path(source, 'build-support', 'xorg-server')
+	generated := os.abs_path('${binary}.c')
+	run(os.join_path(bridge, 'compile-v-host'), [name, generated, '--arch', arch])!
 	mut libs := ['-lXtst', '-lX11', '-lXext', '-lxcb']
 	if name == 'winehost' {
-		os.cp('winehost-package.v', 'winehost-build/winehost/package.v')!
-		os.mkdir_all('winehost-build/x11auth')!
-		os.cp('auth.v', 'winehost-build/x11auth/auth.v')!
-		flags << ['-d', 'x11_host_libc']
 		libs << '-lXdamage'
 	}
-	flags << ['-o', '${binary}.c', '${name}-build']
-	run('v', flags)!
-	mut cc := ['-std=gnu11', '-O2', '-D__vinix__', '-DVINIX_XINPUT_V_RUNTIME=1', '-I.',
+	mut cc := ['-std=gnu11', '-O2', '-D__vinix__', '-DVINIX_XINPUT_V_RUNTIME=1', '-I', bridge,
 		'-ffreestanding', '-fno-builtin', '-fwrapv', '-fno-strict-aliasing', '-static-libgcc',
-		'-Wl,-rpath-link,${root}/usr/lib', '-Wl,-rpath-link,${root}/lib', '${binary}.c']
+		generated]
 	cc << libs
 	cc << ['-o', binary]
 	run('vinix-cc', cc)!
@@ -56,16 +45,19 @@ fn release_config(script string, marker string, name string) ! {
 }
 
 fn build() ! {
+	if os.args.len != 2 {
+		return error('usage: build.v VINIX_SOURCE')
+	}
+	source := os.real_path(os.args[1])
 	target := os.getenv_opt('VPAC_TARGET_ARCH') or { os.uname().machine }
 	arch := match target {
 		'x86_64' { 'amd64' }
 		'aarch64' { 'arm64' }
 		else { return error('unsupported X11 bridge target ${target}') }
 	}
-	root := os.getenv('VPAC_MAKEPKG_ROOT')
-	compile_bridge('xinputcore', 'vinix-xinput', arch, root)!
-	compile_bridge('winehost', 'vinix-wine-host', arch, root)!
-	script := os.read_file('build-x11-aarch64.sh')!
+	compile_bridge(source, 'xinputcore', 'vinix-xinput', arch)!
+	compile_bridge(source, 'winehost', 'vinix-wine-host', arch)!
+	script := os.read_file(os.join_path(source, 'scripts', 'build-x11-aarch64.sh'))!
 	release_config(script, 'XORGEOF', 'xorg.conf')!
 	release_config(script, 'XINITEOF', 'xinitrc')!
 }

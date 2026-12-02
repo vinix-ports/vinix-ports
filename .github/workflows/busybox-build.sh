@@ -8,7 +8,7 @@ package_set="${1:-busybox}"
    "$package_set" == desktop-system || "$package_set" == v-dev || "$package_set" == ffmpeg ||
    "$package_set" == media-base || "$package_set" == media-libraries || "$package_set" == libplacebo || "$package_set" == libass ||
    "$package_set" == media-player || "$package_set" == boot || "$package_set" == kernel-update ||
-   "$package_set" == limine ||
+   "$package_set" == limine || "$package_set" == vinix-x11 ||
    "$package_set" == desktop-runtime || "$package_set" == desktop-init || "$package_set" == desktop-profile ||
    "$package_set" == native-tools || "$package_set" == optional-native || "$package_set" == m1-wifi ||
    "$package_set" == desktop-helpers ]]
@@ -177,20 +177,21 @@ elif [[ "$package_set" == native-tools || "$package_set" == m1-wifi || "$package
 elif [[ "$package_set" == optional-native ]]; then
   release_packages=(vinix-ios-runtime)
   build_package vinix-ios-runtime
-elif [[ "$package_set" == desktop-runtime || "$package_set" == desktop-init || "$package_set" == desktop-profile ]]; then
+elif [[ "$package_set" == desktop-runtime || "$package_set" == desktop-init ||
+        "$package_set" == desktop-profile || "$package_set" == vinix-x11 ]]; then
   case "$package_set" in
     desktop-runtime) package=vinix-desktop ;;
     desktop-init) package=vinix-desktop-init ;;
     desktop-profile) package=vinix-release-desktop ;;
+    vinix-x11) package=vinix-x11 ;;
   esac
   release_packages=("$package")
   feed trust "$work/keys" "$PWD/ports/vinix-keyring/vinix-release.asc" 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   VINIX_RECIPE="$PWD/ports/$package/PKGBUILD.vile" \
     vpac --recipe-run "$PWD/tools/recipe-metadata.vile" check >"$work/profile-metadata.tsv"
-  mapfile -t roots < <(awk -F '\t' -v set="$package_set" '
-    $1 == "depends" || (set == "desktop-runtime" && $1 == "makedepends") {
-      sub(/[<>=].*/, "", $2); print $2
-    }' "$work/profile-metadata.tsv")
+  mapfile -t roots < <(awk -F '\t' '$1 == "depends" || $1 == "makedepends" {
+    sub(/[<>=].*/, "", $2); print $2
+  }' "$work/profile-metadata.tsv")
   [[ "${#roots[@]}" -gt 0 ]]
   if [[ "$package_set" != desktop-profile ]]; then
     v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
