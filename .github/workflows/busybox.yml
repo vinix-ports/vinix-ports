@@ -42,6 +42,7 @@ on:
         type: boolean
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -114,6 +115,32 @@ jobs:
           TOOLCHAIN_KEY: ${{ steps.host-tools.outputs.cache-primary-key }}
         run: bash .github/workflows/restore-published-host-tools.sh "$TOOLCHAIN_KEY"
 
+      - name: Identify the pinned V and C bootstrap revisions
+        if: steps.host-tools.outputs.cache-hit != 'true' && steps.published-tools.outputs.found != 'true'
+        id: v-sources
+        run: |
+          hash="$(awk '/^github_source vlang\/(v|vc) / { print $2, $3 }' .github/workflows/busybox-sources.sh | sha256sum | cut -d ' ' -f1)"
+          printf 'hash=%s\n' "$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the host V compiler
+        if: steps.v-sources.outcome == 'success'
+        id: host-v
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/host-v/
+          key: ubuntu-24.04-host-v-gcc-${{ matrix.arch }}-${{ steps.v-sources.outputs.hash }}
+
+      - name: Reuse V from the earlier tool bundle
+        if: steps.host-v.outcome == 'success' && steps.host-v.outputs.cache-hit != 'true' && steps.v-sources.outputs.hash == '9cf078bf557294a19d439028aff7229f6ce6c98260404075fe2d5befab3f89bb'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vinix-host-tools-${{ matrix.arch }}
+          path: ${{ runner.temp }}/previous-host-tools/
+          github-token: ${{ github.token }}
+          run-id: 46778868364
+          digest-mismatch: error
+
       - name: Download the shared host tool sources
         if: steps.host-tools.outputs.cache-hit != 'true' && steps.published-tools.outputs.found != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -125,6 +152,13 @@ jobs:
       - name: Compile an unpublished toolchain
         if: steps.host-tools.outputs.cache-hit != 'true' && steps.published-tools.outputs.found != 'true'
         run: bash .github/workflows/host-tools-build.sh
+
+      - name: Save V independently of vpac
+        if: steps.host-v.outcome == 'success' && steps.host-v.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/host-v/
+          key: ${{ steps.host-v.outputs.cache-primary-key }}
 
       - name: Cache the compiled toolchain before package builds
         if: steps.host-tools.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
@@ -138,11 +172,21 @@ jobs:
         run: |
           tools="$(mktemp -d "$RUNNER_TEMP/check-tools.XXXXXX")"
           tar -C "$tools" --zstd -xf "$RUNNER_TEMP/host-tools/vinix-host-tools-ubuntu-24.04-$(uname -m).tar.zst"
-          mkdir -p "$tools/root" "$tools/db/local"
+          mkdir -p "$tools/root" "$tools/db/local" "$tools/cache" "$tools/gpg" "$tools/hooks"
           printf 'fn main() { println("host tools ready") }\n' > "$tools/probe.v"
           "$tools/v/v" -cc gcc -gc none -o "$tools/probe" "$tools/probe.v"
           "$tools/probe"
-          VPAC_MAKEPKG_ROOT="$tools/root" VPAC_MAKEPKG_DB="$tools/db" "$tools/bin/vpac" --makepkg-query -Qq
+          cat > "$tools/vpac.vile" <<CONFIG
+          path-root = "$tools/root/"
+          path-db = "$tools/db/"
+          path-cache = ["$tools/cache/"]
+          path-log = "$tools/vpac.log"
+          path-gpg = "$tools/gpg/"
+          path-hook = ["$tools/hooks/"]
+          pkg-arch = "$(uname -m)"
+          repositories = list()
+          CONFIG
+          "$tools/bin/vpac" --config "$tools/vpac.vile" search --local --quiet
 
       - name: Upload the checked toolchain
         if: inputs.package_set == 'host-tools'
