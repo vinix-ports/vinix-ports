@@ -1,0 +1,13 @@
+Use the libc prctl header on Linux. Both the musl and Linux UAPI headers in
+our SDK declare struct prctl_mm_map, and sys/prctl.h already supplies every
+prctl constant this file uses. The same include was removed in Alpine's
+musl-no-linux-prctl.patch.
+
+--- a/third_party/libwebrtc/rtc_base/platform_thread_types.cc
++++ b/third_party/libwebrtc/rtc_base/platform_thread_types.cc
+@@ -13,5 +13,4 @@
+ // IWYU pragma: begin_keep
+ #if defined(WEBRTC_LINUX)
+-#include <linux/prctl.h>
+ #include <sys/prctl.h>
+ #include <sys/syscall.h>
