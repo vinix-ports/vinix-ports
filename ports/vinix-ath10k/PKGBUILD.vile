@@ -34,8 +34,8 @@ defpkgbuild(vinix-ath10k,
     run("install", "-Dm755", "wifi-ctl", string-append(pkgdir(), "/usr/bin/wifi-ctl"))
     for-each(fn(file) {
       run("install", "-Dm644", file, string-append(pkgdir(), "/lib/firmware/", hardware, file))
-    }, ["firmware-6.bin", "board-2.bin"])
+    }, list("firmware-6.bin", "board-2.bin"))
     for-each(fn(file) {
       run("install", "-Dm644", file, string-append(pkgdir(), "/usr/share/licenses/ath10k/", file))
-    }, ["LICENSE.QualcommAtheros_ath10k", "notice_ath10k_firmware-6.txt"])
+    }, list("LICENSE.QualcommAtheros_ath10k", "notice_ath10k_firmware-6.txt"))
   })

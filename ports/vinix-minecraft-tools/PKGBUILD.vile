@@ -1,0 +1,55 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+v-arch := if string=?("aarch64", arch) { "arm64" } else { "amd64" }
+revision := "36f68c76c8ad4bbc550835023575131b3846c350"
+repo := string-append("vinix-", revision)
+support := string-append(repo, "/build-support")
+minecraft := string-append(support, "/minecraft")
+programs := list(list("fetch-minecraft", minecraft), list("minecraft-login", minecraft),
+                 list("java-cacerts", support))
+
+defpkgbuild(vinix-minecraft-tools,
+  #:pkgname, "vinix-minecraft-tools",
+  #:pkgver, "20261202+36f68c76",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix tools for staging and launching Minecraft Java Edition",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/vlang/vinix/tree/master/build-support/minecraft",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["busybox", "ca-certificates", "curl"],
+  #:makedepends, ["musl", "linux-headers"],
+  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", revision)),
+  #:sha256sums, ["9295fe3f8212a2ebf790cedd3cd66718aafca0fbc7e61bacc5d8d7ef256714b9"],
+  #:build, fn() {
+    ; Follow the upstream stages with the ports SDK's musl compiler.
+    for-each(fn(program) {
+      name := car(program)
+      generated := string-append(name, ".c")
+      run("v", "-nocache", "-enable-globals", "-os", "linux", "-arch", v-arch, "-gc", "none",
+          "-d", "glibc", "-d", "no_backtrace", "-d", "no_segfault_handler",
+          "-path", string-append(srcdir(), "/", minecraft, "|@vlib"), "-o", generated,
+          string-append(cadr(program), "/", name, ".v"))
+      run("vinix-cc", "-static", "-O2", "-D_GNU_SOURCE", "-Wno-pointer-sign",
+          "-Wno-error=incompatible-pointer-types", generated, "-pthread", "-lm", "-o", name)
+    }, programs)
+  },
+  #:check, fn() {
+    run("./fetch-minecraft", "--help")
+    run("./minecraft-login", "--help")
+    run("test", "-x", "java-cacerts")
+    run("sh", string-append(minecraft, "/run-minecraft"), "--help")
+    run("sh", "-n", string-append(minecraft, "/minecraft-xinitrc"))
+  },
+  #:package, fn() {
+    directory := string-append(pkgdir(), "/usr/libexec/vinix-minecraft/")
+    for-each(fn(program) {
+      name := car(program)
+      run("install", "-Dm755", name, string-append(directory, name))
+    }, programs)
+    for-each(fn(name) {
+      run("install", "-Dm755", string-append(minecraft, "/", name), string-append(directory, name))
+    }, list("run-minecraft", "minecraft-xinitrc"))
+    run("install", "-Dm644", string-append(repo, "/LICENSE"),
+        string-append(pkgdir(), "/usr/share/licenses/vinix-minecraft-tools/LICENSE"))
+  })

@@ -1,0 +1,50 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+arm := string=?("aarch64", arch)
+revision := "36f68c76c8ad4bbc550835023575131b3846c350"
+repo := string-append("vinix-", revision)
+support := string-append(repo, "/build-support")
+aliases := if arm {
+  list("vinix-android-calculator", "vinix-blender", "vinix-doom", "vinix-dota2", "vinix-obs",
+       "vinix-opengothic", "vinix-qemu-window", "vinix-roblox", "vinix-steam", "vinix-wine-calculator",
+       "vinix-wine-notepad", "vinix-wine-word2013")
+} else { list("vinix-dota2", "vinix-wine-calculator", "vinix-wine-notepad", "vinix-wine-word2010") }
+
+defpkgbuild(vinix-desktop-launchers,
+  #:pkgname, "vinix-desktop-launchers",
+  #:pkgver, "20261202+36f68c76",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix desktop entry points and integration helpers for optional applications",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/vlang/vinix",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["vinix-desktop"],
+  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", revision)),
+  #:sha256sums, ["9295fe3f8212a2ebf790cedd3cd66718aafca0fbc7e61bacc5d8d7ef256714b9"],
+  #:build, fn() {
+    if arm {
+      run("gcc", "-shared", "-fPIC", "-nostdlib", "-Wl,-z,max-page-size=16384",
+          string-append(support, "/obs/compat.S"), "-o", "vinix-obs-compat.so")
+    }
+  },
+  #:check, fn() {
+    if arm {
+      run("sh", "-n", string-append(support, "/obs/run-obs"))
+      run("sh", "-n", string-append(support, "/doom/run-doom"))
+    }
+  },
+  #:package, fn() {
+    bin := string-append(pkgdir(), "/usr/bin/")
+    run("install", "-d", bin)
+    for-each(fn(name) { run("ln", "-s", "vinix-desktop", string-append(bin, name)) }, aliases)
+    if arm {
+      run("install", "-m755", string-append(support, "/obs/run-obs"), bin)
+      run("install", "-m755", string-append(support, "/doom/run-doom"), bin)
+      run("install", "-Dm755", "vinix-obs-compat.so", string-append(pkgdir(), "/usr/lib/vinix-obs-compat.so"))
+      run("install", "-Dm644", string-append(support, "/doom/vinix.cfg"),
+          string-append(pkgdir(), "/usr/share/games/doom/vinix.cfg"))
+    }
+    run("install", "-Dm644", string-append(repo, "/LICENSE"),
+        string-append(pkgdir(), "/usr/share/licenses/vinix-desktop-launchers/LICENSE"))
+  })
