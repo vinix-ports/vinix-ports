@@ -1,6 +1,11 @@
 package	repository	tag
 busybox	vinix-ports/busybox	1.38.0-5
+busybox-init	vinix-ports/busybox-init	1.38.0-1
 ca-certificates-bundle	vinix-ports/ca-certificates-bundle	20261020-3
 musl	vinix-ports/musl	1.2.6-5
+netbase	vinix-ports/netbase	6.4-1
 openssl	vinix-ports/openssl	3.5.9-6
 ssl-client	vinix-ports/ssl-client	1.37.0-1
+vinix-accounts	vinix-ports/vinix-accounts	0.1.0-2
+vinix-filesystem	vinix-ports/vinix-filesystem	0.1.0-2
+vinix-release	vinix-ports/vinix-release	0.1.0-2
