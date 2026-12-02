@@ -17,6 +17,8 @@ on:
       - ports/openssl/**
       - ports/ssl-client/**
       - ports/vpac/**
+      - ports/vinix-security-tools/**
+      - ports/vinix-volume/**
       - ports/vinix-keyring/vinix-release.asc
       - tests/feed.v
       - tests/archive-pages.v
@@ -41,6 +43,7 @@ on:
           - desktop-tools
           - desktop-system
           - desktop-runtime
+          - native-tools
           - desktop-profile
           - boot
           - kernel-update
@@ -377,6 +380,7 @@ jobs:
             inputs.package_set == 'desktop-tools' && '["gmp","isl25","mpfr","mpc"]' ||
             inputs.package_set == 'desktop-system' && '["git","openssh-client","xbps","vinix-desktop-init","vinix-keyring"]' ||
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
+            inputs.package_set == 'native-tools' && '["vinix-volume","vinix-security-tools"]' ||
             inputs.package_set == 'desktop-profile' && '["vinix-release-desktop"]' ||
             inputs.package_set == 'boot' && '["vinix-kernel","limine"]' ||
             inputs.package_set == 'kernel-update' && '["vinix-kernel"]' ||

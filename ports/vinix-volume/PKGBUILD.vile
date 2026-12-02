@@ -1,0 +1,34 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+revision := "36f68c76c8ad4bbc550835023575131b3846c350"
+repo := string-append("vinix-", revision)
+
+defpkgbuild(vinix-volume,
+  #:pkgname, "vinix-volume",
+  #:pkgver, "20261202+36f68c76",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix volume administration and boot-time storage restoration",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/vlang/vinix",
+  #:license, "GPL-2.0-or-later",
+  #:makedepends, ["musl", "linux-headers"],
+  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", revision)),
+  #:sha256sums, ["9295fe3f8212a2ebf790cedd3cd66718aafca0fbc7e61bacc5d8d7ef256714b9"],
+  #:build, fn() {
+    run("mkdir", "-p", "volume-root")
+    run("env", "VFLAGS=-gc none", string-append(repo, "/build-support/storage-tools/stage"),
+        "--arch", arch, "--cc", "vinix-cc", "--staging", string-append(srcdir(), "/volume-root"))
+  },
+  #:check, fn() {
+    run("test", "-x", "volume-root/usr/sbin/vinix-volume")
+    run("sh", "-ec",
+        "status=0; output=$(\"$1\") || status=$?; test \"$status\" -eq 2; printf '%s\\n' \"$output\" | grep -F 'usage: vinix-volume status DEVICE'",
+        "check-volume", "./volume-root/usr/sbin/vinix-volume")
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "volume-root/usr/sbin/vinix-volume",
+        string-append(pkgdir(), "/usr/sbin/vinix-volume"))
+    run("install", "-Dm644", string-append(repo, "/LICENSE"),
+        string-append(pkgdir(), "/usr/share/licenses/vinix-volume/LICENSE"))
+  })

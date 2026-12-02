@@ -1,0 +1,50 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+v-arch := if string=?("aarch64", arch) { "arm64" } else { "amd64" }
+revision := "36f68c76c8ad4bbc550835023575131b3846c350"
+repo := string-append("vinix-", revision)
+support := string-append(repo, "/build-support")
+programs := list(list("sandbox", "sandbox", "usr/bin/vinix-sandbox"),
+                 list("mac", "security-mac", "usr/sbin/vinix-mac"),
+                 list("audit", "security-audit", "usr/sbin/vinix-security-audit"))
+
+defpkgbuild(vinix-security-tools,
+  #:pkgname, "vinix-security-tools",
+  #:pkgver, "20261202+36f68c76",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix sandbox, mandatory access policy, and security audit utilities",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/vlang/vinix",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["busybox"],
+  #:makedepends, ["musl", "linux-headers"],
+  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", revision)),
+  #:sha256sums, ["9295fe3f8212a2ebf790cedd3cd66718aafca0fbc7e61bacc5d8d7ef256714b9"],
+  #:build, fn() {
+    for-each(fn(program) {
+      name := car(program)
+      c-file := string-append(srcdir(), "/", name, ".c")
+      run("env", "VFLAGS=-gc none", string-append(support, "/security-tools/compile-v-core"),
+          name, c-file, "--arch", v-arch)
+      run("vinix-cc", "-static", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+          "-D_GNU_SOURCE", "-DVINIX_V_RUNTIME", "-I", string-append(repo, "/tools/", cadr(program)),
+          c-file, "-o", name)
+    }, programs)
+  },
+  #:check, fn() {
+    for-each(fn(program) {
+      run("test", "-x", car(program))
+    }, programs)
+    run("sh", "-n", string-append(support, "/security-audit/run-collector"))
+  },
+  #:package, fn() {
+    for-each(fn(program) {
+      run("install", "-Dm755", car(program), string-append(pkgdir(), "/", caddr(program)))
+    }, programs)
+    run("install", "-Dm755", string-append(support, "/security-audit/run-collector"),
+        string-append(pkgdir(), "/usr/libexec/vinix-security-audit-supervise"))
+    run("install", "-d", "-m700", string-append(pkgdir(), "/var/log/vinix-audit"))
+    run("install", "-Dm644", string-append(repo, "/LICENSE"),
+        string-append(pkgdir(), "/usr/share/licenses/vinix-security-tools/LICENSE"))
+  })
