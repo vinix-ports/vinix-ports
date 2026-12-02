@@ -44,7 +44,7 @@ fn revised_recipe(path string, name string) !string {
 	return lines.join('\n') + mode_command + '\n' + closing
 }
 
-fn package_entries(path string) !(map[string]Entry, map[string]string, []string) {
+fn package_entries(path string, allow_empty bool) !(map[string]Entry, map[string]string, []string) {
 	archive := portlib.open_archive(path)!
 	defer { archive.close() }
 	mut payload := map[string]Entry{}
@@ -77,7 +77,8 @@ fn package_entries(path string) !(map[string]Entry, map[string]string, []string)
 		payload[name] = Entry{kind, int(entry.mode & 0o7777), content}
 		order << name
 	}
-	portlib.require(metadata.len == metadata_files.len && payload.len > 0, '${path}: missing package metadata or payload')!
+	portlib.require(metadata.len == metadata_files.len && (payload.len > 0 || allow_empty),
+		'${path}: missing package metadata or payload')!
 	return payload, metadata, order
 }
 
@@ -161,7 +162,8 @@ fn run() ! {
 	}
 	portlib.require(os.base(original) == '${name}-${old_version}-${arch}.pkg.tar.zst',
 		'${original}: archive name, architecture or package release mismatch')!
-	before, metadata, order := package_entries(original)!
+	allow_empty := packager_only && name in ['build-base', 'vinix-release-desktop']
+	before, metadata, order := package_entries(original, allow_empty)!
 	mut info := metadata['.PKGINFO']
 	mut build := metadata['.BUILDINFO']
 	for field, value in {
@@ -242,7 +244,7 @@ fn run() ! {
 	os.write_file(member_list, ['.PKGINFO', '.MTREE', '.BUILDINFO', ...names].join('\x00') + '\x00')!
 	stage := os.join_path(work, archive_name)
 	portlib.run(['bsdtar', '-cf', stage, '--zstd', '--format=pax', ...flags])!
-	actual, written, _ := package_entries(stage)!
+	actual, written, _ := package_entries(stage, allow_empty)!
 	if actual != expected {
 		mut mismatch := map[string]bool{}
 		for path in [...actual.keys(), ...expected.keys()] {
