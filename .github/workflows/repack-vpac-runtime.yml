@@ -15,6 +15,7 @@ on:
           - base
           - linked
           - desktop
+          - desktop-compiler
 
 permissions:
   contents: read
@@ -29,7 +30,11 @@ jobs:
     outputs:
       packages: ${{ steps.manifest.outputs.packages }}
     env:
-      REUSE_MANIFEST: ${{ inputs.batch == 'desktop' && 'release-recipes/desktop-reuse.tsv' || inputs.batch == 'linked' && 'release-recipes/vpac-runtime-linked.tsv' || 'release-recipes/vpac-runtime-reuse.tsv' }}
+      REUSE_MANIFEST: >-
+        ${{ inputs.batch == 'desktop-compiler' && 'release-recipes/desktop-compiler-reuse.tsv' ||
+            inputs.batch == 'desktop' && 'release-recipes/desktop-reuse.tsv' ||
+            inputs.batch == 'linked' && 'release-recipes/vpac-runtime-linked.tsv' ||
+            'release-recipes/vpac-runtime-reuse.tsv' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
