@@ -6,7 +6,8 @@ package_set="${1:-busybox}"
 [[ "$package_set" == busybox || "$package_set" == runtime || "$package_set" == foundation ||
    "$package_set" == abi || "$package_set" == vpac || "$package_set" == desktop-tools ||
    "$package_set" == desktop-system || "$package_set" == v-dev || "$package_set" == ffmpeg ||
-   "$package_set" == media-base ]]
+   "$package_set" == media-base || "$package_set" == media-libraries || "$package_set" == libass ||
+   "$package_set" == mpv || "$package_set" == vendetta ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -22,11 +23,21 @@ build_package() {
   local -a packages
   vpac --native-build "$PWD/ports/$name/PKGBUILD.vile" "$manifest"
   mapfile -t packages < "$manifest"
-  if [[ "${#packages[@]}" != 1 || ! -f "${packages[0]}" ]]; then
-    printf 'Expected one archive for %s\n' "$name" >&2
+  local -a outputs=("$name")
+  if [[ "$name" == mpv ]]; then
+    outputs+=(libmpv)
+  fi
+  if [[ "${#packages[@]}" != "${#outputs[@]}" ]]; then
+    printf 'Expected %s archives for %s\n' "${#outputs[@]}" "$name" >&2
     return 1
   fi
-  archives["$name"]="${packages[0]}"
+  local archive output
+  for archive in "${packages[@]}"; do
+    [[ -f "$archive" ]]
+    output=$(bsdtar -xOf "$archive" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2}')
+    [[ " ${outputs[*]} " == *" $output "* && -n "$output" && ! -v 'archives[$output]' ]]
+    archives["$output"]="$archive"
+  done
 }
 
 install_sdk() {
@@ -73,6 +84,38 @@ if [[ "$package_set" == foundation ]]; then
   load_released_packages musl ca-certificates-bundle openssl ssl-client busybox
   install_sdk foundation musl ca-certificates-bundle openssl ssl-client busybox
   for name in "${release_packages[@]}"; do
+    build_package "$name"
+  done
+elif [[ "$package_set" == media-libraries || "$package_set" == libass || "$package_set" == mpv || "$package_set" == vendetta ]]; then
+  for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
+    v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
+  done
+  ln -s vinix-cc "$work/bin/vinix-c++"
+  sdk=(musl linux-headers)
+  case "$package_set" in
+    media-libraries)
+      release_packages=(harfbuzz libxpresent libxscrnsaver libplacebo)
+      sdk+=(freetype gcc-libs libx11 libxext libxfixes libxrandr xorgproto mesa mesa-gallium-sdk)
+      ;;
+    libass)
+      release_packages=(libass)
+      sdk+=(fontconfig freetype fribidi harfbuzz)
+      ;;
+    mpv)
+      release_packages=(mpv libmpv)
+      sdk+=(ffmpeg libass libplacebo mesa mesa-gallium-sdk sdl2 libx11 libxext libxpresent libxrandr libxscrnsaver xorgproto zlib)
+      ;;
+    vendetta)
+      release_packages=(vendetta)
+      sdk+=(libmpv fontconfig mesa mesa-glx-legacy)
+      ;;
+  esac
+  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$work/sdk-media" --fakeroot "${sdk[@]}"
+  export VPAC_MAKEPKG_ROOT="$work/sdk-media/root"
+  export VPAC_MAKEPKG_DB="$work/sdk-media/db"
+  for name in "${release_packages[@]}"; do
+    [[ "$name" != libmpv ]] || continue
     build_package "$name"
   done
 elif [[ "$package_set" == v-dev || "$package_set" == ffmpeg || "$package_set" == media-base ]]; then

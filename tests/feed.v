@@ -130,7 +130,7 @@ fn publish(state string, repo string, arch string, archives []string) ! {
 	os.rename(stage, os.join_path(repo, arch))!
 }
 
-fn install(state string, repo string, arch string, client string, packages []string, fakeroot bool, cross_sdk bool) ! {
+fn install(state string, url string, arch string, client string, packages []string, fakeroot bool, cross_sdk bool) ! {
 	if packages.any(it.len == 0 || it.starts_with('-') || it.contains('/')) {
 		return error('expected package names from the signed repository')
 	}
@@ -156,7 +156,6 @@ fn install(state string, repo string, arch string, client string, packages []str
 	}
 	os.write_file(os.join_path(client, 'db/local/ALPM_DB_VERSION'), '9\n')!
 	config := os.join_path(client, 'config.vile')
-	url := 'file://' + os.join_path(repo, arch).split('/').map(urllib.path_escape(it)).join('/')
 	os.write_file(config, [
 		'path-root = ' + json2.encode(os.join_path(client, 'root') + '/'),
 		'path-db = ' + json2.encode(os.join_path(client, 'db') + '/'),
@@ -208,7 +207,15 @@ fn command(args []string) ! {
 			publish(state, repo, args[3], args[4..])!
 			return
 		}
-		if args[0] == 'install' && args.len >= 6 {
+		if args[0] in ['install', 'install-https'] && args.len >= 6 {
+			url := if args[0] == 'install-https' {
+				if args[2] != 'https://vinix.divio.city' {
+					return error('expected the Vinix release feed URL')
+				}
+				args[2] + '/' + args[3]
+			} else {
+				'file://' + os.join_path(repo, args[3]).split('/').map(urllib.path_escape(it)).join('/')
+			}
 			fakeroot := args[5] == '--fakeroot'
 			mut first_package := if fakeroot { 6 } else { 5 }
 			cross_sdk := first_package < args.len && args[first_package] == '--cross-sdk'
@@ -219,7 +226,7 @@ fn command(args []string) ! {
 			if packages.len == 0 {
 				return error('expected at least one package name')
 			}
-			install(state, repo, args[3], os.abs_path(args[4]), packages, fakeroot, cross_sdk)!
+			install(state, url, args[3], os.abs_path(args[4]), packages, fakeroot, cross_sdk)!
 			return
 		}
 	}
@@ -227,6 +234,7 @@ fn command(args []string) ! {
 	eprintln('       feed trust NEW_CLIENT_KEY_STATE PUBLIC_KEY EXPECTED_FINGERPRINT')
 	eprintln('       feed publish KEY_STATE NEW_REPO ARCH PACKAGE_ARCHIVE...')
 	eprintln('       feed install KEY_STATE REPO ARCH NEW_CLIENT [--fakeroot] [--cross-sdk] PACKAGE_NAME...')
+	eprintln('       feed install-https KEY_STATE https://vinix.divio.city ARCH NEW_CLIENT [--fakeroot] [--cross-sdk] PACKAGE_NAME...')
 	exit(2)
 }
 
