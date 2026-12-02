@@ -83,13 +83,18 @@ cache_vendetta_source() {
   local url=https://gitly.divio.city/me/vendetta
   local revision=d81505db14fa82ca3fd312aab073a648c7b38fbc
   local attempt
-  git init --quiet "$work/vendetta"
-  for attempt in 1 2 3; do
-    if timeout --kill-after=5s 45s git -C "$work/vendetta" -c http.version=HTTP/1.1 \
-      fetch --quiet --no-tags --depth=1 "$url" "$revision"; then
-      break
-    fi
-  done
+  if [[ -d "$RUNNER_TEMP/vendetta-source/vendetta/.git" ]]; then
+    cp -a -- "$RUNNER_TEMP/vendetta-source/vendetta" "$work/vendetta"
+    git -C "$work/vendetta" fsck --strict --no-reflogs
+  else
+    git init --quiet "$work/vendetta"
+    for attempt in 1 2 3; do
+      if timeout --kill-after=5s 45s git -C "$work/vendetta" -c http.version=HTTP/1.1 \
+        fetch --quiet --no-tags --depth=1 "$url" "$revision"; then
+        break
+      fi
+    done
+  fi
   git -C "$work/vendetta" checkout --quiet --detach "$revision"
 }
 

@@ -57,6 +57,9 @@ on:
       media_player_artifact_run:
         description: Optional main-branch run ID with checked mpv and libmpv builds
         type: string
+      vendetta_source_asset:
+        description: Optional draft asset with the pinned Vendetta Git snapshot
+        type: string
 
 permissions:
   actions: read
@@ -249,6 +252,21 @@ jobs:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.media_player_artifact_run }}
           digest-mismatch: error
+
+      - name: Fetch the pinned Vendetta source snapshot
+        if: inputs.package_set == 'media-player' && inputs.vendetta_source_asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_ID: ${{ inputs.vendetta_source_asset }}
+        run: |
+          [[ "$ASSET_ID" =~ ^[0-9]+$ ]]
+          snapshot="$RUNNER_TEMP/vendetta-source.tar"
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" \
+            -H 'Accept: application/octet-stream' > "$snapshot"
+          printf '%s  %s\n' 026b8bc8bcafa770e77dde4c54e346fb152123b77a7e11550cbbce08c75bd2e2 "$snapshot" |
+            sha256sum --strict -c -
+          mkdir "$RUNNER_TEMP/vendetta-source"
+          tar -xf "$snapshot" -C "$RUNNER_TEMP/vendetta-source"
 
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'
