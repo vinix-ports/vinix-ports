@@ -1,0 +1,40 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+arm := string=?("aarch64", arch)
+release := "https://github.com/vinix-ports/vinix-desktop/releases/download/inputs-20261130.9faf6dd8/"
+
+defpkgbuild(vinix-desktop,
+  #:pkgname, "vinix-desktop",
+  #:pkgver, "20261130+9faf6dd8",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix compositor, built-in apps, login session and desktop services",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/vlang/vinix",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["musl", "busybox", "vinix-accounts", "vinix-pkg"],
+  #:backup, ["etc/vinix-packages/config.json"],
+  #:source, list(string-append(release, "vinix-desktop-", arch, ".tar.zst"),
+                 "https://raw.githubusercontent.com/vlang/vinix/36f68c76c8ad4bbc550835023575131b3846c350/LICENSE"),
+  #:sha256sums, list(
+    if arm {
+      "baa5aa61159d7ca5b1100e2be8382f83f715afdd61844a48fb584de55afae0fd"
+    } else {
+      "f84b47b09f6cb1518a78d3661f1ec2fae91c5be66cc8ae94addf71a5a6ec95a9"
+    },
+    "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"),
+  #:check, fn() {
+    for-each(fn(program) {
+      run("test", "-x", string-append("native-layer/usr/", program))
+    }, list("bin/vinix-desktop", "bin/vinix-package", "bin/vinix-service-runner",
+            "sbin/vinix-account", "sbin/vinix-authd", "sbin/vinix-session", "sbin/vinix-system"))
+    run("test", "-L", "native-layer/usr/bin/vinix-files")
+    if arm {
+      run("test", "native-layer/usr/bin/vinix-desktop", "-ef",
+          "native-layer/usr/libexec/vinix-desktop-system")
+    }
+  },
+  #:package, fn() {
+    run("cp", "-a", "--no-preserve=ownership", "native-layer/.", pkgdir())
+    run("install", "-Dm644", "LICENSE", string-append(pkgdir(), "/usr/share/licenses/vinix-desktop/LICENSE"))
+  })

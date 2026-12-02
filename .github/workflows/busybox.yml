@@ -40,6 +40,8 @@ on:
           - vpac
           - desktop-tools
           - desktop-system
+          - desktop-runtime
+          - desktop-profile
           - boot
           - limine
           - v-dev
@@ -372,6 +374,8 @@ jobs:
             inputs.package_set == 'vpac' && '["vpac"]' ||
             inputs.package_set == 'desktop-tools' && '["gmp","isl25","mpfr","mpc"]' ||
             inputs.package_set == 'desktop-system' && '["git","openssh-client","xbps","vinix-desktop-init","vinix-keyring"]' ||
+            inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
+            inputs.package_set == 'desktop-profile' && '["vinix-release-desktop"]' ||
             inputs.package_set == 'boot' && '["vinix-kernel","limine"]' ||
             inputs.package_set == 'limine' && '["limine"]' ||
             inputs.package_set == 'v-dev' && '["v-dev"]' ||
