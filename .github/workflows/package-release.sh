@@ -5,7 +5,7 @@ release="$RUNNER_TEMP/package-release"
 build_sha="${PACKAGE_BUILD_SHA:-$GITHUB_SHA}"
 build_run="${PACKAGE_BUILD_RUN:-$GITHUB_RUN_ID}"
 arches=(x86_64 aarch64)
-if [[ "$PACKAGE_SET" == foundation || "$PACKAGE_NAME" == ca-certificates-bundle ]]; then
+if [[ "$PACKAGE_SET" == foundation || "$PACKAGE_NAME" == ca-certificates-bundle || "${PACKAGE_SHARED:-false}" == true ]]; then
   arches=(any)
 fi
 

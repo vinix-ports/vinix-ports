@@ -115,7 +115,7 @@ fn main() {
 fn run() ! {
 	options := portlib.args(os.args[1..], 'repack-public-modes.v ARCH PACKAGE COVERAGE OLD_RECIPE RECIPE OUTPUT [--packager-only]', 6, 6, ['packager-only'], [])!
 	packager_only := options.has('packager-only')
-	arch := portlib.architecture(options.pos[0])!
+	arch := if packager_only && options.pos[0] == 'any' { 'any' } else { portlib.architecture(options.pos[0])! }
 	name := options.pos[1]
 	portlib.require(packager_only || name in revisions, 'unsupported package: ${name}')!
 	coverage, old_recipe, recipe, out := os.real_path(options.pos[2]), os.real_path(options.pos[3]), os.real_path(options.pos[4]), os.real_path(options.pos[5])

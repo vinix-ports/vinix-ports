@@ -12,7 +12,7 @@ tar --zstd -C "$work" -xf "$compiler" v
 
 while IFS=$'\t' read -r name version arch sha recipe_sha; do
   [[ "$name" =~ ^[a-z0-9][a-z0-9.-]*$ && "$version" =~ ^[0-9][A-Za-z0-9._+]*-[1-9][0-9]*$ ]]
-  [[ "$arch" == x86_64 || "$arch" == aarch64 ]]
+  [[ "$arch" == x86_64 || "$arch" == aarch64 || "$arch" == any ]]
   [[ "$sha" =~ ^[0-9a-f]{64}$ && "$recipe_sha" =~ ^[0-9a-f]{64}$ ]]
   archive="$name-$version-$arch.pkg.tar.zst"
   original="$work/$archive"
@@ -21,9 +21,11 @@ while IFS=$'\t' read -r name version arch sha recipe_sha; do
   sed '/^  #:packager, "diviocity <diviocity@vlang.io>",$/d' "$recipe" > "$work/old-recipe.vile"
   printf 'package\tversion\tsource_recipe\tstatus\tarchive\tarchive_sha256\trecipe_sha256\n' > "$work/coverage.tsv"
   printf '%s\t%s\t%s\tverified\t%s\t%s\t%s\n' "$name" "$version" "$name" "$original" "$sha" "$recipe_sha" >> "$work/coverage.tsv"
-  output="$RUNNER_TEMP/reuse-packages-$arch/$name"
+  runner_arch="$arch"
+  [[ "$arch" != any ]] || runner_arch=x86_64
+  output="$RUNNER_TEMP/reuse-packages-$runner_arch/$name"
   "$work/repack" "$arch" "$name" "$work/coverage.tsv" "$work/old-recipe.vile" "$recipe" "$output" --packager-only
-  "$work/archive-pages" "$arch" "$output/$archive"
+  "$work/archive-pages" "$runner_arch" "$output/$archive"
   mv -- "$output/$name.sha256" "$output/SHA256SUMS"
   rm -- "$original"
 done < <(tail -n +2 "$REUSE_MANIFEST")
