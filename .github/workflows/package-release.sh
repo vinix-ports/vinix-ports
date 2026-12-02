@@ -2,6 +2,8 @@
 set -euo pipefail
 
 release="$RUNNER_TEMP/package-release"
+build_sha="${PACKAGE_BUILD_SHA:-$GITHUB_SHA}"
+build_run="${PACKAGE_BUILD_RUN:-$GITHUB_RUN_ID}"
 arches=(x86_64 aarch64)
 if [[ "$PACKAGE_SET" == foundation || "$PACKAGE_NAME" == ca-certificates-bundle ]]; then
   arches=(any)
@@ -65,7 +67,7 @@ asset_digest() {
 }
 
 verify_draft_state() {
-  jq -e --arg version "$PACKAGE_VERSION" --arg commit "$GITHUB_SHA" '
+  jq -e --arg version "$PACKAGE_VERSION" --arg commit "$build_sha" '
     .draft and .tag_name == $version and (.body | contains("Ports commit: " + $commit + "\n")) and
     all(.assets[]; .state == "uploaded")
   ' current.json >/dev/null
@@ -101,7 +103,7 @@ upload_draft() {
   if [[ -z "$id" ]]; then
     target="$(gh api "repos/$PACKAGE_REPO/commits/main" --jq .sha)"
     printf 'Ports commit: %s\n\nBuild: %s/%s/actions/runs/%s\n' \
-      "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > release-notes
+      "$build_sha" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$build_run" > release-notes
     gh api --method POST "repos/$PACKAGE_REPO/releases" \
       -f tag_name="$PACKAGE_VERSION" -F draft=true -f target_commitish="$target" \
       -f name="$PACKAGE_NAME $PACKAGE_VERSION" -F body=@release-notes > current.json
