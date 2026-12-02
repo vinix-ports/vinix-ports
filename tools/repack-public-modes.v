@@ -166,8 +166,11 @@ fn run() ! {
 	build = replace_field(build, 'pkgver', old_version, new_version)!
 	build = replace_field(build, 'pkgbuild_sha256sum', row['recipe_sha256'], portlib.sha(recipe)!)!
 	if packager_only {
-		info = replace_field(info, 'packager', 'Vinix bootstrap', release_packager)!
-		build = replace_field(build, 'packager', 'Vinix bootstrap', release_packager)!
+		packagers := portlib.metadata(info)['packager']
+		portlib.require(packagers.len == 1 && packagers[0] in ['Vinix bootstrap', 'vpac'],
+			'${name}: expected an original bootstrap packager')!
+		info = replace_field(info, 'packager', packagers[0], release_packager)!
+		build = replace_field(build, 'packager', packagers[0], release_packager)!
 	}
 	// Retain earlier provenance when the input was already repacked.
 	build += if 'pkgsource_sha256sum' in portlib.metadata(build) {
