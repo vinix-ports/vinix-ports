@@ -8,7 +8,7 @@ brotli	vinix-ports/brotli	1.1.1-2
 bsd-compat-headers	vinix-ports/bsd-compat-headers	0.7.2-1
 btop	vinix-ports/btop	1.4.0-1
 build-base	vinix-ports/build-base	1.0-1
-busybox	vinix-ports/busybox	1.38.0-5
+busybox	vinix-ports/busybox	1.38.0-6
 busybox-bootstrap	vinix-ports/busybox-bootstrap	1.38.0-1
 busybox-init	vinix-ports/busybox-init	1.38.0-1
 bzip2	vinix-ports/bzip2	1.0.8-2
@@ -41,6 +41,7 @@ gnupg	vinix-ports/gnupg	2.4.9-1
 gpgme	vinix-ports/gpgme	1.24.1-1
 harfbuzz	vinix-ports/harfbuzz	14.5.0-1
 hwdata-pci	vinix-ports/hwdata-pci	0.393-1
+iputils-ping	vinix-ports/iputils-ping	20250605-1
 isl25	vinix-ports/isl25	0.25-3
 jansson	vinix-ports/jansson	2.14-1
 libarchive	vinix-ports/libarchive	3.8.11-1
@@ -96,6 +97,7 @@ libxv	vinix-ports/libxv	1.0.12-1
 libxxf86vm	vinix-ports/libxxf86vm	1.1.5-1
 limine	vinix-ports/limine	12.9.3-2
 linux-headers	vinix-ports/linux-headers	6.6-1
+linux-pam	vinix-ports/linux-pam	1.7.4-1
 llvm17-dev	vinix-ports/llvm17-dev	17.0.6-1
 llvm17-libs	vinix-ports/llvm17-libs	17.0.6-2
 llvm19-dev	vinix-ports/llvm19-dev	19.1.4-1
@@ -122,6 +124,7 @@ nettle	vinix-ports/nettle	3.10.2-2
 nghttp2	vinix-ports/nghttp2	1.69.0-1
 npth	vinix-ports/npth	1.6-1
 openssh-client	vinix-ports/openssh-client	9.9p2-1
+openssh-server	vinix-ports/openssh-server	10.6p2-1
 openssl	vinix-ports/openssl	3.5.9-6
 patch	vinix-ports/patch	2.7.6-1
 pcre2	vinix-ports/pcre2	10.49-2
@@ -140,8 +143,9 @@ v-dev	vinix-ports/v-dev	0.5.2+20261124.98b382c-1
 vendetta	vinix-ports/vendetta	0.0.0-1
 vim	vinix-ports/vim	9.2.1352-2
 vinix-accounts	vinix-ports/vinix-accounts	0.1.0-2
+vinix-airdrop	vinix-ports/vinix-airdrop	20261202.4+87450a3b-1
 vinix-ath10k	vinix-ports/vinix-ath10k	20261202+36f68c76-1
-vinix-desktop	vinix-ports/vinix-desktop	20261202.3+4a38f229-1
+vinix-desktop	vinix-ports/vinix-desktop	20261202.4+7598ea62-1
 vinix-desktop-init	vinix-ports/vinix-desktop-init	20261202.2+2316a0c4-1
 vinix-desktop-launchers	vinix-ports/vinix-desktop-launchers	20261202+36f68c76-1
 vinix-filesystem	vinix-ports/vinix-filesystem	0.1.0-2
