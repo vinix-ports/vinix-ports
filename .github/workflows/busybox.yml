@@ -27,6 +27,7 @@ on:
       - ports/vinix-security-tools/**
       - ports/vinix-volume/**
       - ports/vinix-x11/**
+      - ports/witty/**
       - ports/vinix-keyring/vinix-release.asc
       - tests/feed.v
       - tests/archive-pages.v
@@ -58,6 +59,7 @@ on:
           - m1-wifi
           - desktop-profile
           - vinix-x11
+          - witty
           - boot
           - kernel-update
           - limine
@@ -220,7 +222,7 @@ jobs:
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends cmake meson ninja-build
           fi
           if [[ "$PACKAGE_SET" == boot || "$PACKAGE_SET" == kernel-update || "$PACKAGE_SET" == limine ||
-                "$PACKAGE_SET" == desktop-runtime ]]; then
+                "$PACKAGE_SET" == desktop-runtime || "$PACKAGE_SET" == witty ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends llvm
           fi
         env:
@@ -440,6 +442,7 @@ jobs:
             inputs.package_set == 'm1-wifi' && '["vinix-m1-wifi"]' ||
             inputs.package_set == 'desktop-profile' && '["vinix-release-desktop"]' ||
             inputs.package_set == 'vinix-x11' && '["vinix-x11"]' ||
+            inputs.package_set == 'witty' && '["witty"]' ||
             inputs.package_set == 'boot' && '["vinix-kernel","limine"]' ||
             inputs.package_set == 'kernel-update' && '["vinix-kernel"]' ||
             inputs.package_set == 'limine' && '["limine"]' ||

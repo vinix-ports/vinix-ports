@@ -1,0 +1,72 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+revision := "a5f12f2422fd1717dace27e33771b42545b42055"
+vinix-revision := "ffdfa10ce22c62364994dc262dc948baf84498a5"
+ui2-revision := "74dff021511f871411a47dc37a778c7aa93e681a"
+v-revision := "26dcf9e474007a845354d4c428431639796864dd"
+vc-revision := "3f67d2da1a2a220fc0a9ca0ec5ca735230f460cc"
+witty := string-append("witty-", revision)
+vinix := string-append("vinix-", vinix-revision)
+ui2 := string-append("ui2-", ui2-revision)
+compiler := string-append("v-", v-revision)
+bootstrap := string-append("vc-", vc-revision)
+
+defpkgbuild(witty,
+  #:pkgname, "witty",
+  #:pkgver, "0.0.3+20261202.a5f12f24",
+  #:pkgrel, 1,
+  #:pkgdesc, "Witty terminal emulator for the Vinix desktop",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/witty-terminal/witty",
+  #:license, "LicenseRef-Witty",
+  #:depends, ["vinix-desktop"],
+  #:makedepends, ["gcc", "musl", "linux-headers"],
+  #:source, list(string-append(witty, ".tar.gz::https://codeload.github.com/witty-terminal/witty/tar.gz/", revision),
+                 string-append(vinix, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", vinix-revision),
+                 string-append(ui2, ".tar.gz::https://codeload.github.com/vlang/ui2/tar.gz/", ui2-revision),
+                 string-append(compiler, ".tar.gz::https://codeload.github.com/vlang/v/tar.gz/", v-revision),
+                 string-append(bootstrap, ".tar.gz::https://codeload.github.com/vlang/vc/tar.gz/", vc-revision),
+                 "target-cc.v"),
+  #:sha256sums, ["a6111324d3c55977db60deb61d47e2eb62bfb630e24f157f896d4c05446ca813",
+                 "fcb0e00dca1164952c771280caef4f6b2ced190756e12695a6bdd98e83227119",
+                 "dc397b3f1b239187d33298c13179c7e68cb83e5d9df846f87a41d4b504fe3caa",
+                 "4c4cb84e00c9df9845c1bc6d19cf2b8392c8e29a31c1e34ebeda52e9f37e343e",
+                 "fcba4b0b0eb96f18fef8d722ab917efa93ccfd24316423d0c2767a519ca9317e",
+                 "dce8d0cc10ddb0ad14b0fb47af4762098a562432f3d8d135a1e89a2ab251fa0a"],
+  #:prepare, fn() {
+    ; Use the upstream patch series with fixed V and bootstrap sources.
+    run("git", "-C", compiler, "init", "--quiet")
+    run("sh", "-c", "exec bash \"$1/.github/scripts/patch-v.sh\" \"$2\" Linux", "patch-witty-compiler", witty, compiler)
+    run("ln", "-s", string-append("../", bootstrap), string-append(compiler, "/vc"))
+    modules := string-append(witty, "/.witty-build/ui2-modules")
+    run("mkdir", "-p", modules)
+    run("mv", ui2, string-append(modules, "/ui2"))
+    run("sh", "-ec", "printf '%s\\n' \"$1\" > \"$2\"", "pin-witty-ui2", ui2-revision, string-append(modules, "/ui2/.witty-ui2"))
+  },
+  #:build, fn() {
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "witty-cc", "target-cc.v")
+    run("ln", "-s", "witty-cc", "witty-cxx")
+    run("env", "-u", "VEXE", "make", "-C", compiler, "-j2", "local=1", "CC=clang", "VFLAGS=-cc clang -no-parallel")
+    root := string-append(srcdir(), "/")
+    source := string-append(root, witty)
+    run("env", "-C", source, "-u", "VEXE", "VFLAGS=-cc clang -no-parallel",
+        string-append("WITTY_VINIX_SOURCE=", root, vinix),
+        string-append("WITTY_VINIX_CC=", root, "witty-cc"), string-append("WITTY_VINIX_CXX=", root, "witty-cxx"),
+        "WITTY_VINIX_AR=llvm-ar", "WITTY_VINIX_STRIP=llvm-strip", "READELF=llvm-readelf",
+        string-append(root, compiler, "/v"), "-path", string-append(source, "|@vlib|@vmodules"),
+        "run", "tools/build", "install", string-append("-Dtarget=", arch, "-vinix"),
+        "-Dversion-string=0.0.3+a5f12f24", "-Demit-docs=false", "--prefix", string-append(root, "witty-install"))
+  },
+  #:check, fn() {
+    run("test", "-x", "witty-install/bin/witty")
+    run("test", "-d", "witty-install/share/witty")
+    for-each(fn(term) { run("infocmp", "-A", "witty-install/share/terminfo", term) }, list("witty", "xterm-witty"))
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "witty-install/bin/witty", string-append(pkgdir(), "/usr/bin/witty"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share"))
+    run("cp", "-a", "--no-preserve=ownership", "witty-install/share/.", string-append(pkgdir(), "/usr/share/"))
+    run("install", "-Dm644", string-append(witty, "/README.md"),
+        string-append(pkgdir(), "/usr/share/doc/witty/README.md"))
+  })
