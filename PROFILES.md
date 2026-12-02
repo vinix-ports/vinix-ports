@@ -1,5 +1,9 @@
 # Default Vinix release inputs
 
+The current Vinix ports desktop profile uses the signed HTTPS feed. GCC is
+available through `build-base` as a separate install. The inventory below
+records the Alpine release inputs used as the migration baseline.
+
 [profiles.tsv](profiles.tsv) lists direct Alpine v3.21 package roots for the amd64 and arm64 desktop builds at upstream Vinix revision `7f173671b6d1f1a8ceda2c693eadbb0eb58c4aa4`. Each profile is additive. Resolve the rows marked `both` together with the rows for the target architecture. The runtime dependencies selected by APK are a separate calculation. [Upstream source comparison](https://github.com/vlang/vinix/compare/a58255423edea821aef9b2a0d10cb4091d59355a...7f173671b6d1f1a8ceda2c693eadbb0eb58c4aa4)
 
 | Profile | How the release consumes it |

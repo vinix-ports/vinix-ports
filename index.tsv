@@ -140,6 +140,7 @@ v-dev	vinix-ports/v-dev	0.5.2+20261124.98b382c-1
 vendetta	vinix-ports/vendetta	0.0.0-1
 vim	vinix-ports/vim	9.2.1352-2
 vinix-accounts	vinix-ports/vinix-accounts	0.1.0-2
+vinix-desktop	vinix-ports/vinix-desktop	20261130+9faf6dd8-1
 vinix-desktop-init	vinix-ports/vinix-desktop-init	20261130-2
 vinix-filesystem	vinix-ports/vinix-filesystem	0.1.0-2
 vinix-kernel	vinix-ports/vinix-kernel	20261202+36f68c76-1
