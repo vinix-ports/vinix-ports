@@ -17,7 +17,7 @@ defpkgbuild(linux-pam,
         "-Di18n=disabled", "-Daudit=disabled", "-Deconf=disabled", "-Dlogind=disabled",
         "-Delogind=disabled", "-Dpwaccess=disabled", "-Dselinux=disabled", "-Dnis=disabled",
         "-Dpam_userdb=disabled", "-Dgetlogin=disabled")
-    run("vinix-ninja", "pam-build")
+    run("vinix-ninja", "pam-build", "all")
   },
   #:check, fn() {
     run("sh", "-ec", "readelf -Ws pam-build/libpam/libpam.so.0 | grep -q 'pam_start@@LIBPAM_1.0'")
