@@ -7,7 +7,7 @@ package_set="${1:-busybox}"
    "$package_set" == abi || "$package_set" == vpac || "$package_set" == desktop-tools ||
    "$package_set" == desktop-system || "$package_set" == v-dev || "$package_set" == ffmpeg ||
    "$package_set" == media-base || "$package_set" == media-libraries || "$package_set" == libplacebo || "$package_set" == libass ||
-   "$package_set" == media-player ]]
+   "$package_set" == media-player || "$package_set" == boot ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -122,7 +122,12 @@ load_released_packages() {
   done
 }
 
-if [[ "$package_set" == foundation ]]; then
+if [[ "$package_set" == boot ]]; then
+  release_packages=(vinix-kernel limine)
+  for name in "${release_packages[@]}"; do
+    build_package "$name"
+  done
+elif [[ "$package_set" == foundation ]]; then
   release_packages=(vinix-filesystem vinix-accounts netbase vinix-release busybox-init)
   feed keys "$work/keys"
   load_released_packages musl ca-certificates-bundle openssl ssl-client busybox

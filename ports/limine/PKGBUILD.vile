@@ -1,0 +1,58 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+arm := string=?("aarch64", arch)
+version := "12.9.3"
+origin := string-append("https://github.com/limine-bootloader/limine/releases/download/v", version, "/")
+repo := string-append("limine-", version)
+compatibility-patch := "12.9.3-vinix-base-revision-2.patch"
+binary-archive := string-append(origin, "limine-binary.tar.gz")
+binary-sha := "9f42fe9ea2e84d71056529969b1d5c24ba9a2287ffcc01bcce58b0ef8aa98b1d"
+efi := if arm { "BOOTAA64.EFI" } else { "BOOTX64.EFI" }
+loader := string-append(if arm { string-append(repo, "/bin/") } else { "limine-binary/" }, efi)
+
+defpkgbuild(limine,
+  #:pkgname, "limine",
+  #:pkgver, version,
+  #:pkgrel, 1,
+  #:pkgdesc, "Limine bootloader files for Vinix",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://limine-bootloader.org",
+  #:license, "BSD-2-Clause",
+  #:source, if arm {
+    list(binary-archive, string-append(origin, repo, ".tar.gz"), compatibility-patch)
+  } else { list(binary-archive) },
+  #:sha256sums, if arm {
+    list(binary-sha, "b28b9c9f614f4252cae79580d6cbbc09f4d764a541ec01d586b5c385e3776c99",
+         "f9912be1cb0eea0975ba4f686c67e51ea6632865008b012513adcfb5968ebaf7")
+  } else { list(binary-sha) },
+  #:prepare, fn() {
+    if arm {
+      run("patch", "--batch", "--fuzz=0", "-d", repo, "-p1", "-i", string-append(srcdir(), "/", compatibility-patch))
+    }
+  },
+  #:build, fn() {
+    if arm {
+      run("sh", "-ec",
+          "cd \"$1\"; ./configure --enable-uefi-aarch64 --disable-uefi-cd --disable-bios --disable-bios-cd --disable-bios-pxe",
+          "configure-limine", repo)
+      run("make", "-C", repo, "-j2")
+    }
+  },
+  #:check, fn() {
+    run("sh", "-ec",
+        "report=$(llvm-readobj --file-headers \"$1\"); printf '%s\\n' \"$report\" | grep -F \"Machine: IMAGE_FILE_MACHINE_$2 \"; printf '%s\\n' \"$report\" | grep -F 'Subsystem: IMAGE_SUBSYSTEM_EFI_APPLICATION '",
+        "check-limine", loader, if arm { "ARM64" } else { "AMD64" })
+  },
+  #:package, fn() {
+    boot := string-append(pkgdir(), "/usr/lib/vinix/boot/limine/")
+    run("install", "-Dm644", loader, string-append(boot, efi))
+    run("install", "-Dm644", "limine-binary/limine-uefi-cd.bin", string-append(boot, "limine-uefi-cd.bin"))
+    if not(arm) {
+      run("install", "-Dm644", "limine-binary/limine-bios-cd.bin", string-append(boot, "limine-bios-cd.bin"))
+      run("install", "-Dm644", "limine-binary/limine-bios.sys", string-append(boot, "limine-bios.sys"))
+      run("install", "-Dm644", "limine-binary/limine.c", string-append(boot, "limine.c"))
+    }
+    run("install", "-Dm644", "limine-binary/LICENSE", string-append(pkgdir(), "/usr/share/licenses/limine/LICENSE"))
+    run("install", "-Dm644", "limine-binary/3RDPARTY.md", string-append(pkgdir(), "/usr/share/licenses/limine/3RDPARTY.md"))
+  })
