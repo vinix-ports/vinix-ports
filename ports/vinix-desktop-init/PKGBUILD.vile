@@ -34,7 +34,7 @@ defpkgbuild(vinix-desktop-init,
     if arm {
       init := string-append(support, "/init-aarch64")
       host-libraries := get-environment-variable("VINIX_HOST_LIBRARY_PATH")
-      run("env", string-append("LIBRARY_PATH=", if string?(host-libraries) { host-libraries } else { "" }),
+      run("env", "VFLAGS=-gc none", string-append("LIBRARY_PATH=", if string?(host-libraries) { host-libraries } else { "" }),
           string-append(support, "/run-v-tool.sh"), string-append(init, "/compile_init.v"),
           "desktop", string-append(srcdir(), "/desktop-init.c"))
       ; The raw syscall implementation supplies its own stdio and memory ABI.
