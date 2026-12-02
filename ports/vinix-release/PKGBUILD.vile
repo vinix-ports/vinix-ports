@@ -2,7 +2,7 @@
 defpkgbuild(vinix-release,
   #:pkgname, "vinix-release",
   #:pkgver, "0.1.0",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Vinix operating system identification and login banners",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:any],
@@ -20,7 +20,8 @@ defpkgbuild(vinix-release,
     run("mv", "core.v", "identitycore/core.v")
   },
   #:build, fn() {
-    run("v", "-path", ".|@vlib|@vmodules", "-o", "stage-identity", "stage-identity.v")
+    run("v", "-cc", "gcc", "-gc", "none", "-path", ".|@vlib|@vmodules",
+        "-o", "stage-identity", "stage-identity.v")
     run("mkdir", "identity")
     run("./stage-identity", "identity")
   },
