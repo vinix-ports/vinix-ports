@@ -379,3 +379,34 @@ package build and signing checks in Actions run `46814883926`. Index run
 `46815392931` selected that package on both architectures. The deployment
 verified all four index signatures and compared the live database and its
 signature with the signed artifact on each architecture.
+
+## Native desktop tools
+
+The build worker compared the initramfs inventories from upstream
+`iso-2026-11-28` with the prepared `vinix-release-desktop 20261130-3` images.
+It verified the upstream ISO checksums before extraction. The inventory and
+differences are recorded in `/srv/vinix-build/native-port-audit.l0knKu`, with
+`inventory.sha256` digest
+`dbf63b0bd3a99573e46f9ebc1e31d2db9ae9856d1434f32b5e01ca2af30b551f`.
+
+The new source ports pin Vinix revision
+`36f68c76c8ad4bbc550835023575131b3846c350`. `vinix-volume` and
+`vinix-security-tools` supply the storage restore utility, sandbox command,
+access policy utility, and audit collector on both architectures.
+`vinix-minecraft-tools` supplies the native fetcher, sign-in helper, Java
+trust-store utility, and launcher scripts. `vinix-desktop-launchers` owns
+the additional desktop command links and the AArch64 OBS and Doom helpers.
+
+`vinix-ath10k` owns `wifi-ctl` and the licensed QCA9377 firmware on x86_64.
+`vinix-m1-wifi` owns `wifi-ctl` on AArch64. Apple firmware is supplied by the
+machine-specific Wi-Fi bundle. `vinix-ios-runtime` packages the checksum-pinned
+AArch64 runner from `iso-2026-11-28` for separate installation.
+
+Desktop profile `20261130-4` selects the native tools and each architecture's
+Wi-Fi package. Signed index run `46826965600` selected that profile. A fresh
+vpac install from the public HTTPS feed validated 72 packages on x86_64 and
+71 on AArch64 and checked the tool paths against their package ownership
+records. A separate AArch64 transaction installed and validated the iOS runner.
+See `/srv/vinix-build/native-tools-delivery.9zyW7o/install-receipts.sha256` on
+the build worker, manifest SHA-256
+`f77f639aba4bdd3ab769aaa4540944287db49e0d0e5b313678e4035ff3976dab`.
