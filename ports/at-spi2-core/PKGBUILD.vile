@@ -1,0 +1,26 @@
+defpkgbuild(at-spi2-core,
+  #:pkgname, "at-spi2-core",
+  #:pkgver, "2.58.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "ATK and the AT-SPI desktop accessibility bus",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gitlab.gnome.org/GNOME/at-spi2-core",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["glib", "dbus", "libx11", "libxi", "libxtst"],
+  #:makedepends, ["libxml2", "linux-headers"],
+  #:source, ["https://download.gnome.org/sources/at-spi2-core/2.58/at-spi2-core-2.58.3.tar.xz"],
+  #:sha256sums, ["b0fabea6c9742eda8c9c675f9b8c1d1babba1da82da03ea1103710233717c1b0"],
+  #:build, fn() {
+    run("vinix-meson", "at-spi2-core-2.58.3", "build", "--wrap-mode=nodownload", "-Duse_systemd=false",
+        "-Dgtk2_atk_adaptor=false", "-Dintrospection=disabled", "-Dx11=enabled",
+        "-Ddbus_daemon=/usr/bin/dbus-daemon")
+    run("vinix-ninja", "build", "all")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    for-each(fn(lib) { run("test", "-s", string-append(pkgdir(), "/usr/lib/", lib, ".so.0")) },
+        list("libatk-1.0", "libatspi", "libatk-bridge-2.0"))
+    run("install", "-Dm644", "at-spi2-core-2.58.3/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/at-spi2-core/COPYING"))
+  })

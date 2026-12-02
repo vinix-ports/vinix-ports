@@ -1,0 +1,29 @@
+defpkgbuild(gtk3,
+  #:pkgname, "gtk3",
+  #:pkgver, "3.24.52",
+  #:pkgrel, 1,
+  #:pkgdesc, "GTK 3 graphical toolkit for X11 applications",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.gtk.org/",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["at-spi2-core", "cairo", "fontconfig", "freetype", "fribidi", "gdk-pixbuf", "glib", "harfbuzz",
+              "libepoxy", "libx11", "libxcomposite", "libxcursor", "libxdamage", "libxext", "libxfixes", "libxi",
+              "libxinerama", "libxrandr", "libxrender", "pango"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://download.gnome.org/sources/gtk/3.24/gtk-3.24.52.tar.xz"],
+  #:sha256sums, ["80931fa472a77b9a164f6740e3c0b444fac6770054632d35a7ff9d679e5e7b9f"],
+  #:build, fn() {
+    run("vinix-meson", "gtk-3.24.52", "build", "--wrap-mode=nodownload", "-Dx11_backend=true",
+        "-Dwayland_backend=false", "-Dxinerama=yes", "-Dcolord=no", "-Dprint_backends=file,lpr",
+        "-Dintrospection=false", "-Dtests=false", "-Ddemos=false", "-Dexamples=false", "-Dbuiltin_immodules=all")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/gtk/libgtk-3.so.0")
+    run("readelf", "-d", "build/gdk/libgdk-3.so.0")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "gtk-3.24.52/COPYING", string-append(pkgdir(), "/usr/share/licenses/gtk3/COPYING"))
+  })

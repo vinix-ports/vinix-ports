@@ -1,0 +1,29 @@
+defpkgbuild(cairo,
+  #:pkgname, "cairo",
+  #:pkgver, "1.18.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "Cairo graphics library with FreeType, X11, and GObject support",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.cairographics.org/",
+  #:license, "LGPL-2.1-or-later OR MPL-1.1",
+  #:depends, ["glib", "fontconfig", "freetype", "libpng", "libx11", "libxcb", "libxext", "libxrender", "pixman", "zlib"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://cairographics.org/releases/cairo-1.18.4.tar.xz"],
+  #:sha256sums, ["445ed8208a6e4823de1226a74ca319d3600e83f6369f99b14265006599c32ccb"],
+  #:build, fn() {
+    run("vinix-meson", "cairo-1.18.4", "build", "--wrap-mode=nodownload", "--auto-features=disabled",
+        "-Dfontconfig=enabled", "-Dfreetype=enabled", "-Dpng=enabled", "-Dzlib=enabled", "-Dxlib=enabled",
+        "-Dxcb=enabled", "-Dxlib-xcb=enabled", "-Dglib=enabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/src/libcairo.so.2")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libcairo-gobject.so.2"))
+    for-each(fn(file) { run("install", "-Dm644", string-append("cairo-1.18.4/", file),
+        string-append(pkgdir(), "/usr/share/licenses/cairo/", file)) },
+        list("COPYING", "COPYING-LGPL-2.1", "COPYING-MPL-1.1"))
+  })

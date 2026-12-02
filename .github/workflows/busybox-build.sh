@@ -11,7 +11,7 @@ package_set="${1:-busybox}"
    "$package_set" == limine || "$package_set" == vinix-x11 || "$package_set" == vinix-airdrop || "$package_set" == witty ||
    "$package_set" == desktop-runtime || "$package_set" == desktop-init || "$package_set" == desktop-profile ||
    "$package_set" == native-tools || "$package_set" == optional-native || "$package_set" == m1-wifi ||
-   "$package_set" == desktop-helpers || "$package_set" == browser-core ]]
+   "$package_set" == desktop-helpers || "$package_set" == browser-core || "$package_set" == browser-gtk ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -327,7 +327,7 @@ elif [[ "$package_set" == v-dev || "$package_set" == ffmpeg || "$package_set" ==
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done
-elif [[ "$package_set" == browser-core ]]; then
+elif [[ "$package_set" == browser-core || "$package_set" == browser-gtk ]]; then
   for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
   done
@@ -341,14 +341,44 @@ elif [[ "$package_set" == browser-core ]]; then
   ln -s "$work/$meson/meson.py" "$work/bin/meson"
 
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
-  client="$work/sdk-browser-core"
+  client="$work/sdk-$package_set"
+  sdk=(linux-headers libffi pcre2 zlib expat libx11 libxext libxfixes libxrender xorgproto)
+  if [[ "$package_set" == browser-gtk ]]; then
+    sdk+=(fontconfig freetype fribidi harfbuzz libepoxy libpng libxdamage libxft libxi libxml2 libxrandr libxtst pixman)
+  fi
   feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot \
-    linux-headers libffi pcre2 zlib expat libx11 libxext libxfixes libxrender xorgproto
+    "${sdk[@]}"
   export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
-  for name in libxcomposite libxcursor libxinerama dbus glib; do
-    build_package "$name"
-    collect_package "$name"
-  done
+  if [[ "$package_set" == browser-core ]]; then
+    for name in libxcomposite libxcursor libxinerama dbus glib; do
+      build_package "$name"
+      collect_package "$name"
+    done
+  else
+    # Keep one verified copy of each SDK archive and add only the new packages
+    # when moving to the next dependency stage.
+    feed keys "$work/keys"
+    sdk=(libxcomposite libxcursor libxinerama dbus glib)
+    load_released_packages "${sdk[@]}"
+    for archive in "$client/cache/"*.pkg.tar.zst; do
+      name=$(bsdtar -xOf "$archive" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2}')
+      [[ -n "$name" ]]
+      archives["$name"]="$archive"
+      sdk+=("$name")
+    done
+    install_sdk browser-graphics "${sdk[@]}"
+    for name in at-spi2-core cairo gdk-pixbuf; do
+      build_package "$name"
+      collect_package "$name"
+      sdk+=("$name")
+    done
+    install_sdk browser-text "${sdk[@]}"
+    build_package pango
+    collect_package pango
+    install_sdk browser-toolkit "${sdk[@]}" pango
+    build_package gtk3
+    collect_package gtk3
+  fi
   exit 0
 elif [[ "$package_set" == release-network ]]; then
   for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
