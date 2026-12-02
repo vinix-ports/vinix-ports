@@ -1,0 +1,8 @@
+--- a/TOOLS/gen-mpv-desktop.py
++++ b/TOOLS/gen-mpv-desktop.py
+@@ -34,4 +34,4 @@ if __name__ == "__main__":
+-    mpv_protocols = check_output([sys.argv[2], "--no-config", "--list-protocols"], encoding="UTF-8")
++    mpv_protocols = check_output(["vinix-run", sys.argv[2], "--no-config", "--list-protocols"], encoding="UTF-8")
+     mpv_protocols = set(line.strip(" :/") for line in mpv_protocols.splitlines() if "://" in line)
+     if len(mpv_protocols) == 0:
+         raise ValueError("Unable to parse any protocols from mpv '--list-protocols'")

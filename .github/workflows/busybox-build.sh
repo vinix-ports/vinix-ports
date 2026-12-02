@@ -54,6 +54,18 @@ install_sdk() {
   export VPAC_MAKEPKG_DB="$work/sdk-$stage/db"
 }
 
+collect_package() {
+  local name="$1" archive="${archives[$1]}"
+  local output="$RUNNER_TEMP/$name-package"
+  if [[ "$package_set" != busybox ]]; then
+    output="$RUNNER_TEMP/$package_set-packages/$name"
+  fi
+  archive-pages "$VPAC_TARGET_ARCH" "$archive"
+  mkdir -p "$output"
+  cp -- "$archive" "$output/"
+  (cd "$output" && sha256sum -- "${archive##*/}" > SHA256SUMS)
+}
+
 load_released_packages() {
   local name selected repository version arch filename base_url suffix
   gpg --batch --dearmor --output "$work/release.gpg" ports/vinix-keyring/vinix-release.asc
@@ -129,6 +141,8 @@ elif [[ "$package_set" == media-libraries || "$package_set" == libplacebo || "$p
   fi
   for name in "${release_packages[@]}"; do
     if [[ "$name" == libmpv ]]; then
+      collect_package mpv
+      collect_package libmpv
       # Use the split output from this build as Vendetta's SDK input.
       feed keys "$work/player-key"
       mkdir "$work/player-input"
@@ -245,13 +259,8 @@ for name in "${release_packages[@]}"; do
   if [[ "$name" == ca-certificates-bundle && "$VPAC_TARGET_ARCH" == aarch64 ]]; then
     continue
   fi
-  archive="${archives[$name]}"
-  archive-pages "$VPAC_TARGET_ARCH" "$archive"
-  output="$RUNNER_TEMP/$name-package"
-  if [[ "$package_set" != busybox ]]; then
-    output="$RUNNER_TEMP/$package_set-packages/$name"
+  if [[ "$package_set" == media-player && "$name" =~ ^(mpv|libmpv)$ ]]; then
+    continue
   fi
-  mkdir -p "$output"
-  cp -- "$archive" "$output/"
-  (cd "$output" && sha256sum -- "${archive##*/}" > SHA256SUMS)
+  collect_package "$name"
 done

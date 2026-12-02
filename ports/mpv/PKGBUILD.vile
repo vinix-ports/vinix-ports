@@ -10,8 +10,12 @@ defpkgbuild(mpv,
   #:depends, ["musl", "ffmpeg", "libass", "libplacebo", "mesa", "sdl2", "libx11", "libxext",
               "libxpresent", "libxrandr", "libxscrnsaver", "zlib"],
   #:makedepends, ["linux-headers", "xorgproto"],
-  #:source, ["mpv-0.39.0.tar.gz::https://codeload.github.com/mpv-player/mpv/tar.gz/refs/tags/v0.39.0"],
-  #:sha256sums, ["2ca92437affb62c2b559b4419ea4785c70d023590500e8a52e95ea3ab4554683"],
+  #:source, ["mpv-0.39.0.tar.gz::https://codeload.github.com/mpv-player/mpv/tar.gz/refs/tags/v0.39.0", "desktop-vinix-loader.patch"],
+  #:sha256sums, ["2ca92437affb62c2b559b4419ea4785c70d023590500e8a52e95ea3ab4554683",
+                "06afa2ba9ee2f3b40dc0bb47919e5cfb764137f5e9e3c8bcc78bacc0edf7fb46"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-d", "mpv-0.39.0", "-p1", "-i", "../desktop-vinix-loader.patch")
+  },
   #:build, fn() {
     run("vinix-meson", "mpv-0.39.0", "build", "-Dauto_features=disabled",
         "-Dcplayer=true", "-Dlibmpv=true", "-Dbuild-date=false", "-Dgl=enabled", "-Dplain-gl=enabled",
