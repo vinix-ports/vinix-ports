@@ -123,6 +123,13 @@ load_released_packages() {
 }
 
 if [[ "$package_set" == boot ]]; then
+  # The host-tools bundle omits Boehm. The kernel's host generators run
+  # separately from the freestanding build and need the same GC setting.
+  cat > "$work/bin/v" <<'EOF'
+#!/bin/sh
+exec "$(dirname "$0")/../v/v" -gc none "$@"
+EOF
+  chmod +x "$work/bin/v"
   release_packages=(vinix-kernel limine)
   for name in "${release_packages[@]}"; do
     build_package "$name"
