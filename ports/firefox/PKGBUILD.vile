@@ -15,7 +15,7 @@ defpkgbuild(firefox,
              "mozconfig", "build-firefox.sh", "firefox-esr"],
   #:sha256sums, ["824d5e0bbcae30825ee4ec3267d21018b01d33ac2fda50065de8c41153d4ec85",
                  "16ec6b24dc1c84e707de70ecb2061ef4249550f72c5f4c1519b6c567fc79d360",
-                 "48107e9440a8c5c06ec4b44262741b75a1d0f12305362b6fd862ab890fb4bcee",
+                 "3ee0f50aa5745f1ab1427a5bc444d9bb8256f09ef7754eefb147783a41451af2",
                  "83043f925e1686ba02059e6213d601fac6e9d6c9c600ffa7759b92061bcb8212"],
   #:build, fn() {
     run("sh", "build-firefox.sh", string-append(srcdir(), "/", source-tree),

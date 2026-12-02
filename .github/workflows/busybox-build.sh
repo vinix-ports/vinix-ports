@@ -348,6 +348,7 @@ elif [[ "$package_set" == firefox ]]; then
   export PATH="/usr/lib/llvm-20/bin:$PATH"
   export RUSTUP_TOOLCHAIN=1.94.1
   rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target "$VPAC_TARGET_ARCH-unknown-linux-musl"
+  cargo install --locked cbindgen --version 0.29.4 --root "$work"
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   client="$work/browser-build-base"
   feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot \
@@ -373,7 +374,7 @@ elif [[ "$package_set" == browser-support ]]; then
   done
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   client="$work/sdk-browser-support"
-  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot linux-headers
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot musl linux-headers
   export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
   release_packages=(alsa-lib)
   if [[ "$VPAC_TARGET_ARCH" == x86_64 ]]; then release_packages+=(font-dejavu); fi
