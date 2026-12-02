@@ -17,6 +17,11 @@ on:
           - desktop
           - desktop-compiler
           - desktop-meta
+          - x11-foundation
+          - x11-libraries
+          - x11-llvm
+          - x11-graphics
+          - x11-meta
 
 permissions:
   contents: read
@@ -31,12 +36,7 @@ jobs:
     outputs:
       packages: ${{ steps.manifest.outputs.packages }}
     env:
-      REUSE_MANIFEST: >-
-        ${{ inputs.batch == 'desktop-meta' && 'release-recipes/desktop-meta-reuse.tsv' ||
-            inputs.batch == 'desktop-compiler' && 'release-recipes/desktop-compiler-reuse.tsv' ||
-            inputs.batch == 'desktop' && 'release-recipes/desktop-reuse.tsv' ||
-            inputs.batch == 'linked' && 'release-recipes/vpac-runtime-linked.tsv' ||
-            'release-recipes/vpac-runtime-reuse.tsv' }}
+      BATCH: ${{ inputs.batch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,6 +70,14 @@ jobs:
         id: manifest
         if: steps.host-tools.outputs.found == 'true'
         run: |
+          case "$BATCH" in
+            base) manifest=vpac-runtime-reuse ;;
+            linked) manifest=vpac-runtime-linked ;;
+            desktop|desktop-compiler|desktop-meta|x11-foundation|x11-libraries|x11-llvm|x11-graphics|x11-meta)
+              manifest="$BATCH-reuse" ;;
+            *) exit 1 ;;
+          esac
+          export REUSE_MANIFEST="release-recipes/$manifest.tsv"
           bash .github/workflows/repack-vpac-runtime.sh
           packages="$(awk -F '\t' 'NR > 1 {print $1 "\t" $3}' "$REUSE_MANIFEST" |
             jq -Rsc 'split("\n") | map(select(length > 0) | split("\t")) |
@@ -99,7 +107,7 @@ jobs:
     concurrency: package-release-${{ matrix.package.name }}
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         package: ${{ fromJSON(needs.repack.outputs.packages) }}
     env:
