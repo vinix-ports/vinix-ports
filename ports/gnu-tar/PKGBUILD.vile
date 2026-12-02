@@ -1,0 +1,43 @@
+source-tree := "tar-1.35+dfsg"
+
+defpkgbuild(gnu-tar,
+  #:pkgname, "gnu-tar",
+  #:pkgver, "1.35",
+  #:pkgrel, 1,
+  #:pkgdesc, "GNU tar with archive extraction fixes, installed as gtar",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.gnu.org/software/tar/",
+  #:license, "GPL-3.0-or-later",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://archive.ubuntu.com/ubuntu/pool/main/t/tar/tar_1.35+dfsg.orig.tar.xz",
+             "https://archive.ubuntu.com/ubuntu/pool/main/t/tar/tar_1.35+dfsg-5ubuntu1.debian.tar.xz"],
+  #:sha256sums, ["9ae57e981c1e73c0eebc2b26c9b0c4497fe310ef1d516ea430efb5470b71f7a8",
+                 "37714914f8f65d52813f6d1d4114051d1ba38704e7a8ec8af91fe2c1ea5cfd9e"],
+  #:prepare, fn() {
+    run("sh", "-ec",
+        "while IFS= read -r name; do [ -z \"$name\" ] || patch --batch --fuzz=0 -p1 -d \"$1\" -i \"$PWD/debian/patches/$name\"; done < debian/patches/series",
+        "apply-tar-backports", source-tree)
+    run("env", "-C", source-tree, "autoreconf", "-fi")
+  },
+  #:build, fn() {
+    run("env", "CONFIG_SHELL=/bin/bash", "gl_cv_func_gettimeofday_clobber=no", "gl_cv_func_tzset_clobber=no",
+        "vinix-configure", string-append(source-tree, "/configure"), "--program-prefix=g", "--disable-nls",
+        "--without-posix-acls", "--without-selinux", "--without-xattrs", "--disable-gcc-warnings")
+    run("make", "-j2", "-C", "gnu")
+    run("make", "-j2", "-C", "lib")
+    run("make", "-j2", "-C", "src", "tar")
+  },
+  #:check, fn() {
+    run("vinix-run", "./src/tar", "--version")
+    run("mkdir", "extracted")
+    run("cp", string-append(source-tree, "/COPYING"), "example.txt")
+    run("vinix-run", "./src/tar", "-c", "--no-wildcards", "-f", "example.tar", "--", "example.txt")
+    run("vinix-run", "./src/tar", "-x", "--no-wildcards", "-f", "example.tar", "-C", "extracted")
+    run("cmp", "example.txt", "extracted/example.txt")
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "src/tar", string-append(pkgdir(), "/usr/bin/gtar"))
+    run("install", "-Dm644", string-append(source-tree, "/COPYING"), string-append(pkgdir(), "/usr/share/licenses/gnu-tar/COPYING"))
+  })

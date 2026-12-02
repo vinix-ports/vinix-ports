@@ -1,0 +1,27 @@
+source-tree := "xarchiver-0.5.4.27"
+
+defpkgbuild(xarchiver,
+  #:pkgname, "xarchiver",
+  #:pkgver, "0.5.4.27",
+  #:pkgrel, 1,
+  #:pkgdesc, "GTK 3 archive manager",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/ib/xarchiver",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["musl", "gtk3", "glib", "gnu-tar", "7zip", "busybox", "bzip2", "xz", "zstd", "font-dejavu", "vinix-release-x11"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["xarchiver-0.5.4.27.tar.gz::https://github.com/ib/xarchiver/archive/0.5.4.27.tar.gz"],
+  #:sha256sums, ["a52db2697f433621346dc4af59952728192878471e29f46b4b4221b7d5623a86"],
+  #:build, fn() {
+    run("vinix-configure", string-append(source-tree, "/configure"), "--disable-gtk2", "--disable-doc")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("sh", "-ec", "readelf -d src/xarchiver | grep -F '[libgtk-3.so.0]'")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("test", "-f", string-append(pkgdir(), "/usr/share/applications/xarchiver.desktop"))
+    run("install", "-Dm644", string-append(source-tree, "/COPYING"), string-append(pkgdir(), "/usr/share/licenses/xarchiver/COPYING"))
+  })

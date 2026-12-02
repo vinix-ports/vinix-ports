@@ -12,7 +12,7 @@ package_set="${1:-busybox}"
    "$package_set" == desktop-runtime || "$package_set" == desktop-init || "$package_set" == desktop-profile ||
    "$package_set" == native-tools || "$package_set" == optional-native || "$package_set" == m1-wifi ||
    "$package_set" == desktop-helpers || "$package_set" == browser-core || "$package_set" == browser-gtk ||
-   "$package_set" == firefox || "$package_set" == browser-support ]]
+   "$package_set" == firefox || "$package_set" == browser-support || "$package_set" == archive-tools ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -50,7 +50,7 @@ install_sdk() {
   shift
   local -a packages=()
   local -a install_flags=(--fakeroot)
-  if [[ "$stage" == firefox ]]; then
+  if [[ "$stage" == firefox || "$stage" == archive-tools ]]; then
     install_flags+=(--build-sdk)
   fi
   for name in "$@"; do
@@ -155,6 +155,18 @@ load_released_packages() {
     archives["$name"]="$work/$filename"
     # feed publish signs its own copies using the isolated SDK key.
     rm -- "$work/$filename.sig"
+  done
+}
+
+include_sdk_archives() {
+  local cache="$1" archive name
+  for archive in "$cache/"*.pkg.tar.zst; do
+    name=$(bsdtar -xOf "$archive" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2}')
+    [[ -n "$name" ]]
+    if [[ ! -v 'archives[$name]' ]]; then
+      archives["$name"]="$archive"
+      sdk+=("$name")
+    fi
   done
 }
 
@@ -363,17 +375,35 @@ elif [[ "$package_set" == firefox ]]; then
   feed keys "$work/keys"
   sdk=(gtk3 alsa-lib at-spi2-core cairo dbus font-dejavu gdk-pixbuf glib libxcomposite libxcursor libxinerama pango)
   load_released_packages "${sdk[@]}"
-  for archive in "$client/cache/"*.pkg.tar.zst; do
-    name=$(bsdtar -xOf "$archive" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2}')
-    [[ -n "$name" ]]
-    if [[ ! -v 'archives[$name]' ]]; then
-      archives["$name"]="$archive"
-      sdk+=("$name")
-    fi
-  done
+  include_sdk_archives "$client/cache"
   install_sdk firefox "${sdk[@]}"
   release_packages=(firefox)
   build_package firefox
+elif [[ "$package_set" == archive-tools ]]; then
+  for tool in vinix-cc vinix-configure vinix-run; do
+    v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
+  done
+  ln -s vinix-cc "$work/bin/vinix-c++"
+  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  client="$work/archive-build-base"
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot --build-sdk \
+    gcc linux-headers vinix-release-x11 libffi libpng fribidi harfbuzz expat pcre2 pixman bzip2 xz zstd
+  export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
+  setup_sdk_cxx
+  for name in gnu-tar 7zip; do
+    build_package "$name"
+    collect_package "$name"
+  done
+  feed keys "$work/keys"
+  sdk=(gtk3 at-spi2-core cairo dbus font-dejavu gdk-pixbuf glib libxcomposite libxcursor libxinerama pango)
+  load_released_packages "${sdk[@]}"
+  sdk+=(gnu-tar 7zip)
+  include_sdk_archives "$client/cache"
+  install_sdk archive-tools "${sdk[@]}"
+  unset CXXFLAGS
+  build_package xarchiver
+  collect_package xarchiver
+  exit 0
 elif [[ "$package_set" == browser-support ]]; then
   if [[ "$VPAC_TARGET_ARCH" == aarch64 && -d "$RUNNER_TEMP/browser-inputs/alsa-lib" ]]; then
     restore_browser_package alsa-lib

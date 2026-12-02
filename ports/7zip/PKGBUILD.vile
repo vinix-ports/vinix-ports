@@ -1,0 +1,40 @@
+bundle := "7zip-26.06/CPP/7zip/Bundles/Alone2"
+binary := string-append(bundle, "/out/7zz")
+
+defpkgbuild(sevenzip,
+  #:pkgname, "7zip",
+  #:pkgver, "26.06",
+  #:pkgrel, 1,
+  #:pkgdesc, "7-Zip command-line archiver",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.7-zip.org/",
+  #:license, "LGPL-2.1-or-later AND BSD-3-Clause",
+  #:depends, ["musl", "gcc-libs"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["7zip-26.06.tar.gz::https://github.com/ip7z/7zip/archive/refs/tags/26.06.tar.gz"],
+  #:sha256sums, ["63bbf0ede83e4286ec8a2905ed732a12acc36dd4771984d870b054240ce761fa"],
+  #:build, fn() {
+    flags := get-environment-variable("CXXFLAGS")
+    run("make", "-j2", "-C", bundle, "-f", "../../cmpl_gcc.mak", "O=out", "CC=vinix-cc", "CXX=vinix-c++",
+        "DISABLE_RAR_COMPRESS=1", "CFLAGS_WARN_WALL=-Wall -Wextra", "LOCAL_FLAGS=-DZ7_AFFINITY_DISABLE",
+        string-append("CXXFLAGS_EXTRA=", flags), string-append("LDFLAGS=", flags))
+  },
+  #:check, fn() {
+    run("cp", "7zip-26.06/DOC/License.txt", "example.txt")
+    for-each(fn(ext) {
+      archive := string-append("example.", ext)
+      output := string-append("extracted-", ext)
+      run("vinix-run", binary, "a", archive, "example.txt")
+      run("vinix-run", binary, "x", archive, string-append("-o", output))
+      run("cmp", "example.txt", string-append(output, "/example.txt"))
+    }, list("zip", "7z"))
+  },
+  #:package, fn() {
+    run("install", "-Dm755", binary, string-append(pkgdir(), "/usr/bin/7zz"))
+    run("ln", "-s", "7zz", string-append(pkgdir(), "/usr/bin/7z"))
+    for-each(fn(file) {
+      run("install", "-Dm644", string-append("7zip-26.06/DOC/", file),
+          string-append(pkgdir(), "/usr/share/licenses/7zip/", file))
+    }, list("License.txt", "copying.txt"))
+  })

@@ -45,6 +45,9 @@ on:
       - ports/vinix-volume/**
       - ports/vinix-x11/**
       - ports/witty/**
+      - ports/xarchiver/**
+      - ports/gnu-tar/**
+      - ports/7zip/**
       - ports/vinix-keyring/vinix-release.asc
       - tests/feed.v
       - tests/archive-pages.v
@@ -73,6 +76,7 @@ on:
           - browser-gtk
           - browser-support
           - firefox
+          - archive-tools
           - desktop-runtime
           - vinix-airdrop
           - desktop-init
@@ -274,6 +278,9 @@ jobs:
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
               clang-20 libc++-20-dev-wasm32 libclang-20-dev libclang-rt-20-dev-wasm32 lld-20 llvm-20 \
               nasm pkg-config python3-venv wasi-libc zip
+          fi
+          if [[ "$PACKAGE_SET" == archive-tools ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends autoconf automake autopoint intltool
           fi
           if [[ "$PACKAGE_SET" == boot || "$PACKAGE_SET" == kernel-update || "$PACKAGE_SET" == limine ||
                 "$PACKAGE_SET" == desktop-runtime || "$PACKAGE_SET" == vinix-airdrop || "$PACKAGE_SET" == witty ]]; then
@@ -480,7 +487,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Preserve checked native packages when a later build fails
-        if: failure() && (inputs.package_set == 'native-tools' || inputs.package_set == 'desktop-helpers' || inputs.package_set == 'release-network' || inputs.package_set == 'browser-core' || inputs.package_set == 'browser-gtk' || inputs.package_set == 'browser-support')
+        if: failure() && (inputs.package_set == 'native-tools' || inputs.package_set == 'desktop-helpers' || inputs.package_set == 'release-network' || inputs.package_set == 'browser-core' || inputs.package_set == 'browser-gtk' || inputs.package_set == 'browser-support' || inputs.package_set == 'archive-tools')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.package_set }}-packages-${{ matrix.arch }}
@@ -517,6 +524,7 @@ jobs:
             inputs.package_set == 'browser-gtk' && '["at-spi2-core","cairo","gdk-pixbuf","pango","gtk3"]' ||
             inputs.package_set == 'browser-support' && '["alsa-lib","font-dejavu"]' ||
             inputs.package_set == 'firefox' && '["firefox"]' ||
+            inputs.package_set == 'archive-tools' && '["gnu-tar","7zip","xarchiver"]' ||
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
             inputs.package_set == 'vinix-airdrop' && '["vinix-airdrop"]' ||
             inputs.package_set == 'desktop-init' && '["vinix-desktop-init"]' ||
