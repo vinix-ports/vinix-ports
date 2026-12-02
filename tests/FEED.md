@@ -199,16 +199,16 @@ The AArch64 desktop disk, staged root and cold client are recoverable from `foun
 
 ### Assemble release inputs
 
-For Vinix's release driver with `--ports-inputs` support, prepare one directory per architecture. Use a signed feed containing both desktop and X11, a cold desktop client, and a second client with X11 installed in addition to the same desktop versions. Pass a native layer built from the selected Vinix source revision and the release signer's independently obtained fingerprint.
+Prepare one directory per architecture for Vinix's release driver. Use a signed feed, a cold client with `vinix-release-desktop`, and a second client with `vinix-release-x11` installed alongside the same desktop versions. Keep the signed indexes and the two boot package archives and signatures in the architecture directory in `$repo`. Pass the release signer's independently obtained fingerprint.
 
 ```sh
 v run tools/release-inputs.v "$arch" "$repo" "$desktop_client" "$desktop_x11_client" \
-    "$native_layer" "$auditor" "$release_inputs/$release_arch" \
+    "$auditor" "$release_inputs/$release_arch" \
     "$fingerprint" "$vinix_commit" "$release_tag" --archive-coverage "$coverage" \
     --prepared-x11 "$sidecar_directory"
 ```
 
-Use `amd64` or `arm64` for `release_arch`. The tool checks the native desktop and login ELF targets, rejects collisions with files from either installed client, requires the signed seed to contain the installed versions from both clients, and adds the release tag to the initramfs. It writes the initramfs, X11 overlay, build info and checksum files together. The ISO driver checks the checksums and build info against its selected release before building the kernel.
+Use `amd64` or `arm64` for `release_arch`. The tool checks desktop and boot file ownership and matches the installed versions to the signed index. It compares the installed boot files with the signed archives and stages the signed index and installed package database. The ISO driver takes the kernel and loader from the initramfs. Package downloads use the HTTPS feed. Install `build-base` separately to obtain GCC.
 
 Pass `--prepared-x11` if `tools/bundle-x11.v` already assembled the sidecar from these clients. Release assembly copies the checked archive, verifies its checksum and compares its uncompressed payload against the audited files, modes and links from both clients. Omitting the option builds the sidecar during release-input assembly.
 

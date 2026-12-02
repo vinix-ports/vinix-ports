@@ -33,8 +33,10 @@ fn test_release_input_contract() ! {
 	assert argv[6] == stage
 	assert '--release=iso-fixture' in argv
 	assert '--initramfs-only' in argv
-	assert argv[argv.len - 4..] == ['--seed-client', inputs.graphics, '--archive-coverage',
-		inputs.coverage]
+	assert '--packaged-boot' in argv
+	assert '--online-only' in argv
+	assert argv[argv.len - 6..] == ['--seed-client', inputs.graphics, '--native-layer', native,
+		'--archive-coverage', inputs.coverage]
 	bundle := os.join_path(work, 'bundle')
 	os.mkdir(stage)!
 	os.mkdir(bundle)!

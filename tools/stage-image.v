@@ -9,9 +9,11 @@ fn main() {
 }
 
 fn run() ! {
-	options := portlib.args(os.args[1..], 'stage-image.v ARCH CLIENT REPO OUTPUT AUDITOR FINGERPRINT [--native-layer DIR] [--release TAG] [--seed-client DIR] [--archive-coverage TSV] [--initramfs | --initramfs-only]', 6, 6, [
+	options := portlib.args(os.args[1..], 'stage-image.v ARCH CLIENT REPO OUTPUT AUDITOR FINGERPRINT [--native-layer DIR] [--release TAG] [--seed-client DIR] [--archive-coverage TSV] [--packaged-boot] [--online-only] [--initramfs | --initramfs-only]', 6, 6, [
 		'initramfs',
 		'initramfs-only',
+		'packaged-boot',
+		'online-only',
 	], ['native-layer', 'release', 'seed-client', 'archive-coverage'])!
 	arch := portlib.architecture(options.pos[0])!
 	client := portlib.real(options.pos[1])!
@@ -43,16 +45,30 @@ fn run() ! {
 	}
 	portlib.run(['cp', ...mode, package_root, root])!
 	portlib.seed_keyring(root, pin)!
-	package_dir := portlib.guest_dir(root, 'var/lib/vinix/repository/${arch}')!
-	portlib.require(os.ls(package_dir)!.len == 0, 'seed repository directory is already populated')!
-	index := portlib.snapshot(os.join_path(repo, arch), package_dir,
-		os.join_path(root, 'usr/share/vpac/keyrings/vinix.gpg'), arch, options.value('archive-coverage'))!
+	online := options.has('online-only')
+	package_dir := if online {
+		existing := os.join_path(root, 'var/lib/vinix/repository')
+		portlib.require(!portlib.exists(existing), 'online image client already has an offline repository')!
+		portlib.configure_online_feed(root, arch)!
+		portlib.guest_dir(staging, 'index')!
+	} else {
+		portlib.guest_dir(root, 'var/lib/vinix/repository/${arch}')!
+	}
+	portlib.require(os.ls(package_dir)!.len == 0, 'staging repository directory is already populated')!
+	source_repo := os.join_path(repo, arch)
+	checked_packages := if options.has('packaged-boot') { ['vinix-kernel', 'limine'] } else { []string{} }
+	index := portlib.snapshot(source_repo, package_dir,
+		os.join_path(root, 'usr/share/vpac/keyrings/vinix.gpg'), arch, options.value('archive-coverage'),
+		!online, checked_packages)!
 	for seed in [client, ...options.options['seed-client']] {
 		installed := portlib.client_packages(seed)!
 		portlib.require(installed.len > 0, 'client has no package records at ${seed}/db/local')!
 		for name, version in installed {
 			portlib.require(index[name] == version, 'installed package missing from seed at its exact version: ${name}')!
 		}
+	}
+	if options.has('packaged-boot') {
+		portlib.verify_packaged_boot(arch, client, root, if online { source_repo } else { package_dir }, index)!
 	}
 	db := portlib.guest_dir(root, 'var/lib/vpac')!
 	portlib.require(os.ls(db)!.len == 0, 'package database directory is already populated')!
@@ -86,5 +102,9 @@ fn run() ! {
 	}
 	if !archive_only { os.rename(root, os.join_path(output, 'root'))! }
 	print(audit)
-	println('staged ${index.len} signed seed packages and the installed database')
+	println(if online {
+		'verified ${index.len} signed packages and staged the indexes and installed database'
+	} else {
+		'staged ${index.len} signed seed packages and the installed database'
+	})
 }

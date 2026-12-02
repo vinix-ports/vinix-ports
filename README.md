@@ -34,12 +34,15 @@ headers (`libarchive-dev` on Ubuntu). The test runners under `tests/` use
 1. Follow the [bootstrap order](BOOTSTRAP.md) and build the ports for each
    target. Compare the resulting archives with the [source plan](PROFILES.md).
 2. Sign the selected archives and install two fresh clients per architecture.
-   Install `vinix-release-desktop` in the first and both release metapackages in
-   the second. Verify the complete installed version sets and the offline
-   feed against the source plan. [Feed and closure checks](tests/FEED.md)
+   Install `vinix-release-desktop` in both clients and add `vinix-release-x11`
+   to the second. The desktop profile includes the packaged kernel and desktop
+   services. GCC is available separately through `build-base`.
+   [Feed and closure checks](tests/FEED.md)
 3. Use `tools/release-inputs.v` to prepare `amd64/` and `arm64/` for the same
    Vinix source commit and release tag. Each directory contains an initramfs,
-   the X11 overlay, build information and checksums. [Input preparation](tests/FEED.md#assemble-release-inputs)
+   the X11 overlay, build information and checksums. The initramfs carries
+   vpac's installed database and a signed index for the HTTPS feed.
+   [Input preparation](tests/FEED.md#assemble-release-inputs)
 
 Build and test both targets locally on the release worker. Set `prepared` to
 the directory containing the two prepared inputs.

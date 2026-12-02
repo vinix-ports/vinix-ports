@@ -113,10 +113,15 @@ pub fn native_layer(source string, root_dir string, seed_roots []string) !string
 	return inventory.str()
 }
 
-fn repository_copy(repo string, dest string, name string) !string {
+fn repository_file(repo string, name string) !string {
 	require(basename_ok(name), 'invalid repository filename ${name}')!
 	source := os.join_path(repo, name)
 	require(os.dir(os.real_path(source)) == repo && os.is_file(source), 'missing or external repository file: ${name}')!
+	return source
+}
+
+fn repository_copy(repo string, dest string, name string) !string {
+	source := repository_file(repo, name)!
 	target := os.join_path(dest, name)
 	require(!exists(target), 'duplicate repository filename: ${name}')!
 	os.cp(source, target)!
@@ -128,7 +133,7 @@ fn verify_signed(path string, ring string, home string) ! {
 	command(['gpgv', '--homedir', home, '--keyring', ring, path + '.sig', path])!
 }
 
-pub fn snapshot(repo string, dest string, ring string, arch string, coverage_path string) !map[string]string {
+pub fn snapshot(repo string, dest string, ring string, arch string, coverage_path string, include_archives bool, checked_packages []string) !map[string]string {
 	coverage := if coverage_path == '' {
 		map[string]map[string]string{}
 	} else {
@@ -162,12 +167,35 @@ pub fn snapshot(repo string, dest string, ring string, arch string, coverage_pat
 				&& os.base(row['archive']) == filename && row['archive_sha256'] == digest,
 				'signed seed package differs from verified release archives: ${name}')!
 		}
-		path := repository_copy(repo, dest, filename)!
-		repository_copy(repo, dest, filename + '.sig')!
+		indexed[name] = version
+		if !include_archives && name !in checked_packages { continue }
+		path := if include_archives {
+			repository_copy(repo, dest, filename + '.sig')!
+			repository_copy(repo, dest, filename)!
+		} else {
+			repository_file(repo, filename + '.sig')!
+			repository_file(repo, filename)!
+		}
 		require(sha(path)! == digest, 'archive differs from signed index: ${filename}')!
 		verify_signed(path, ring, home)!
-		indexed[name] = version
 	}
 	require(indexed.len > 0, 'empty signed package index')!
 	return indexed
+}
+
+pub fn configure_online_feed(root_dir string, arch string) ! {
+	relative := 'etc/vpac.d/config.vile'
+	reject_symlink(root_dir, relative)!
+	path := os.join_path(root_dir, relative)
+	config := os.read_file(path)!
+	local_url := 'file:///var/lib/vinix/repository/${arch}'
+	online_url := 'https://vinix.divio.city/${arch}'
+	require(config.count('"${local_url}"') + config.count('"${online_url}"') == 1,
+		'vpac configuration does not select the expected Vinix repository')!
+	if config.contains('"${online_url}"') { return }
+	// Initramfs staging can hard-link the input tree. Replace the config inode.
+	target := path + '.image'
+	write_new(target, config.replace('"${local_url}"', '"${online_url}"'))!
+	os.chmod(target, int(os.stat(path)!.mode) & 0o777)!
+	os.rename(target, path)!
 }

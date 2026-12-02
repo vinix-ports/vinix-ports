@@ -30,24 +30,31 @@ pub fn (inputs ReleaseInputs) validate() ! {
 		&& inputs.release.bytes().all(alphanumeric(it) || it in [u8(45), 46, 95])),
 		'invalid Vinix release tag')!
 	machine := if inputs.arch == 'x86_64' { 62 } else { 183 }
+	packaged := inputs.native == ''
+	source := if packaged { os.join_path(inputs.desktop, 'root') } else { inputs.native }
+	owners := if packaged { package_owners(inputs.desktop)! } else { map[string]string{} }
 	for program in ['usr/bin/vinix-desktop', 'usr/sbin/vinix-account', 'usr/sbin/vinix-authd',
 		'usr/sbin/vinix-session', 'usr/sbin/vinix-system'] {
-		path := os.join_path(inputs.native, program)
+		if packaged {
+			require(owners[program] == 'vinix-desktop', 'vinix-desktop does not own /${program}')!
+		}
+		path := os.join_path(source, program)
 		require(!os.is_link(path) && os.is_file(path) && os.is_executable(path),
-			'native layer is missing executable /${program}')!
+			'desktop input is missing executable /${program}')!
 		mut file := os.open(path)!
 		defer { file.close() }
 		header := file.read_bytes(20)
 		require(header.len == 20 && header[..6] == [u8(127), 69, 76, 70, 2, 1]
 			&& int(header[18]) + int(header[19]) * 256 == machine,
-			'native layer executable has the wrong ELF architecture: /${program}')!
+			'desktop executable has the wrong ELF architecture: /${program}')!
 	}
 }
 
 pub fn (inputs ReleaseInputs) stage_command(stage string) []string {
 	mut argv := [...tool('tools/stage-image.v'), inputs.arch, inputs.desktop, inputs.repo, stage,
-		inputs.auditor, inputs.pin, '--native-layer', inputs.native, '--initramfs-only',
+		inputs.auditor, inputs.pin, '--initramfs-only', '--packaged-boot', '--online-only',
 		'--release=${inputs.release}', '--seed-client', inputs.graphics]
+	if inputs.native != '' { argv << ['--native-layer', inputs.native] }
 	if inputs.coverage != '' { argv << ['--archive-coverage', inputs.coverage] }
 	return argv
 }
@@ -64,6 +71,11 @@ pub fn (inputs ReleaseInputs) publish(bundle string, stage string) ! {
 
 pub fn (inputs ReleaseInputs) assemble() ! {
 	inputs.validate()!
+	for client in [inputs.desktop, inputs.graphics] {
+		installed := client_packages(client)!
+		require('gcc' !in installed && 'build-base' !in installed,
+			'ISO client must omit GCC and build-base: ${client}')!
+	}
 	work := temp_at(os.dir(inputs.output), '.ports-inputs')!
 	defer { os.rmdir_all(work) or {} }
 	bundle := os.join_path(work, 'bundle')
