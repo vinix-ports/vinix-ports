@@ -41,7 +41,7 @@ install_sdk() {
 }
 
 if [[ "$package_set" == foundation ]]; then
-  release_packages=(vinix-filesystem vinix-accounts netbase vinix-release)
+  release_packages=(vinix-filesystem vinix-accounts netbase vinix-release busybox-init)
   feed keys "$work/keys"
   gpg --batch --dearmor --output "$work/release.gpg" ports/vinix-keyring/vinix-release.asc
   for name in musl ca-certificates-bundle openssl ssl-client busybox; do
