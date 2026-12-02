@@ -131,11 +131,14 @@ elif [[ "$package_set" == media-libraries || "$package_set" == libplacebo || "$p
     if [[ "$name" == libmpv ]]; then
       # Use the split output from this build as Vendetta's SDK input.
       feed keys "$work/player-key"
-      feed publish "$work/player-key" "$work/player-feed" "$VPAC_TARGET_ARCH" "${archives[libmpv]}"
+      mkdir "$work/player-input"
+      player_input="$work/player-input/${archives[libmpv]##*/}"
+      cp -- "${archives[libmpv]}" "$player_input"
+      gpg --homedir "$work/player-key/signing" --batch --no-tty \
+        --local-user "$(cat "$work/player-key/signer.fingerprint")" --detach-sign "$player_input"
       sed -e "s|^path-gpg = .*|path-gpg = \"$work/player-key/verify/\"|" \
           -e 's|^repositories = .*|repositories = list()|' "$work/sdk-media/config.vile" > "$work/sdk-player-local.vile"
-      fakeroot -- vpac --config "$work/sdk-player-local.vile" i --noconfirm \
-        "$work/player-feed/$VPAC_TARGET_ARCH/${archives[libmpv]##*/}"
+      fakeroot -- vpac --config "$work/sdk-player-local.vile" i --noconfirm "$player_input"
     else
       build_package "$name"
     fi
