@@ -50,7 +50,7 @@ defpkgbuild(witty,
     run("env", "-u", "VEXE", "make", "-C", compiler, "-j2", "local=1", "CC=clang", "VFLAGS=-cc clang -no-parallel")
     root := string-append(srcdir(), "/")
     source := string-append(root, witty)
-    run("env", "-C", source, "-u", "VEXE", "VFLAGS=-cc clang -no-parallel",
+    run("env", "-C", source, "-u", "VEXE", "VFLAGS=-cc clang -no-parallel -d use_bundled_libgc",
         string-append("WITTY_VINIX_SOURCE=", root, vinix),
         string-append("WITTY_VINIX_CC=", root, "witty-cc"), string-append("WITTY_VINIX_CXX=", root, "witty-cxx"),
         "WITTY_VINIX_AR=llvm-ar", "WITTY_VINIX_STRIP=llvm-strip", "READELF=llvm-readelf",
