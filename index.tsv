@@ -39,6 +39,7 @@ glu-headers	vinix-ports/glu-headers	9.0.3-1
 gmp	vinix-ports/gmp	6.3.0-3
 gnupg	vinix-ports/gnupg	2.4.9-1
 gpgme	vinix-ports/gpgme	1.24.1-1
+harfbuzz	vinix-ports/harfbuzz	14.5.0-1
 hwdata-pci	vinix-ports/hwdata-pci	0.393-1
 isl25	vinix-ports/isl25	0.25-3
 jansson	vinix-ports/jansson	2.14-1
@@ -59,6 +60,7 @@ libidn2	vinix-ports/libidn2	2.3.7-1
 libksba	vinix-ports/libksba	1.6.7-1
 libmd	vinix-ports/libmd	1.1.0-1
 libpciaccess	vinix-ports/libpciaccess	0.18.1-1
+libplacebo	vinix-ports/libplacebo	6.338.2-1
 libpng	vinix-ports/libpng	1.6.59-2
 libpsl	vinix-ports/libpsl	0.21.5-1
 libseccomp	vinix-ports/libseccomp	2.5.5-3
@@ -81,8 +83,10 @@ libxkbfile	vinix-ports/libxkbfile	1.1.3-1
 libxml2	vinix-ports/libxml2	2.13.9-1
 libxmu	vinix-ports/libxmu	1.2.1-1
 libxpm	vinix-ports/libxpm	3.5.19-1
+libxpresent	vinix-ports/libxpresent	1.0.2-1
 libxrandr	vinix-ports/libxrandr	1.5.4-1
 libxrender	vinix-ports/libxrender	0.9.11-1
+libxscrnsaver	vinix-ports/libxscrnsaver	1.2.5-1
 libxshmfence	vinix-ports/libxshmfence	1.3.2-2
 libxt	vinix-ports/libxt	1.3.1-1
 libxtst	vinix-ports/libxtst	1.2.5-2
