@@ -14,19 +14,30 @@ defpkgbuild(vpac,
   #:depends, ["musl", "gc", "curl", "libarchive", "libgpg-error", "gpgme", "gnupg", "libseccomp", "vinix-accounts>=0.1.0-2"],
   #:makedepends, ["linux-headers"],
   #:backup, ["etc/vpac.d/config.vile"],
-  ; Native makepkg checks out each full commit after cloning its public repository.
-  #:source, ["vpac-src::git+https://gitly.divio.city/me/vpac.git#commit=e7147c7fac0dc130fe03c7accf07c75a88188d3d",
+  ; Fetch Stutter's four source files by commit with individual checksums.
+  #:source, ["vpac-src::git+https://git.vorelabs.dev/diviocity/vpac.git#commit=e7147c7fac0dc130fe03c7accf07c75a88188d3d",
              "nspkg::git+https://gitly.divio.city/me/nspkg.git#commit=c01b0795d1db56c7bce2539b2c46b110637fdc1a",
-             "stutter::git+https://gitly.divio.city/me/stutter.git#commit=29b47cb4b818f95a5308d3c086bd7933b7c176bd",
              "vile::git+https://git.vorelabs.dev/diviocity/vile.git#commit=76646891b77a3d5c6af4a1e42b122cd61dc1654b",
+             "stutter-config.v::https://gitly.divio.city/me/stutter/raw/29b47cb4b818f95a5308d3c086bd7933b7c176bd/config.v",
+             "stutter-main.v::https://gitly.divio.city/me/stutter/raw/29b47cb4b818f95a5308d3c086bd7933b7c176bd/main.v",
+             "stutter-values.v::https://gitly.divio.city/me/stutter/raw/29b47cb4b818f95a5308d3c086bd7933b7c176bd/values.v",
+             "stutter-v.mod::https://gitly.divio.city/me/stutter/raw/29b47cb4b818f95a5308d3c086bd7933b7c176bd/v.mod",
              "config.vile.in", "check-config.py", "vinix-landlock.patch", "vinix-packager.patch"],
-  #:sha256sums, ["SKIP", "SKIP", "SKIP", "SKIP", "da473de43c4b1232145dee708df4762a1b26f930bb5693053b19a763df462bf4",
+  #:sha256sums, ["SKIP", "SKIP", "SKIP",
+                 "36531577a645b2965dc92671cf28877e2cdf75d7205a90b28885791b01fbb0d5",
+                 "3926953fed19e4c6d35f0b49663ac9cb0864011e4a266cbe09abbe10f2dc3886",
+                 "ef1a2d549ee046cf8f3c3e9591c894a00b74e56a62d0a0489c6f3891edc504aa",
+                 "4f4f35118140a0ebedbdc6cbe5166d5d7ba3eb06db88b87676fa8adf9356d2ca",
+                 "da473de43c4b1232145dee708df4762a1b26f930bb5693053b19a763df462bf4",
                  "eb72a7f3ce972cfe0b653984324332cf119d778e723d7e659b3a49494cc883ea",
                  "7c0e1262f5d7b65a1c95b4efb5ea00e2fab9f0ef4f27b304f359858e564aa212",
                  "bfad2cc1d51fede6777f3ca79bb36a5f62a18f8733da5bb05e03abb8d6663854"],
   #:prepare, fn() {
-    run("mkdir", "modules")
-    run("mv", "nspkg", "stutter", "vile", "modules/")
+    run("mkdir", "-p", "modules/stutter")
+    run("mv", "nspkg", "vile", "modules/")
+    for-each(fn(file) {
+      run("mv", string-append("stutter-", file), string-append("modules/stutter/", file))
+    }, list("config.v", "main.v", "values.v", "v.mod"))
     run("patch", "--batch", "--fuzz=0", "-d", "modules/nspkg", "-p1", "-i",
         string-append(srcdir(), "/vinix-landlock.patch"))
     run("patch", "--batch", "--fuzz=0", "-d", "vpac-src", "-p1", "-i",
