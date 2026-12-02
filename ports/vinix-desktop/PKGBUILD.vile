@@ -1,14 +1,14 @@
 selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
 arm := string=?("aarch64", arch)
-revision := "ffdfa10ce22c62364994dc262dc948baf84498a5"
+revision := "cc59b5ac1df06ea1046ac3692ad4a00abb1b8399"
 repo := string-append("vinix-", revision)
 ui2-revision := "74dff021511f871411a47dc37a778c7aa93e681a"
 ui2 := string-append("ui2-", ui2-revision)
 
 defpkgbuild(vinix-desktop,
   #:pkgname, "vinix-desktop",
-  #:pkgver, "20261202.2+ffdfa10c",
+  #:pkgver, "20261202.2+cc59b5ac",
   #:pkgrel, 1,
   #:pkgdesc, "Vinix compositor, built-in apps, login session and desktop services",
   #:packager, "diviocity <diviocity@vlang.io>",
@@ -20,7 +20,7 @@ defpkgbuild(vinix-desktop,
   #:backup, ["etc/vinix-packages/config.json"],
   #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision),
                  string-append(ui2, ".tar.gz::https://codeload.github.com/vlang/ui2/tar.gz/", ui2-revision)),
-  #:sha256sums, ["fcb0e00dca1164952c771280caef4f6b2ced190756e12695a6bdd98e83227119",
+  #:sha256sums, ["afff2c974de6a185cfbfa07a62e9cef3303d4d7d84ef41df22174655abe676a3",
                  "dc397b3f1b239187d33298c13179c7e68cb83e5d9df846f87a41d4b504fe3caa"],
   #:build, fn() {
     root := get-environment-variable("VPAC_MAKEPKG_ROOT")
