@@ -1,0 +1,24 @@
+defpkgbuild(font-dejavu,
+  #:pkgname, "font-dejavu",
+  #:pkgver, "2.37",
+  #:pkgrel, 1,
+  #:pkgdesc, "DejaVu scalable sans, serif and monospace fonts",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:any],
+  #:url, "https://dejavu-fonts.github.io/",
+  #:license, "Bitstream-Vera AND LicenseRef-Arev",
+  #:source, ["https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-2.37.tar.bz2"],
+  #:sha256sums, ["4b21c5203f792343d5e90ab1cb0cf07e99887218abe3d83cd9a98cea9085e799"],
+  #:build, fn() {
+    run("make", "-C", "dejavu-fonts-2.37", "full-ttf")
+  },
+  #:check, fn() {
+    run("fc-scan", "--format", "%{family}\\n", "dejavu-fonts-2.37/build/DejaVuSans.ttf")
+    run("test", "-s", "dejavu-fonts-2.37/build/DejaVuSansMono.ttf")
+    run("test", "-s", "dejavu-fonts-2.37/build/DejaVuSerif.ttf")
+  },
+  #:package, fn() {
+    run("sh", "-ec", "install -Dm644 -t \"$1/usr/share/fonts/dejavu\" dejavu-fonts-2.37/build/*.ttf", "install-dejavu", pkgdir())
+    run("install", "-Dm644", "dejavu-fonts-2.37/LICENSE",
+        string-append(pkgdir(), "/usr/share/licenses/font-dejavu/LICENSE"))
+  })

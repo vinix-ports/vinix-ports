@@ -11,10 +11,12 @@ on:
       - .github/workflows/restore-published-host-tools.sh
       - .github/workflows/sign-release-assets.sh
       - ports/busybox/**
+      - ports/alsa-lib/**
       - ports/at-spi2-core/**
       - ports/cairo/**
       - ports/dbus/**
       - ports/firefox/**
+      - ports/font-dejavu/**
       - ports/gdk-pixbuf/**
       - ports/glib/**
       - ports/gtk3/**
@@ -69,6 +71,7 @@ on:
           - release-network
           - browser-core
           - browser-gtk
+          - browser-support
           - firefox
           - desktop-runtime
           - vinix-airdrop
@@ -263,6 +266,9 @@ jobs:
           fi
           if [[ "$PACKAGE_SET" == browser-gtk ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends libglib2.0-dev-bin
+          fi
+          if [[ "$PACKAGE_SET" == browser-support && "$VPAC_TARGET_ARCH" == x86_64 ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends fontconfig fontforge-nox
           fi
           if [[ "$PACKAGE_SET" == firefox ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
@@ -509,6 +515,7 @@ jobs:
             inputs.package_set == 'release-network' && '["linux-pam","openssh-server","busybox","iputils-ping"]' ||
             inputs.package_set == 'browser-core' && '["libxcomposite","libxcursor","libxinerama","dbus","glib"]' ||
             inputs.package_set == 'browser-gtk' && '["at-spi2-core","cairo","gdk-pixbuf","pango","gtk3"]' ||
+            inputs.package_set == 'browser-support' && '["alsa-lib","font-dejavu"]' ||
             inputs.package_set == 'firefox' && '["firefox"]' ||
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
             inputs.package_set == 'vinix-airdrop' && '["vinix-airdrop"]' ||
@@ -543,7 +550,7 @@ jobs:
         ${{ inputs.package_set == 'vinix-sync' &&
           fromJSON('{"vinix-kernel":"kernel-update","vinix-desktop":"desktop-runtime","witty":"witty","vinix-m1-wifi":"m1-wifi"}')[matrix.package] ||
           inputs.package_set || 'busybox' }}
-      PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' }}
+      PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' || matrix.package == 'font-dejavu' }}
       WIFI_ARTIFACT: ${{ matrix.package == 'vinix-m1-wifi' && 'm1-wifi-packages-aarch64' || 'optional-native-packages-x86_64' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
