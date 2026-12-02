@@ -3,7 +3,7 @@ set -euo pipefail
 
 release="$RUNNER_TEMP/package-release"
 arches=(x86_64 aarch64)
-if [[ "$PACKAGE_NAME" == ca-certificates-bundle ]]; then
+if [[ "$PACKAGE_SET" == foundation || "$PACKAGE_NAME" == ca-certificates-bundle ]]; then
   arches=(any)
 fi
 
@@ -25,7 +25,7 @@ verify_packages() {
   for arch in "${arches[@]}"; do
     runner_arch="$arch"
     [[ "$arch" != any ]] || runner_arch=x86_64
-    artifact="$RUNNER_TEMP/package-download/runtime-packages-$runner_arch/$PACKAGE_NAME"
+    artifact="$RUNNER_TEMP/package-download/$PACKAGE_SET-packages-$runner_arch/$PACKAGE_NAME"
     if [[ "$PACKAGE_NAME" == busybox ]]; then
       artifact="$RUNNER_TEMP/package-download/busybox-package-$runner_arch"
     fi
