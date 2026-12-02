@@ -135,7 +135,7 @@ EOF
   v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
   feed trust "$work/keys" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   client="$work/sdk-boot"
-  feed install-https "$work/keys" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot musl linux-headers
+  feed install-https "$work/keys" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot musl linux-headers limine
   export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
   release_packages=(vinix-kernel)
   if [[ "$package_set" == boot ]]; then
