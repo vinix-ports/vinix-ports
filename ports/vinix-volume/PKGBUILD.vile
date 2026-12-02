@@ -1,11 +1,11 @@
 selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
-revision := "36f68c76c8ad4bbc550835023575131b3846c350"
+revision := "2316a0c4689e9d68532318f6cf40a1be2f9b4178"
 repo := string-append("vinix-", revision)
 
 defpkgbuild(vinix-volume,
   #:pkgname, "vinix-volume",
-  #:pkgver, "20261202+36f68c76",
+  #:pkgver, "20261202.2+2316a0c4",
   #:pkgrel, 1,
   #:pkgdesc, "Vinix volume administration and boot-time storage restoration",
   #:packager, "diviocity <diviocity@vlang.io>",
@@ -13,13 +13,8 @@ defpkgbuild(vinix-volume,
   #:url, "https://github.com/vlang/vinix",
   #:license, "GPL-2.0-or-later",
   #:makedepends, ["musl", "linux-headers"],
-  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", revision),
-                 "printf-format.patch"),
-  #:sha256sums, ["9295fe3f8212a2ebf790cedd3cd66718aafca0fbc7e61bacc5d8d7ef256714b9",
-                 "572034222aee4ce2c26ddf83f3431eebab3742286528da6c62ac8a442ef77a8c"],
-  #:prepare, fn() {
-    run("patch", "--batch", "--fuzz=0", "-d", repo, "-p1", "-i", string-append(srcdir(), "/printf-format.patch"))
-  },
+  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision)),
+  #:sha256sums, ["2b4e6f02a7bc1882e72b8408928033a5857e61ab1a1625e10d6873409f4be749"],
   #:build, fn() {
     run("mkdir", "-p", "volume-root")
     run("env", "VFLAGS=-gc none", string-append(repo, "/build-support/storage-tools/stage"),

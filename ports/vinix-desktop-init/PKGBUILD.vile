@@ -1,15 +1,15 @@
 selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
 arm := string=?("aarch64", arch)
-revision := if arm { "7f173671b6d1f1a8ceda2c693eadbb0eb58c4aa4" } else { "c34a6707e1d8d3a23d0b1bfe6e6dbb16290e4f75" }
+revision := "2316a0c4689e9d68532318f6cf40a1be2f9b4178"
 repo := string-append("vinix-", revision)
 support := string-append(repo, "/build-support")
-raw := string-append("https://raw.githubusercontent.com/vlang/vinix/", revision)
+raw := string-append("https://raw.githubusercontent.com/vinix-ports/vinix/", revision)
 
 defpkgbuild(vinix-desktop-init,
   #:pkgname, "vinix-desktop-init",
-  #:pkgver, "20261130",
-  #:pkgrel, 2,
+  #:pkgver, "20261202.2+2316a0c4",
+  #:pkgrel, 1,
   #:pkgdesc, "Vinix desktop PID 1 for the default release image",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -19,15 +19,15 @@ defpkgbuild(vinix-desktop-init,
   #:provides, ["init"],
   #:conflicts, ["busybox-init"],
   #:source, if arm {
-    list(string-append(repo, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", revision), "check-init.py")
+    list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision), "check-init.py")
   } else {
     list(string-append(raw, "/build-support/init-amd64/desktop-init"), string-append(raw, "/LICENSE"))
   },
   #:sha256sums, if arm {
-    list("4ee336414b9b1228be8f4ac8ea691914e71bf5ae34e9db40da66741ea4ffbded",
+    list("2b4e6f02a7bc1882e72b8408928033a5857e61ab1a1625e10d6873409f4be749",
          "84b1cce0288d66b83b3eb663fe80de1a1da2c1d429c002e4aabdf08d009692e4")
   } else {
-    list("167b40c6491947b9ddb5330fa7cf1e02d5a636eb6569ee3d6c6150d4d0fd94a4",
+    list("29e94ec79b909d066483f19a29e03f36bc6aae6bf2e99e67ee9ecb87abee5364",
          "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643")
   },
   #:build, fn() {

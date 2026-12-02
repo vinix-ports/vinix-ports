@@ -1,7 +1,7 @@
 selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
 v-arch := if string=?("aarch64", arch) { "arm64" } else { "amd64" }
-revision := "36f68c76c8ad4bbc550835023575131b3846c350"
+revision := "2316a0c4689e9d68532318f6cf40a1be2f9b4178"
 repo := string-append("vinix-", revision)
 support := string-append(repo, "/build-support")
 programs := list(list("sandbox", "sandbox", "usr/bin/vinix-sandbox"),
@@ -10,7 +10,7 @@ programs := list(list("sandbox", "sandbox", "usr/bin/vinix-sandbox"),
 
 defpkgbuild(vinix-security-tools,
   #:pkgname, "vinix-security-tools",
-  #:pkgver, "20261202+36f68c76",
+  #:pkgver, "20261202.2+2316a0c4",
   #:pkgrel, 1,
   #:pkgdesc, "Vinix sandbox, mandatory access policy, and security audit utilities",
   #:packager, "diviocity <diviocity@vlang.io>",
@@ -19,8 +19,8 @@ defpkgbuild(vinix-security-tools,
   #:license, "GPL-2.0-or-later",
   #:depends, ["busybox"],
   #:makedepends, ["musl", "linux-headers"],
-  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", revision)),
-  #:sha256sums, ["9295fe3f8212a2ebf790cedd3cd66718aafca0fbc7e61bacc5d8d7ef256714b9"],
+  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision)),
+  #:sha256sums, ["2b4e6f02a7bc1882e72b8408928033a5857e61ab1a1625e10d6873409f4be749"],
   #:build, fn() {
     for-each(fn(program) {
       name := car(program)
@@ -31,17 +31,23 @@ defpkgbuild(vinix-security-tools,
           "-D_GNU_SOURCE", "-DVINIX_V_RUNTIME", "-I", string-append(repo, "/tools/", cadr(program)),
           c-file, "-o", name)
     }, programs)
+    events := string-append(srcdir(), "/", repo, "/tools/security-events")
+    run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc", "-gc", "none", "-manualfree",
+        "-path", string-append(events, "|@vlib"), "-d", "no_backtrace", "-d", "no_segfault_handler",
+        "-cflags", "-static -O2 -D_GNU_SOURCE", "-o", "vinix-security-events", string-append(events, "/events.v"))
   },
   #:check, fn() {
     for-each(fn(program) {
       run("test", "-x", car(program))
     }, programs)
+    run("test", "-x", "vinix-security-events")
     run("sh", "-n", string-append(support, "/security-audit/run-collector"))
   },
   #:package, fn() {
     for-each(fn(program) {
       run("install", "-Dm755", car(program), string-append(pkgdir(), "/", caddr(program)))
     }, programs)
+    run("install", "-Dm755", "vinix-security-events", string-append(pkgdir(), "/usr/sbin/vinix-security-events"))
     run("install", "-Dm755", string-append(support, "/security-audit/run-collector"),
         string-append(pkgdir(), "/usr/libexec/vinix-security-audit-supervise"))
     run("install", "-d", "-m700", string-append(pkgdir(), "/var/log/vinix-audit"))

@@ -19,6 +19,7 @@ on:
       - ports/vpac/**
       - ports/vinix-ath10k/**
       - ports/vinix-desktop-launchers/**
+      - ports/vinix-desktop-init/**
       - ports/vinix-ios-runtime/**
       - ports/vinix-m1-wifi/**
       - ports/vinix-minecraft-tools/**
@@ -48,6 +49,7 @@ on:
           - desktop-tools
           - desktop-system
           - desktop-runtime
+          - desktop-init
           - desktop-helpers
           - native-tools
           - optional-native
@@ -427,6 +429,7 @@ jobs:
             inputs.package_set == 'desktop-tools' && '["gmp","isl25","mpfr","mpc"]' ||
             inputs.package_set == 'desktop-system' && '["git","openssh-client","xbps","vinix-desktop-init","vinix-keyring"]' ||
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
+            inputs.package_set == 'desktop-init' && '["vinix-desktop-init"]' ||
             inputs.package_set == 'desktop-helpers' && '["vinix-minecraft-tools","vinix-desktop-launchers"]' ||
             inputs.package_set == 'native-tools' && '["vinix-volume","vinix-security-tools"]' ||
             inputs.package_set == 'optional-native' && '["vinix-ath10k","vinix-ios-runtime"]' ||
