@@ -7,6 +7,13 @@ on:
         description: Asset ID of the draft containing the audited package archives
         required: true
         type: string
+      batch:
+        description: Audited package set
+        type: choice
+        default: base
+        options:
+          - base
+          - linked
 
 permissions:
   contents: read
@@ -20,6 +27,8 @@ jobs:
       contents: write
     outputs:
       packages: ${{ steps.manifest.outputs.packages }}
+    env:
+      REUSE_MANIFEST: ${{ inputs.batch == 'linked' && 'release-recipes/vpac-runtime-linked.tsv' || 'release-recipes/vpac-runtime-reuse.tsv' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,7 +63,7 @@ jobs:
         if: steps.host-tools.outputs.found == 'true'
         run: |
           bash .github/workflows/repack-vpac-runtime.sh
-          packages="$(awk -F '\t' '$3 == "x86_64" {print $1}' release-recipes/vpac-runtime-reuse.tsv | jq -Rsc 'split("\n") | map(select(length > 0))')"
+          packages="$(awk -F '\t' '$3 == "x86_64" {print $1}' "$REUSE_MANIFEST" | jq -Rsc 'split("\n") | map(select(length > 0))')"
           printf 'packages=%s\n' "$packages" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

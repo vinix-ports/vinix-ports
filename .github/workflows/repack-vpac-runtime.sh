@@ -26,4 +26,4 @@ while IFS=$'\t' read -r name version arch sha recipe_sha; do
   "$work/archive-pages" "$arch" "$output/$archive"
   mv -- "$output/$name.sha256" "$output/SHA256SUMS"
   rm -- "$original"
-done < <(tail -n +2 release-recipes/vpac-runtime-reuse.tsv)
+done < <(tail -n +2 "$REUSE_MANIFEST")
