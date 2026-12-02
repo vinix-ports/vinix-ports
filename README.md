@@ -1,183 +1,95 @@
-# Vinix ports
+# Vinix Ports
 
-Each port under [`ports/`](ports/) contains a native vpac recipe and its local
-build inputs. The bootstrap packages build Vinix's patched musl and a static
-BusyBox. The `busybox-bootstrap` package supplies the initial shell, init and utilities.
-The release `busybox` package uses `ssl-client` for HTTPS. Bootstrap images
-using that release package install `busybox-init` to run it as PID 1.
-See [the release profiles](PROFILES.md) for each architecture.
-The [bootstrap order](BOOTSTRAP.md) lists the toolchain, networking and desktop prerequisites.
+Vinix Ports builds and signs packages for Vinix on x86_64 and AArch64. Browse the
+live package list and download preview ISOs from completed workflow runs.
+[Package feed](https://vinix.divio.city/) ·
+[ISO workflow runs](https://github.com/vinix-ports/vinix-release-iso/actions/workflows/vinix-iso.yml)
 
-The [release index](index.tsv) selects the packages listed by
-[`vinix-ports-server`](vinix-ports-server/README.md).
+## Install packages on Vinix
 
-To reproduce the v3.21 input inventory for either release, compile the
-inventory tool against the same `alpinecore` module used by the image builder.
-Supply the unpacked main and community APKINDEX files for that architecture:
+The package-based desktop images include `vpac`, the `pkg` frontend, and the
+Vinix release certificate. Run package changes from an administrator account.
 
 ```sh
-v -path "$vinix_checkout/build-support|@vlib|@vmodules" -o /tmp/release-closure tools/release-closure.v
-/tmp/release-closure x86_64 profiles.tsv "$main_index" "$community_index" > "$state/release-closure.tsv"
+sudo pkg update
+pkg search vendetta
+sudo pkg install vendetta
+sudo pkg upgrade
 ```
 
-The output identifies the source origin for each split binary package and
-the profiles that require it. The pinned older graphics stack is listed in
-`PROFILES.md`. The native recipes declare additional build-time dependencies.
+The `vinix-release-desktop` metapackage selects the kernel, desktop, and base
+tools. Install `vinix-release-x11` for X11, `build-base` for GCC and build tools,
+or `v-dev` for the V compiler. Package downloads require network access.
 
-Run the host tools from this checkout with `v run tools/NAME.v`. The release
-tools require a Linux host with V, a C compiler and libarchive development
-headers (`libarchive-dev` on Ubuntu). The test runners under `tests/` use
-`v run`, and the `*_test.v` regression suites use `v test`.
+## Build and publish a package
 
-## Assemble the default release images
+1. Edit `ports/<package>/PKGBUILD.vile`. Pin the sources and their checksums,
+   declare build and runtime dependencies, and increment `pkgrel` when changing
+   the recipe for an existing upstream version.
+2. Run [`.github/workflows/busybox.yml`](.github/workflows/busybox.yml) on `main`
+   with the matching `package_set` and `stage_release=true`. The workflow builds
+   against signed Vinix packages and uploads the checked archives and detached
+   signatures to a draft release using the `release-signing` environment.
+3. Verify the archive checksums and signatures, then publish the draft. Each
+   package has its own `vinix-ports/<package>` repository. One release tag holds
+   all builds for that version. Each archive is named
+   `<package>-<version>-<arch>.pkg.tar.zst` and has a matching `.sig`.
+4. Select the published tag in [`index.tsv`](index.tsv), then run
+   [`.github/workflows/sign-feed.yml`](.github/workflows/sign-feed.yml) on `main`.
+   It verifies the package signatures and produces the `vinix-signed-feed`
+   artifact. Deploy the signed indexes together and check a fresh install for
+   each affected architecture.
 
-1. Follow the [bootstrap order](BOOTSTRAP.md) and build the ports for each
-   target. Compare the resulting archives with the [source plan](PROFILES.md).
-2. Sign the selected archives and install two fresh clients per architecture.
-   Install `vinix-release-desktop` in both clients and add `vinix-release-x11`
-   to the second. The desktop profile includes the packaged kernel and desktop
-   services. GCC is available separately through `build-base`.
-   [Feed and closure checks](tests/FEED.md)
-3. Use `tools/release-inputs.v` to prepare `amd64/` and `arm64/` for the same
-   Vinix source commit and release tag. Each directory contains an initramfs,
-   the X11 overlay, build information and checksums. The initramfs carries
-   vpac's installed database and a signed index for the HTTPS feed.
-   [Input preparation](tests/FEED.md#assemble-release-inputs)
+For local builds, install the signed Ubuntu 24.04 host tools. Use `vpac` to
+install dependencies into a separate SDK for each target. Set `VPAC_TARGET_ARCH`
+to the target architecture and point `VPAC_MAKEPKG_ROOT` and `VPAC_MAKEPKG_DB`
+at the SDK's root and database. With the build helpers on `PATH`, run
+`vpac --native-build path/to/PKGBUILD.vile path/to/result.txt`. `result.txt`
+contains the archive path. Reuse a verified archive when its inputs match.
+[Host tools](https://github.com/vinix-ports/vpac/releases) ·
+[CI build environments](.github/workflows/busybox-build.sh) ·
+[Dependency order](tools/build-order.v)
 
-Build and test both targets locally on the release worker. Set `prepared` to
-the directory containing the two prepared inputs.
+## Serve or verify the feed
+
+[`vinix-ports-server`](vinix-ports-server/) serves a package list and signed
+indexes. It redirects package and signature downloads to GitHub. From the ports
+checkout, compile the server with the V compiler from the host tools bundle.
+Before switching the server to a new feed directory, verify `SHA256SUMS` and
+the `vinix.db` and `vinix.files` signatures for both architectures against the
+[Vinix release certificate](ports/vinix-keyring/vinix-release.asc).
 
 ```sh
-"$vinix_checkout/scripts/deploy-iso.sh" --no-publish --arch=amd64,arm64 \
-    --ref="$vinix_commit" --tag="$release_tag" --ports-inputs="$prepared"
+v -new-compiler -cc gcc -gc none -o "$work/vinix-ports-server" vinix-ports-server
+"$work/vinix-ports-server" serve "$feed_dir"
 ```
 
-Verify both output ISOs against their prepared initramfs files and run the
-[guest X11 tests](tests/x11/README.md) on the final archives. The prepared
-images embed the feed's public signing key. Build public release inputs with
-the release signer's key and verify its fingerprint independently.
+The default listener is `127.0.0.1:8080`. Use an HTTPS reverse proxy for public
+service. Keep package and database signature checks enabled in `vpac`.
 
-The test-signed `vinix-ports-candidate-20261201` passed the release audit on
-amd64 and arm64. Each target has 158 verified source outputs and 152 signed
-offline archives. The cold desktop installs contain 70 and 69 packages,
-respectively, and both desktop-plus-X11 roots contain 138. The audit verified
-the release assets, ten QEMU boot and install cases, signed local and HTTPS
-upgrades, and GCC, EGL and authenticated GLX in both target guests.
-The worker's `foundation/release-mode-migration-final-audit-04` records the
-input receipts and asset hashes. Its `receipts.sha256` has SHA-256
-`549b55c56e0d1b0c03bfbf26f435febe57156151df4e106cf9e5c05db64db275`.
-[Published file differences](PROFILES.md#tracking-replacement-owners) ·
-[Graphics fixture evidence](tests/x11/README.md)
-
-## Reuse the Ubuntu deployment tools
-
-The [vpac release repository](https://github.com/vinix-ports/vpac/releases)
-hosts signed `host-tools-*` releases for Ubuntu 24.04 on x86_64 and AArch64.
-Each bundle includes V, its standard library and the vpac executable. The
-release notes list runtime dependencies and show how to verify and unpack it.
-These binaries run on the Ubuntu build and deployment host.
-
-The package and feed workflows reuse the compiled toolchain from the GitHub
-Actions cache. The cache key includes the target architecture, pinned source
-revisions, build script and vpac patches. When a cache entry expires, the
-workflows fetch and verify the corresponding signed release. To build and sign fresh bundles,
-run `busybox.yml` on `main` with `package_set=host-tools` and
-`stage_release=true`. The job publishes the checked archives and signatures
-as the `vinix-signed-host-tools` workflow artifact.
-
-## Bootstrap a build root
-
-Use an ordinary user on x86-64 Linux with vpac's native Vile builder. The
-tested vpac revision is `e7147c7fac0dc130fe03c7accf07c75a88188d3d`.
-When bootstrapping from that revision, apply
-[`vinix-packager.patch`](ports/vpac/vinix-packager.patch) to the host builder's
-source before compiling it. The patch reads the recipe's `#:packager` field
-and writes it into both `.PKGINFO` and `.BUILDINFO`.
-The first stages need GNU Make, GCC, binutils, patch, coreutils, sed, rsync, curl and
-bsdtar with bzip2 and zstd support. BusyBox's upstream Makefiles use the host
-shell and its bootstrap configuration uses Linux userspace headers. The test
-feed utility uses V, GnuPG, repo-add and unprivileged Linux user namespaces.
-
-From the root of this checkout, build musl and the Linux UAPI headers,
-install both into an empty SDK through vpac and compile BusyBox against it.
+To check a fresh install from the public feed, run this from the ports checkout
+on a Linux builder with the host tools, GCC, binutils, libarchive development
+headers, GnuPG, and fakeroot. Set `work` to an existing scratch directory and
+repeat with `arch=aarch64` for the other target.
 
 ```sh
-work=$(mktemp -d)
-cp -R ports/musl ports/linux-headers ports/busybox-bootstrap "$work/"
-export MAKEFLAGS=-j2 CMAKE_BUILD_PARALLEL_LEVEL=2
-v -o "$work/feed" tests/feed.v
-v -o "$work/vinix-cc" tools/vinix-cc.v
-ln -s vinix-cc "$work/vinix-c++"
-export PATH="$work:$PATH"
-vpac --native-build "$work/musl/PKGBUILD.vile" "$work/musl.txt"
-vpac --native-build "$work/linux-headers/PKGBUILD.vile" "$work/headers.txt"
-"$work/feed" keys "$work/test-keys"
-"$work/feed" publish "$work/test-keys" "$work/first-repo" x86_64 "$(cat "$work/musl.txt")" "$(cat "$work/headers.txt")"
-"$work/feed" install "$work/test-keys" "$work/first-repo" x86_64 "$work/sdk" musl linux-headers
-export VPAC_MAKEPKG_ROOT="$work/sdk/root"
-export VPAC_MAKEPKG_DB="$work/sdk/db"
-export VINIX_SYSROOT="$VPAC_MAKEPKG_ROOT"
-vpac --native-build "$work/busybox-bootstrap/PKGBUILD.vile" "$work/busybox.txt"
+arch=x86_64
+v -cc gcc -gc none -o "$work/feed" tests/feed.v
+v -cc gcc -gc none -o "$work/installed-root" tests/installed-root.v
+"$work/feed" trust "$work/trust-$arch" ports/vinix-keyring/vinix-release.asc \
+    43AAC57E329A02F244CCF5183EA5049413CA8DCE
+"$work/feed" install-https "$work/trust-$arch" https://vinix.divio.city \
+    "$arch" "$work/client-$arch" --fakeroot vinix-release-desktop
+"$work/installed-root" "$arch" "$work/client-$arch"
 ```
 
-The manifests contain the paths to the completed archives. Musl includes its
-headers, startup objects, shared loader and static library. The BusyBox recipe
-checks the final linker map and header dependencies against the installed SDK.
-To install both packages by name into a new root, publish a new test feed:
+## Build desktop ISOs
 
-```sh
-"$work/feed" publish "$work/test-keys" "$work/repo" x86_64 "$(cat "$work/musl.txt")" "$(cat "$work/busybox.txt")"
-"$work/feed" install "$work/test-keys" "$work/repo" x86_64 "$work/client" musl busybox-bootstrap
-installed_root="$work/client/root"
-v -o "$work/installed-root" tests/installed-root.v
-"$work/installed-root" x86_64 "$work/client"
-```
+Run the [`vinix-iso` workflow](https://github.com/vinix-ports/vinix-release-iso/actions/workflows/vinix-iso.yml)
+with a tag such as `iso-2026-12-02-preview` and leave `publish` off for a preview.
+It installs the signed desktop packages, then uploads an ISO, a package manifest,
+and checksums for each target. The default images omit full GCC and offline
+package archives. A public release also needs release notes describing changes
+since the previous ISO.
 
-## Verify on Vinix
-
-Install the signed BusyBox package with vpac into a fresh test root. On an
-x86-64 Linux host with V, musl-gcc, bsdtar, GNU tar, xorriso and QEMU, use
-the installed root and an existing BIOS-capable amd64 Vinix ISO:
-
-```sh
-v -o "$work/boot-test" tests/busybox/boot.v
-"$work/boot-test" "$installed_root" "$vinix_iso" "$work/guest"
-```
-
-The test takes the kernel and bootloader from the supplied ISO and assembles
-a new initramfs with the installed package and a test probe. It boots the
-package's `/sbin/init`, exercises `ash` and the applet symlinks, and compares
-the BusyBox executable's SHA-256 inside the guest to the installed copy.
-The serial transcript goes into `$work/guest/serial.log`.
-The [AArch64 boot instructions](tests/busybox/README.md) cover the packaged
-musl loader, UEFI firmware and full release applet checks.
-
-To try commands in the packaged shell, generate the interactive image and
-attach QEMU's serial port to your terminal:
-
-```sh
-"$work/boot-test" "$installed_root" "$vinix_iso" "$work/shell" --shell
-qemu-system-x86_64 -machine q35 -cpu max -m 384 -smp 2 \
-    -cdrom "$work/shell/busybox-shell.iso" -nic none \
-    -display none -monitor none -serial stdio
-```
-
-The `vinix>` prompt accepts one line at a time through a small serial input
-helper. Try `uname -sm` or `busybox --list`. Use `poweroff -f` to exit.
-
-### Bootstrap build of 2026-11-29
-
-Port revision `2ce123aa4cd34b797bc850d8bd3381881abbe0f7` built on an
-x86-64 Ubuntu 24.04 builder, using musl 1.2.4 and one make job. The build
-cgroup peaked at 172,777,472 bytes with a 1 GiB hard limit and zero OOM
-events. The resulting 189,662-byte package has SHA-256
-`4a4c0bf02c75d7724cb53c7b0d5402fd1565c40d344e710790eee20bc8d2f14c`.
-
-vpac installed the package by name from a test-signed file repository into a
-fresh root. The diskless Vinix guest booted its init and reported the same
-BusyBox SHA-256 as the host. The package, repository, transaction logs and
-guest transcripts are under
-`~/.local/state/vinix/ports/busybox-V5lqcr/` on the build operator's machine.
-The `repo/` directory includes the public test key. The release builder
-will need its own signing key. Current vpac archives include temporary build
-paths and file timestamps, so the digest identifies this particular build.
+[Historical build notes and audit receipts](https://github.com/vinix-ports/vinix-ports/tree/803f48305ff5b7a5e4c0e3dfca218d778eda2ae1)
