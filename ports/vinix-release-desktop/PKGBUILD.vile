@@ -4,7 +4,8 @@ arch := if string?(selected) { selected } else if memq(string->symbol("aarch64")
 musl := if string=?("aarch64", arch) { "musl>=1.2.6-4" } else { "musl>=1.2.6-2" }
 common := list(musl, "busybox>=1.38.0-5", "musl-utils", "ssl-client", "netbase",
            "vinix-release", "vinix-filesystem>=0.1.0-2", "vinix-accounts", "vinix-keyring",
-           "vinix-kernel", "limine", "vinix-desktop",
+           "vinix-kernel", "limine", "vinix-desktop", "vinix-desktop-launchers",
+           "vinix-volume", "vinix-security-tools", "vinix-minecraft-tools",
            "ca-certificates", "curl", "git", "openssh-client", "vpac", "vinix-pkg", "xbps",
            "zsh", "vim", "btop", "binutils", "file", "gcc-libs", "make", "linux-headers",
            "fortify-headers", "patch",
@@ -13,11 +14,15 @@ common := list(musl, "busybox>=1.38.0-5", "musl-utils", "ssl-client", "netbase",
 defpkgbuild(vinix-release-desktop,
   #:pkgname, "vinix-release-desktop",
   #:pkgver, "20261130",
-  #:pkgrel, 3,
+  #:pkgrel, 4,
   #:pkgdesc, "Base and network packages for the Vinix desktop release",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://github.com/vlang/vinix",
   #:license, "0BSD",
-  #:depends, if string=?("x86_64", arch) { append(common, list("libuuid")) } else { common },
+  #:depends, if string=?("x86_64", arch) {
+    append(common, list("libuuid", "vinix-ath10k"))
+  } else {
+    append(common, list("vinix-m1-wifi"))
+  },
   #:package, fn() {})
