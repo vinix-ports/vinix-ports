@@ -4,7 +4,7 @@ arch := if string?(selected) { selected } else if memq(string->symbol("aarch64")
 defpkgbuild(bdftopcf,
   #:pkgname, "bdftopcf",
   #:pkgver, "1.1.2",
-  #:pkgrel, if string=?("aarch64", arch) { 2 } else { 1 },
+  #:pkgrel, 2,
   #:pkgdesc, "X.Org font utility",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],

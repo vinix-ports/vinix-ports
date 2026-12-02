@@ -18,10 +18,15 @@ package_field() {
 }
 
 verify_packages() {
-  local arch runner_arch archive artifact info candidate receipt recipe_digest version=
+  local arch runner_arch archive artifact info candidate receipt source recipe_digest version=
   local -a archives
   mkdir "$release"
-  recipe_digest="$(sha256sum "$GITHUB_WORKSPACE/ports/$PACKAGE_NAME/PKGBUILD.vile" | cut -d ' ' -f1)"
+  source="$PACKAGE_NAME"
+  case "$PACKAGE_NAME" in
+    mesa-gallium-sdk) source=mesa ;;
+    libmpv) source=mpv ;;
+  esac
+  recipe_digest="$(sha256sum "$GITHUB_WORKSPACE/ports/$source/PKGBUILD.vile" | cut -d ' ' -f1)"
 
   shopt -s nullglob
   for arch in "${arches[@]}"; do

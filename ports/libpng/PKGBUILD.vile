@@ -6,7 +6,7 @@ musl := if arm { "musl>=1.2.6-4" } else { "musl" }
 defpkgbuild(libpng,
   #:pkgname, "libpng",
   #:pkgver, "1.6.59",
-  #:pkgrel, if arm { 2 } else { 1 },
+  #:pkgrel, 2,
   #:pkgdesc, "PNG and animated PNG decoding and encoding library",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],

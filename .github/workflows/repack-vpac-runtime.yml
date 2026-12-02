@@ -22,6 +22,7 @@ on:
           - x11-llvm
           - x11-graphics
           - x11-meta
+          - x11-variants
 
 permissions:
   contents: read
@@ -73,7 +74,7 @@ jobs:
           case "$BATCH" in
             base) manifest=vpac-runtime-reuse ;;
             linked) manifest=vpac-runtime-linked ;;
-            desktop|desktop-compiler|desktop-meta|x11-foundation|x11-libraries|x11-llvm|x11-graphics|x11-meta)
+            desktop|desktop-compiler|desktop-meta|x11-foundation|x11-libraries|x11-llvm|x11-graphics|x11-meta|x11-variants)
               manifest="$BATCH-reuse" ;;
             *) exit 1 ;;
           esac

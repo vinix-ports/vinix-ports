@@ -6,7 +6,7 @@ musl := if arm { "musl>=1.2.6-4" } else { "musl" }
 defpkgbuild(nettle,
   #:pkgname, "nettle",
   #:pkgver, "3.10.2",
-  #:pkgrel, if arm { 2 } else { 1 },
+  #:pkgrel, 2,
   #:pkgdesc, "Nettle and Hogweed cryptographic libraries and utilities",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],

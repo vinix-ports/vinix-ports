@@ -116,20 +116,24 @@ fn main() {
 }
 
 fn run() ! {
-	options := portlib.args(os.args[1..], 'repack-public-modes.v ARCH PACKAGE COVERAGE OLD_RECIPE RECIPE OUTPUT [--packager-only|--desktop-compiler]', 6, 6, ['packager-only', 'desktop-compiler'], [])!
+	options := portlib.args(os.args[1..], 'repack-public-modes.v ARCH PACKAGE COVERAGE OLD_RECIPE RECIPE OUTPUT [--packager-only|--desktop-compiler|--x11-reuse]', 6, 6, ['packager-only', 'desktop-compiler', 'x11-reuse'], [])!
 	packager_only := options.has('packager-only')
 	desktop_compiler := options.has('desktop-compiler')
+	x11_reuse := options.has('x11-reuse')
+	preserve_payload := packager_only || desktop_compiler || x11_reuse
 	arch := if packager_only && options.pos[0] == 'any' { 'any' } else { portlib.architecture(options.pos[0])! }
 	name := options.pos[1]
-	portlib.require(!(packager_only && desktop_compiler), 'choose one metadata update')!
-	portlib.require(if desktop_compiler { name in ['gcc', 'gcc-libs'] } else { packager_only || name in revisions },
+	source := if name == 'mesa-gallium-sdk' { 'mesa' } else { name }
+	portlib.require(['packager-only', 'desktop-compiler', 'x11-reuse'].filter(options.has(it)).len <= 1,
+		'choose one metadata update')!
+	portlib.require(if desktop_compiler { name in ['gcc', 'gcc-libs'] } else { preserve_payload || name in revisions },
 		'unsupported package: ${name}')!
 	coverage, old_recipe, recipe, out := os.real_path(options.pos[2]), os.real_path(options.pos[3]), os.real_path(options.pos[4]), os.real_path(options.pos[5])
 	rows := portlib.tsv(coverage)!.filter(it['package'] == name)
 	portlib.require(rows.len == 1, '${name}: expected one coverage record')!
 	row := rows[0]
 	original := os.real_path(row['archive'])
-	portlib.require(row['status'] == 'verified' && row['source_recipe'] == name, '${name}: missing verified source archive')!
+	portlib.require(row['status'] == 'verified' && row['source_recipe'] == source, '${name}: missing verified source archive')!
 	portlib.require(portlib.sha(original)! == row['archive_sha256'] && portlib.sha(old_recipe)! == row['recipe_sha256'],
 		'${name}: original archive or recipe checksum changed')!
 	old_version := row['version']
@@ -145,6 +149,16 @@ fn run() ! {
 				'inconsistent GCC runtime version')!
 		}
 		'14.2.0-${release}'
+	} else if x11_reuse {
+		portlib.require(name in ['bdftopcf', 'freeglut', 'libfontenc', 'libpng', 'libxau', 'libxcvt', 'libxshmfence', 'nettle'],
+			'${name}: no approved X11 recipe variant')!
+		version := row['release_version']
+		at := old_version.last_index('-') or { return error('missing package release') }
+		previous := strconv.atoi(old_version[at + 1..])!
+		release := strconv.atoi(version.all_after_last('-'))!
+		portlib.require(version == '${old_version[..at]}-${release}' && release >= previous && release <= previous + 1
+			&& row['release_recipe_sha256'] == portlib.sha(recipe)!, '${name}: unexpected X11 release recipe or version')!
+		version
 	} else if packager_only {
 		lines := os.read_file(recipe)!.split('\n')
 		portlib.require(lines.filter(it == packager_field).len == 1
@@ -168,14 +182,14 @@ fn run() ! {
 	mut build := metadata['.BUILDINFO']
 	for field, value in {
 		'pkgname': name
-		'pkgbase': name
+		'pkgbase': source
 		'arch':    arch
 	} {
 		replace_field(info, field, value, value)!
 	}
 	for field, value in {
 		'pkgname':   name
-		'pkgbase':   name
+		'pkgbase':   source
 		'pkgarch':   arch
 		'buildtool': 'vpac'
 	} {
@@ -184,7 +198,7 @@ fn run() ! {
 	info = replace_field(info, 'pkgver', old_version, new_version)!
 	build = replace_field(build, 'pkgver', old_version, new_version)!
 	build = replace_field(build, 'pkgbuild_sha256sum', row['recipe_sha256'], portlib.sha(recipe)!)!
-	if packager_only || desktop_compiler {
+	if preserve_payload {
 		packagers := portlib.metadata(info)['packager']
 		portlib.require(packagers.len == 1 && packagers[0] in ['Vinix bootstrap', 'vpac'],
 			'${name}: expected an original bootstrap packager')!
@@ -218,7 +232,7 @@ fn run() ! {
 	mut changed := map[string]int{}
 	mut top := map[string]bool{}
 	for path, entry in before {
-		mode := if packager_only || desktop_compiler { entry.mode } else { public_mode(name, path, entry) }
+		mode := if preserve_payload { entry.mode } else { public_mode(name, path, entry) }
 		expected[path] = Entry{entry.kind, mode, entry.content}
 		top[path.all_before('/')] = true
 		if mode != entry.mode {
@@ -232,10 +246,10 @@ fn run() ! {
 	os.write_file(os.join_path(root, '.BUILDINFO'), build)!
 	member_list := os.join_path(work, 'members')
 	// Writing in the original order preserves the archive's hard-link targets.
-	names := if packager_only || desktop_compiler { order } else { portlib.keys(top) }
+	names := if preserve_payload { order } else { portlib.keys(top) }
 	os.write_file(member_list, ['.PKGINFO', '.BUILDINFO', ...names].join('\x00') + '\x00')!
 	mut flags := ['--uid', '0', '--gid', '0', '--uname', 'root', '--gname', 'root', '-C', root, '--null']
-	if packager_only || desktop_compiler {
+	if preserve_payload {
 		flags << '--no-recursion'
 	}
 	flags << ['-T', member_list]
