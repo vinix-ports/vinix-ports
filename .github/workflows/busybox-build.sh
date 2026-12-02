@@ -5,7 +5,8 @@ set -euo pipefail
 package_set="${1:-busybox}"
 [[ "$package_set" == busybox || "$package_set" == runtime || "$package_set" == foundation ||
    "$package_set" == abi || "$package_set" == vpac || "$package_set" == desktop-tools ||
-   "$package_set" == desktop-system ]]
+   "$package_set" == desktop-system || "$package_set" == v-dev || "$package_set" == ffmpeg ||
+   "$package_set" == media-base ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -71,6 +72,32 @@ if [[ "$package_set" == foundation ]]; then
   feed keys "$work/keys"
   load_released_packages musl ca-certificates-bundle openssl ssl-client busybox
   install_sdk foundation musl ca-certificates-bundle openssl ssl-client busybox
+  for name in "${release_packages[@]}"; do
+    build_package "$name"
+  done
+elif [[ "$package_set" == v-dev || "$package_set" == ffmpeg || "$package_set" == media-base ]]; then
+  v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
+  ln -s vinix-cc "$work/bin/vinix-c++"
+  sdk=(musl linux-headers)
+  case "$package_set" in
+    v-dev)
+      release_packages=(v-dev)
+      sdk+=(gcc binutils gcc-libs gmp isl25 mpc mpfr gc jansson zlib zstd xz)
+      ;;
+    ffmpeg)
+      release_packages=(ffmpeg)
+      sdk+=(openssl zlib)
+      ;;
+    media-base)
+      release_packages=(fribidi sdl2)
+      for tool in vinix-cmake vinix-meson vinix-ninja vinix-run; do
+        v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
+      done
+      ;;
+  esac
+  feed keys "$work/keys"
+  load_released_packages "${sdk[@]}"
+  install_sdk "$package_set" "${sdk[@]}"
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done

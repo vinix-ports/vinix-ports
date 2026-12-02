@@ -17,7 +17,10 @@ defpkgbuild(ffmpeg,
   #:source, ["https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz"],
   #:sha256sums, ["de668509caf9e35e3cd162473441fdb29538c6d96ed080292b3cf9e6fc5d558f"],
   #:build, fn() {
-    run("ffmpeg-7.1.5/configure", "--prefix=/usr", "--target-os=linux",
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("env", "PKG_CONFIG_PATH=", string-append("PKG_CONFIG_SYSROOT_DIR=", root),
+        string-append("PKG_CONFIG_LIBDIR=", root, "/usr/lib/pkgconfig:", root, "/usr/share/pkgconfig"),
+        "ffmpeg-7.1.5/configure", "--prefix=/usr", "--target-os=linux",
         string-append("--arch=", arch), "--enable-cross-compile", "--cc=vinix-cc", "--cxx=vinix-c++",
         "--host-cc=cc", "--pkg-config=pkg-config", string-append("--ar=", prefix, "ar"),
         string-append("--nm=", prefix, "nm"), string-append("--ranlib=", prefix, "ranlib"),
