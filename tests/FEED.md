@@ -357,3 +357,13 @@ The AArch64 serial log records the compositor starting to draw.
 See `/srv/vinix-build/rolling-boot.OjrqOO/slim-image.Glb3bS/preview-receipts.sha256`
 on the build worker, manifest SHA-256
 `b5eb1a449368aa5925d094bc2b983ec1fae760151402930b29c78d696daa95b3`.
+
+The worker then assembled both images from the published
+`vinix-release-desktop 20261130-3` dependency closure. The installed-root
+audit counted 67 PGP-validated packages on x86_64 and 66 on AArch64,
+including the packaged desktop, kernel and Limine. The resulting images
+are 164,478,976 and 170,184,704 bytes. The install archive retains the vpac
+database and signed HTTPS index. See
+`/srv/vinix-build/rolling-boot.OjrqOO/slim-profile.yajUvv/receipts.sha256`
+on the build worker, manifest SHA-256
+`6ed1657f9ad86448f4c329770425d259725fae179858d47c7f6b403fc277efe0`.
