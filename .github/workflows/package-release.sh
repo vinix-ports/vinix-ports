@@ -10,7 +10,7 @@ if [[ "$PACKAGE_SET" == foundation || "$PACKAGE_NAME" == ca-certificates-bundle 
 fi
 case "$PACKAGE_NAME" in
   vinix-ath10k) arches=(x86_64) ;;
-  vinix-ios-runtime) arches=(aarch64) ;;
+  vinix-ios-runtime|vinix-m1-wifi) arches=(aarch64) ;;
 esac
 
 package_field() {

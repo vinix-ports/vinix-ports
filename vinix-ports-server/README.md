@@ -4,7 +4,8 @@ The server lists packages from the Vinix release feed and redirects package and
 signature downloads to their GitHub release assets. [`index.tsv`](../index.tsv)
 selects one published tag per package. Each package needs detached signatures
 and either both native builds or an architecture-independent build. The
-QCA9377 tooling is published for x86_64 and the iOS runtime for AArch64.
+QCA9377 tooling is published for x86_64. The Apple M1 Wi-Fi utility and
+the iOS runtime are published for AArch64.
 
 ## Sign the release feed in GitHub Actions
 

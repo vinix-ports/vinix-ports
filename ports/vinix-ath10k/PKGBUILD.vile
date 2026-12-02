@@ -22,9 +22,10 @@ defpkgbuild(vinix-ath10k,
                  "337a55102138d7baa143ee4a4c6c91693e0113fece35d380b2a12109e8c23b3f",
                  "8ce5c6ea0542bf4aac31fc3ae16a39792ad22d0eae4543063fac56fb3380f021"],
   #:build, fn() {
-    run("v", "-os", "linux", "-arch", "amd64", "-cc", "vinix-cc", "-gc", "none", "-autofree",
-        "-d", "no_backtrace", "-d", "no_segfault_handler", "-cflags", "-static -Os -pthread",
-        "-o", "wifi-ctl", "wifi-ctl.v")
+    run("v", "-nocache", "-os", "linux", "-arch", "amd64", "-gc", "none",
+        "-d", "no_backtrace", "-d", "no_segfault_handler", "-o", "wifi-ctl.c", "wifi-ctl.v")
+    run("vinix-cc", "-static", "-Os", "-pthread", "-Wno-pointer-sign",
+        "-Wno-error=incompatible-pointer-types", "wifi-ctl.c", "-o", "wifi-ctl")
   },
   #:check, fn() {
     run("sh", "-ec", "\"$1\" | grep -F 'Usage: wifi-ctl status'", "check-wifi-ctl", "./wifi-ctl")

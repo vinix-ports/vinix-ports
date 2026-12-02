@@ -22,6 +22,7 @@ struct Release {
 const single_arch_packages = {
 	'vinix-ath10k':      'x86_64'
 	'vinix-ios-runtime': 'aarch64'
+	'vinix-m1-wifi':     'aarch64'
 }
 
 fn release_token(value string) bool {

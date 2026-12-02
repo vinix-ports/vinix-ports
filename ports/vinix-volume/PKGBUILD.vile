@@ -16,7 +16,7 @@ defpkgbuild(vinix-volume,
   #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", revision),
                  "printf-format.patch"),
   #:sha256sums, ["9295fe3f8212a2ebf790cedd3cd66718aafca0fbc7e61bacc5d8d7ef256714b9",
-                 "1f17d4078358f68cb57749e472b8ecf692226a74bcbd3d752adf767544d64a65"],
+                 "572034222aee4ce2c26ddf83f3431eebab3742286528da6c62ac8a442ef77a8c"],
   #:prepare, fn() {
     run("patch", "--batch", "--fuzz=0", "-d", repo, "-p1", "-i", string-append(srcdir(), "/printf-format.patch"))
   },

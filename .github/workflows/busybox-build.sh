@@ -10,7 +10,7 @@ package_set="${1:-busybox}"
    "$package_set" == media-player || "$package_set" == boot || "$package_set" == kernel-update ||
    "$package_set" == limine ||
    "$package_set" == desktop-runtime || "$package_set" == desktop-profile ||
-   "$package_set" == native-tools || "$package_set" == optional-native ]]
+   "$package_set" == native-tools || "$package_set" == optional-native || "$package_set" == m1-wifi ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -148,16 +148,18 @@ EOF
 elif [[ "$package_set" == limine ]]; then
   release_packages=(limine)
   build_package limine
-elif [[ "$package_set" == native-tools || ( "$package_set" == optional-native && "$VPAC_TARGET_ARCH" == x86_64 ) ]]; then
+elif [[ "$package_set" == native-tools || "$package_set" == m1-wifi ||
+        ( "$package_set" == optional-native && "$VPAC_TARGET_ARCH" == x86_64 ) ]]; then
   v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
   feed trust "$work/keys" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   client="$work/sdk-$package_set"
   feed install-https "$work/keys" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot musl linux-headers
   export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
-  release_packages=(vinix-volume vinix-security-tools)
-  if [[ "$package_set" == optional-native ]]; then
-    release_packages=(vinix-ath10k)
-  fi
+  case "$package_set" in
+    native-tools) release_packages=(vinix-volume vinix-security-tools) ;;
+    optional-native) release_packages=(vinix-ath10k) ;;
+    m1-wifi) release_packages=(vinix-m1-wifi) ;;
+  esac
   for name in "${release_packages[@]}"; do
     build_package "$name"
   done

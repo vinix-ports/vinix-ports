@@ -1,0 +1,33 @@
+revision := "36f68c76c8ad4bbc550835023575131b3846c350"
+repo := string-append("vinix-", revision)
+wifi := string-append(repo, "/tools/m1-wifi")
+
+defpkgbuild(vinix-m1-wifi,
+  #:pkgname, "vinix-m1-wifi",
+  #:pkgver, "20261202+36f68c76",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix Apple M1 Wi-Fi control utility",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:aarch64],
+  #:url, "https://github.com/vlang/vinix/tree/master/tools/m1-wifi",
+  #:license, "GPL-2.0-or-later",
+  #:makedepends, ["musl", "linux-headers"],
+  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vlang/vinix/tar.gz/", revision)),
+  #:sha256sums, ["9295fe3f8212a2ebf790cedd3cd66718aafca0fbc7e61bacc5d8d7ef256714b9"],
+  #:build, fn() {
+    run("env", "VFLAGS=-gc none", string-append(wifi, "/compile-v"),
+        string-append(srcdir(), "/wifi-ctl.c"), "--arch", "arm64")
+    run("vinix-cc", "-static", "-std=c11", "-O2", "-fno-stack-protector", "-Wall", "-Wextra", "-Werror",
+        "-fwrapv", "-fno-strict-aliasing", "-I", wifi, "-iquote", string-append(repo, "/kernel/c"),
+        "wifi-ctl.c", "-o", "wifi-ctl")
+  },
+  #:check, fn() {
+    run("sh", "-ec",
+        "status=0; output=$(\"$1\" 2>&1) || status=$?; test \"$status\" -eq 2; printf '%s\\n' \"$output\" | grep -F 'status-raw FILE | load DIRECTORY'",
+        "check-wifi-ctl", "./wifi-ctl")
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "wifi-ctl", string-append(pkgdir(), "/usr/bin/wifi-ctl"))
+    run("install", "-Dm644", string-append(repo, "/LICENSE"),
+        string-append(pkgdir(), "/usr/share/licenses/vinix-m1-wifi/LICENSE"))
+  })
