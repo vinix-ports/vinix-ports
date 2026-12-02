@@ -76,7 +76,8 @@ These binaries run on the Ubuntu build and deployment host.
 
 The package and feed workflows reuse the compiled toolchain from the GitHub
 Actions cache. The cache key includes the target architecture, pinned source
-revisions, build script and vpac patches. To build and sign fresh bundles,
+revisions, build script and vpac patches. When a cache entry expires, the
+workflows fetch and verify the corresponding signed release. To build and sign fresh bundles,
 run `busybox.yml` on `main` with `package_set=host-tools` and
 `stage_release=true`. The job publishes the checked archives and signatures
 as the `vinix-signed-host-tools` workflow artifact.

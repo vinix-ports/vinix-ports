@@ -8,6 +8,7 @@ on:
       - .github/workflows/busybox-*.sh
       - .github/workflows/host-tools-build.sh
       - .github/workflows/package-release.sh
+      - .github/workflows/restore-published-host-tools.sh
       - .github/workflows/sign-release-assets.sh
       - ports/busybox/**
       - ports/ca-certificates-bundle/**
@@ -106,16 +107,23 @@ jobs:
           path: ${{ runner.temp }}/host-tools/
           key: ubuntu-24.04-host-tools-${{ matrix.arch }}-${{ hashFiles('.github/workflows/host-tools-build.sh', '.github/workflows/busybox-sources.sh', 'ports/vpac/*.patch') }}
 
-      - name: Download the shared host tool sources
+      - name: Fetch signed host tools on a cache miss
         if: steps.host-tools.outputs.cache-hit != 'true'
+        id: published-tools
+        env:
+          TOOLCHAIN_KEY: ${{ steps.host-tools.outputs.cache-primary-key }}
+        run: bash .github/workflows/restore-published-host-tools.sh "$TOOLCHAIN_KEY"
+
+      - name: Download the shared host tool sources
+        if: steps.host-tools.outputs.cache-hit != 'true' && steps.published-tools.outputs.found != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: busybox-host-sources
           path: ${{ runner.temp }}
           digest-mismatch: error
 
-      - name: Compile the host tools on a cache miss
-        if: steps.host-tools.outputs.cache-hit != 'true'
+      - name: Compile an unpublished toolchain
+        if: steps.host-tools.outputs.cache-hit != 'true' && steps.published-tools.outputs.found != 'true'
         run: bash .github/workflows/host-tools-build.sh
 
       - name: Cache the compiled toolchain before package builds
