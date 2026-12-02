@@ -1,0 +1,60 @@
+name: Transfer the Vinix ISO signing credentials
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  transfer:
+    if: github.repository == 'vinix-ports/vinix-ports' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: release-signing
+    steps:
+      - name: Encrypt the signing credentials for the one-time transfer
+        env:
+          VINIX_SIGNING_SUBKEY: ${{ secrets.VINIX_SIGNING_SUBKEY }}
+          VINIX_SIGNING_PASSPHRASE: ${{ secrets.VINIX_SIGNING_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dest="$RUNNER_TEMP/iso-signing-transfer"
+          mkdir "$dest"
+          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEGDCCAoCgAwIBAgIUG2s1vPosECJ4k63TFDMO+ugDQc8wDQYJKoZIhvcNAQEL
+          BQAwLDEqMCgGA1UEAwwhVmluaXggSVNPIHNpZ25pbmcgc2VjcmV0IHRyYW5zZmVy
+          MB4XDTI2MTIwMjA0Mzc0MVoXDTI2MTIwMzA0Mzc0MVowLDEqMCgGA1UEAwwhVmlu
+          aXggSVNPIHNpZ25pbmcgc2VjcmV0IHRyYW5zZmVyMIIBojANBgkqhkiG9w0BAQEF
+          AAOCAY8AMIIBigKCAYEAp436br/EHZMXj8knRzpQFgykFXmjjC2icLuMrqCRiEKx
+          j5lZJkFca2uxAQxY5KTijklLr8ZP5XCjCNAKHM9siFXM6RHdT//1V1ILYkoqgvaL
+          waL8zWed53CqHcbgByn04zoLPWpDZdRdyygGKvN+NAfklydT19IDwCYXqijrOqWo
+          f53ch71p/Ck1FQpM4NJxjH2aIaM94iKbSyTUY/uoNAo360PHdyi/ASUp1cYCHbhE
+          3DN4R8B9tCixrbx2j78zp9HEEcFib38lrhc5qf3S5DeEZln0qfruLLOQ4H4BwRPo
+          YM1HFjv/ScMF9HHL+axgRg4nAkjrxlb0AngLz4zjJ/Et+0nJslI4OtVll/Js4yta
+          lcqXk8uMsBu9LGBcv8l7LR66kJSGFAGx21GbFsbrBUgh68tEXTocAe0DoJJcDvYI
+          EIuDhlvnfRXmGk2zXtecPB4xSecZhS1lfy3/y/CQ9Imw+1ZI6ZWaugMpjU00Ki6v
+          2CiTt/Kr5/zroJ1blHVLAgMBAAGjMjAwMB0GA1UdDgQWBBTBiiXeqS0x0NI36TCI
+          QYPtYHzGUjAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBQRm2v
+          HE3gzKm3M3uko5x0MwLP3iZQVmoPZ8grqUl/HyeXLPd+0oXXqa+Uw77vHd1Cqvpf
+          mu3VsWJ6v6V0AQDW1ukP3Dli9QiUhn45B0jfNhmNX/3gPb0ucJ7f5k1hN2wCTb8e
+          kzYM303kygb71sOEV1kYQDdFPKrFxSt54ifzxA6xSy2VdhLg2oD/7eiCUdxC1030
+          Bs5TDcLZTh1Pi0rKINv495WJnY+SiDrfGKgY6Y7NkxmxIrc2Ar+ClKRfdTcvH29X
+          k/QxltldHaDU723MJqd1V8E+7nexmlzvwtXzS/Ybo87Me74UMo7jy11r77C1gR7J
+          zGFTBeT4mGxI2BndmmvJI1bRsiA+UoGJDzSbilOMaP8vPu7dst/oyHkRg+5lseQ8
+          Aw4djD3OMVUbrYIYbEfeDesJlWUdUUqBuU9U2OZKfkOJn3CW2F7zseLjyrWfzlzf
+          R+pWYFfbzdptuDYw2Qm8l7fqGA4GtBY5/DkIlhJY/6pqERnVmwxfxFN3pdE=
+          -----END CERTIFICATE-----
+          PEM
+          printf '%s' "${VINIX_SIGNING_SUBKEY:?Missing signing subkey}" |
+            openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$dest/subkey.der" "$RUNNER_TEMP/transfer.crt"
+          printf '%s' "${VINIX_SIGNING_PASSPHRASE:?Missing signing passphrase}" |
+            openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$dest/passphrase.der" "$RUNNER_TEMP/transfer.crt"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iso-signing-transfer
+          path: ${{ runner.temp }}/iso-signing-transfer/
+          if-no-files-found: error
+          retention-days: 1
