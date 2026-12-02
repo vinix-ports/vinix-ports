@@ -200,7 +200,28 @@ elif [[ "$package_set" == desktop-runtime || "$package_set" == desktop-init ||
     if [[ "$package_set" == desktop-init ]]; then roots+=(linux-headers); fi
   fi
   client="$work/sdk-$package_set"
-  feed install-https "$work/keys" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot "${roots[@]}"
+  if [[ "$package_set" == desktop-profile && -n "${PROFILE_CANDIDATES:-}" ]]; then
+    [[ "$PROFILE_CANDIDATES" =~ ^[a-z0-9][a-z0-9+._-]*(\ [a-z0-9][a-z0-9+._-]*)*$ ]]
+    read -r -a candidates <<< "$PROFILE_CANDIDATES"
+    stable_roots=()
+    for name in "${roots[@]}"; do
+      if [[ " $PROFILE_CANDIDATES " != *" $name "* ]]; then stable_roots+=("$name"); fi
+    done
+    base="$work/profile-base"
+    feed install-https "$work/keys" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$base" --fakeroot "${stable_roots[@]}"
+    load_released_packages "${candidates[@]}"
+    for archive in "$base/cache/"*.pkg.tar.zst; do
+      name=$(bsdtar -xOf "$archive" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2}')
+      [[ -n "$name" ]]
+      if [[ ! -v 'archives[$name]' ]]; then archives["$name"]="$archive"; fi
+    done
+    feed keys "$work/candidate-keys"
+    feed publish "$work/candidate-keys" "$work/profile-repository" "$VPAC_TARGET_ARCH" "${archives[@]}"
+    feed install "$work/candidate-keys" "$work/profile-repository" "$VPAC_TARGET_ARCH" \
+      "$client" --fakeroot "${roots[@]}"
+  else
+    feed install-https "$work/keys" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot "${roots[@]}"
+  fi
   if [[ "$package_set" == desktop-profile ]]; then
     [[ ! -x "$client/root/usr/bin/gcc" ]]
   fi

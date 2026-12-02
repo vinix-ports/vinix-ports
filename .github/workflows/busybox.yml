@@ -81,6 +81,9 @@ on:
         description: Sign and upload the selected packages to draft releases
         default: false
         type: boolean
+      profile_candidates:
+        description: Optional space-separated signed packages selected in index.tsv for a desktop profile build before feed deployment
+        type: string
       foundation_artifact_run:
         description: Optional main-branch run ID with an existing foundation build
         type: string
@@ -389,6 +392,7 @@ jobs:
         if: inputs.package_set != 'host-tools'
         env:
           PACKAGE_SET: ${{ matrix.package_set }}
+          PROFILE_CANDIDATES: ${{ inputs.profile_candidates }}
         run: bash .github/workflows/busybox-build.sh "$PACKAGE_SET"
 
       - name: Upload the checked package and checksum

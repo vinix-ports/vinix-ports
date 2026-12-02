@@ -2,11 +2,11 @@
 selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
 musl := if string=?("aarch64", arch) { "musl>=1.2.6-4" } else { "musl>=1.2.6-2" }
-common := list(musl, "busybox>=1.38.0-5", "musl-utils", "ssl-client", "netbase",
+common := list(musl, "busybox>=1.38.0-6", "musl-utils", "ssl-client", "netbase", "iputils-ping",
            "vinix-release", "vinix-filesystem>=0.1.0-2", "vinix-accounts", "vinix-keyring",
-           "vinix-kernel", "limine", "vinix-desktop>=20261202.2+cfa6ca3c-1", "vinix-desktop-launchers", "witty",
+           "vinix-kernel", "limine", "vinix-desktop>=20261202.4+7598ea62-1", "vinix-desktop-launchers", "vinix-airdrop", "witty",
            "vinix-volume", "vinix-security-tools", "vinix-minecraft-tools",
-           "ca-certificates", "curl", "git", "openssh-client", "vpac", "vinix-pkg", "xbps",
+           "ca-certificates", "curl", "git", "openssh-client", "openssh-server", "vpac", "vinix-pkg", "xbps",
            "zsh", "vim", "btop", "binutils", "file", "gcc-libs", "make", "linux-headers",
            "fortify-headers", "patch",
            if string=?(arch, "aarch64") { "vinix-desktop-init>=20261130-1" } else { "vinix-desktop-init" })
@@ -14,7 +14,7 @@ common := list(musl, "busybox>=1.38.0-5", "musl-utils", "ssl-client", "netbase",
 defpkgbuild(vinix-release-desktop,
   #:pkgname, "vinix-release-desktop",
   #:pkgver, "20261130",
-  #:pkgrel, 5,
+  #:pkgrel, 6,
   #:pkgdesc, "Base and network packages for the Vinix desktop release",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
