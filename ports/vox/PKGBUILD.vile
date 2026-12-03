@@ -1,6 +1,6 @@
 revision := "68efd064372f906a6c580fd3ca4e34f1ed792d51"
 vinix-revision := "38fe6799240fc522e7c9ccd3abdf76d3bfd9f8a2"
-ui2-revision := "c807d7651970a92be01c759363625031629c655c"
+ui2-revision := "f18e784d96a27991974ef8cfdd25b33830a9f067"
 vox := string-append("vox-", revision)
 vinix := string-append("vinix-", vinix-revision)
 ui2 := string-append("ui2-", ui2-revision)
@@ -34,7 +34,7 @@ defpkgbuild(vox,
                  string-append(ui2, ".tar.gz::https://codeload.github.com/vlang/ui2/tar.gz/", ui2-revision)),
   #:sha256sums, ["0a605420a3f6c844c6433c885c7f32eeb156fef457f7be6812b886b40a2a3024",
                  "a7027dc2e935590a87a4cba4796923c8ec98072b2c6c6dfbe8162a14a1f24368",
-                 "348a7064f9f1b005c8112b2f16aa6412463a1ebaf8180fb5c92cb4db1c914556"],
+                 "35dd6832f795dfc625b81c66a6a7725797661ef6480b6a7cd6b418cc378b35bc"],
   #:build, fn() {
     run("v", "-cc", "gcc", "-gc", "none", "-path", string-append(srcdir(), "/", vinix, "/build-support|@vlib|@vmodules"),
         "-o", "vox-build-tool", string-append(vinix, "/build-support/vox/build.v"))
