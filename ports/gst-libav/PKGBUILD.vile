@@ -1,0 +1,26 @@
+defpkgbuild(gst-libav,
+  #:pkgname, "gst-libav",
+  #:pkgver, "1.28.9",
+  #:pkgrel, 1,
+  #:pkgdesc, "GStreamer audio and video codecs backed by the Vinix FFmpeg libraries",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gstreamer.freedesktop.org/",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["ffmpeg", "glib", "gst-plugins-base", "gstreamer"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://gstreamer.freedesktop.org/src/gst-libav/gst-libav-1.28.9.tar.xz"],
+  #:sha256sums, ["4b3df21fa70972a80891d2298cf32c14a62c3db4483d545c7ac018230399186b"],
+  #:build, fn() {
+    run("vinix-meson", "gst-libav-1.28.9", "build", "--wrap-mode=nodownload",
+        "-Ddoc=disabled", "-Dtests=disabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/ext/libav/libgstlibav.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "gst-libav-1.28.9/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/gst-libav/COPYING"))
+  })
