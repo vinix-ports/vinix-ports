@@ -327,7 +327,8 @@ jobs:
       LC_ALL: C.UTF-8
       NEEDS_QT_HOST: ${{ startsWith(matrix.package_set, 'qt6-') || contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons"]'), matrix.package_set) }}
       NEEDS_QT_LINGUIST: ${{ contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons"]'), matrix.package_set) }}
-      NEEDS_QT_SHADERS: ${{ matrix.package_set == 'qt6-qtshadertools' }}
+      NEEDS_QT_SHADERS: ${{ contains(fromJSON('["qt6-qtshadertools","qt6-qtdeclarative"]'), matrix.package_set) }}
+      NEEDS_QT_QML: ${{ matrix.package_set == 'qt6-qtdeclarative' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -629,8 +630,19 @@ jobs:
           run-id: ${{ inputs.package_set == 'kde' && inputs.kde_reuse_run || inputs.xfce_reuse_run }}
           digest-mismatch: error
 
+      - name: Restore the host QML toolchain
+        if: env.NEEDS_QT_QML == 'true'
+        id: qt-qml-host
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/qt-host/
+            ${{ runner.temp }}/qt-shader-host/
+            ${{ runner.temp }}/qt-qml-host/
+          key: ubuntu-24.04-qt6-qml-host-${{ matrix.arch }}-${{ hashFiles('.github/workflows/qt-host-tools.sh', '.github/workflows/qt-shader-host.sh', '.github/workflows/qt-qml-host.sh', 'ports/qt6-qtdeclarative/*.patch') }}
+
       - name: Restore the host shader toolchain
-        if: env.NEEDS_QT_SHADERS == 'true'
+        if: env.NEEDS_QT_SHADERS == 'true' && steps.qt-qml-host.outputs.cache-hit != 'true'
         id: qt-shader-host
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -640,7 +652,7 @@ jobs:
           key: ubuntu-24.04-qt6-shader-host-${{ matrix.arch }}-${{ hashFiles('.github/workflows/qt-host-tools.sh', '.github/workflows/qt-shader-host.sh') }}
 
       - name: Restore the Qt host tools
-        if: env.NEEDS_QT_HOST == 'true' && steps.qt-shader-host.outputs.cache-hit != 'true'
+        if: env.NEEDS_QT_HOST == 'true' && steps.qt-shader-host.outputs.cache-hit != 'true' && steps.qt-qml-host.outputs.cache-hit != 'true'
         id: qt-host-tools
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -648,28 +660,42 @@ jobs:
           key: ubuntu-24.04-qt6-host-${{ matrix.arch }}-${{ hashFiles('.github/workflows/qt-host-tools.sh') }}
 
       - name: Build Qt host tools on a cache miss
-        if: env.NEEDS_QT_HOST == 'true' && steps.qt-host-tools.outputs.cache-hit != 'true' && steps.qt-shader-host.outputs.cache-hit != 'true'
+        if: env.NEEDS_QT_HOST == 'true' && steps.qt-host-tools.outputs.cache-hit != 'true' && steps.qt-shader-host.outputs.cache-hit != 'true' && steps.qt-qml-host.outputs.cache-hit != 'true'
         run: bash .github/workflows/qt-host-tools.sh
 
       - name: Save the Qt host tools before building target packages
-        if: env.NEEDS_QT_HOST == 'true' && steps.qt-host-tools.outputs.cache-hit != 'true' && steps.qt-shader-host.outputs.cache-hit != 'true'
+        if: env.NEEDS_QT_HOST == 'true' && steps.qt-host-tools.outputs.cache-hit != 'true' && steps.qt-shader-host.outputs.cache-hit != 'true' && steps.qt-qml-host.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/qt-host/
           key: ${{ steps.qt-host-tools.outputs.cache-primary-key }}
 
       - name: Build the host shader toolchain on a cache miss
-        if: env.NEEDS_QT_SHADERS == 'true' && steps.qt-shader-host.outputs.cache-hit != 'true'
+        if: env.NEEDS_QT_SHADERS == 'true' && steps.qt-shader-host.outputs.cache-hit != 'true' && steps.qt-qml-host.outputs.cache-hit != 'true'
         run: bash .github/workflows/qt-shader-host.sh
 
       - name: Save the host shader toolchain before target builds
-        if: env.NEEDS_QT_SHADERS == 'true' && steps.qt-shader-host.outputs.cache-hit != 'true'
+        if: env.NEEDS_QT_SHADERS == 'true' && steps.qt-shader-host.outputs.cache-hit != 'true' && steps.qt-qml-host.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ runner.temp }}/qt-host/
             ${{ runner.temp }}/qt-shader-host/
           key: ${{ steps.qt-shader-host.outputs.cache-primary-key }}
+
+      - name: Build the host QML toolchain on a cache miss
+        if: env.NEEDS_QT_QML == 'true' && steps.qt-qml-host.outputs.cache-hit != 'true'
+        run: bash .github/workflows/qt-qml-host.sh
+
+      - name: Save the host QML toolchain before target builds
+        if: env.NEEDS_QT_QML == 'true' && steps.qt-qml-host.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/qt-host/
+            ${{ runner.temp }}/qt-shader-host/
+            ${{ runner.temp }}/qt-qml-host/
+          key: ${{ steps.qt-qml-host.outputs.cache-primary-key }}
 
       - name: Select the checked Qt host tools
         if: env.NEEDS_QT_HOST == 'true'

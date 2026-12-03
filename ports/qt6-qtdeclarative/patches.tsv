@@ -1,0 +1,2 @@
+patch	repository	commit	path
+revert-dad91592e609364231decaba771418d2d48d4910.patch	https://github.com/chimera-linux/cports	0dd822b9578df46365339a3aedc867634f74caac	main/qt6-qtdeclarative/patches/revert-dad91592e609364231decaba771418d2d48d4910.patch
