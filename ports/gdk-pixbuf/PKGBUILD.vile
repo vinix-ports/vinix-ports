@@ -19,9 +19,9 @@ defpkgbuild(gdk-pixbuf,
   },
   #:check, fn() {
     run("readelf", "-d", "build/gdk-pixbuf/libgdk_pixbuf-2.0.so.0")
-    run("vinix-run", "--library-path", "build/gdk-pixbuf", "build/thumbnailer/gdk-pixbuf-thumbnailer", "-s", "64",
-        "gdk-pixbuf-2.44.8/tests/test-images/reftests/cat.jpg", "jpeg-preview.png")
-    run("test", "-s", "jpeg-preview.png")
+    run("vinix-run", "--library-path", "build/gdk-pixbuf", "build/gdk-pixbuf/gdk-pixbuf-pixdata",
+        "gdk-pixbuf-2.44.8/tests/test-images/reftests/cat.jpg", "jpeg-preview.pixeldata")
+    run("test", "-s", "jpeg-preview.pixeldata")
   },
   #:package, fn() {
     run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
