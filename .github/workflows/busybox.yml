@@ -152,6 +152,14 @@ on:
       kde_packages:
         description: Space-separated KDE, Qt or dependency packages to build together
         type: string
+      kde_architecture:
+        description: Target architecture for a KDE build, use both when staging a release
+        type: choice
+        default: both
+        options:
+          - both
+          - x86_64
+          - aarch64
       kde_reuse_run:
         description: Optional main-branch run ID with checked KDE package archives
         type: string
@@ -190,6 +198,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       packages: ${{ steps.select.outputs.packages }}
+      architectures: ${{ steps.select.outputs.architectures }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -198,6 +207,8 @@ jobs:
         id: select
         env:
           PACKAGES: ${{ inputs.package_set == 'kde' && inputs.kde_packages || inputs.xfce_packages }}
+          ARCHITECTURE: ${{ inputs.package_set == 'kde' && inputs.kde_architecture || 'both' }}
+          STAGE_RELEASE: ${{ inputs.stage_release }}
         run: |
           read -r -a packages <<< "$PACKAGES"
           [[ "$PACKAGES" != *$'\n'* && "${#packages[@]}" -gt 0 ]]
@@ -205,6 +216,15 @@ jobs:
             [[ "$name" =~ ^[a-z0-9][a-z0-9-]*$ && -f "ports/$name/PKGBUILD.vile" ]]
           done
           printf 'packages=%s\n' "$(printf '%s\n' "${packages[@]}" | jq -Rc . | jq -sc 'unique')" >> "$GITHUB_OUTPUT"
+          case "${ARCHITECTURE:-both}" in
+            both) architectures='["x86_64","aarch64"]' ;;
+            x86_64|aarch64)
+              [[ "$STAGE_RELEASE" != true ]]
+              architectures="$(jq -nc --arg arch "$ARCHITECTURE" '[$arch]')"
+              ;;
+            *) exit 1 ;;
+          esac
+          printf 'architectures=%s\n' "$architectures" >> "$GITHUB_OUTPUT"
 
   sources:
     name: Fetch pinned host tool sources
@@ -287,7 +307,8 @@ jobs:
             (inputs.package_set == 'xfce' || inputs.package_set == 'kde') && needs.desktop-packages.outputs.packages ||
             format('["{0}"]', inputs.package_set || 'busybox')) }}
         arch: >-
-          ${{ fromJSON((inputs.package_set == 'foundation' ||
+          ${{ fromJSON((inputs.package_set == 'xfce' || inputs.package_set == 'kde') &&
+            needs.desktop-packages.outputs.architectures || (inputs.package_set == 'foundation' ||
             (inputs.package_set == 'optional-native' && inputs.stage_release && inputs.ios_runtime_artifact_run) ||
             (inputs.package_set == 'boot' && inputs.stage_release && inputs.boot_arm64_artifact_run)) &&
             '["x86_64"]' ||
