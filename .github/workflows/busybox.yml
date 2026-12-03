@@ -798,6 +798,24 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+      - name: Archive LLVM sources and objects after a failure
+        if: failure() && startsWith(matrix.package_set, 'llvm')
+        run: |
+          helper="$RUNNER_TEMP/llvm-build-${{ matrix.package_set }}/bin/llvm-inputs"
+          if [[ -x "$helper" && -d "$RUNNER_TEMP/llvm-suite-state" ]]; then
+            "$helper" --save "$RUNNER_TEMP/llvm-suite-state"
+          fi
+
+      - name: Preserve the LLVM recovery archive
+        if: failure() && startsWith(matrix.package_set, 'llvm')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.package_set }}-build-state-${{ matrix.arch }}
+          path: ${{ runner.temp }}/llvm-build-state.tar
+          compression-level: 1
+          retention-days: 3
+          if-no-files-found: ignore
+
       - name: Upload the package set and checksums
         if: inputs.package_set && inputs.package_set != 'busybox' && inputs.package_set != 'host-tools'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -22,7 +22,13 @@ package_set="${1:-busybox}"
    "$package_set" == desktop-file-utils || "${REQUESTED_PACKAGE_SET:-}" == xfce ||
    "${REQUESTED_PACKAGE_SET:-}" == kde ]]
 cd "$GITHUB_WORKSPACE"
-work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
+if [[ "$package_set" =~ ^llvm(17|18|19|20|21|22|23)$ ]]; then
+  # Fixed paths let a saved object tree retain its exact sysroot and tool paths.
+  work="$RUNNER_TEMP/llvm-build-$package_set"
+  [[ ! -e "$work" ]]
+else
+  work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
+fi
 mkdir -p "$work/bin" "$work/manifests"
 export PATH="$work/bin:$work/v:$PATH"
 
@@ -593,6 +599,14 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     # version/architecture gets its own hosted runner and a single link job.
     export VINIX_LLVM_SUITE_STATE="$RUNNER_TEMP/llvm-suite-state"
     export VINIX_REAL_CC=gcc-14
+    llvm_version=$(awk -F '\t' '$1 == "pkgver" {print $2}' "$work/desktop-metadata")
+    [[ "$llvm_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+    llvm_state="$VINIX_LLVM_SUITE_STATE/$llvm_version/$VPAC_TARGET_ARCH"
+    v -cc gcc -gc none -o "$work/bin/llvm-inputs" tools/llvm-inputs.v
+    "$work/bin/llvm-inputs" "$(dirname "$VPAC_MAKEPKG_ROOT")/cache" "$llvm_state"
+    # An explicit musl loader makes /proc/self/exe name that loader. Run cc1
+    # in-process and supply the build's resources when testing the target driver.
+    export CCC_OVERRIDE_OPTIONS="^-fintegrated-cc1 +-resource-dir=$llvm_state/target/lib/clang/${package_set#llvm}"
     if [[ "$package_set" == llvm17 && "$VPAC_TARGET_ARCH" == aarch64 ]]; then
       # GCC 14 predefines this ACLE spelling as an attribute macro. LLVM 17
       # expands it while constructing its token enum (LLVM issue #78691).
