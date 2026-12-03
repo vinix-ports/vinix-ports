@@ -16,6 +16,7 @@ defpkgbuild(kjobwidgets,
     if not(string?(host)) { error("KJobWidgets requires matching Qt host tools") }
     run("vinix-cmake", "kjobwidgets-6.32.0", "build",
         string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
         "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
         "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
         "-DUSE_DBUS=ON", "-DWITH_X11=ON", "-DBUILD_PYTHON_BINDINGS=OFF",
