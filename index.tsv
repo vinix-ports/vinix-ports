@@ -28,6 +28,7 @@ elfutils	vinix-ports/elfutils	0.191-1
 encodings	vinix-ports/encodings	1.0.7-1
 exo	vinix-ports/exo	4.20.0-1
 expat	vinix-ports/expat	2.11.0-2
+extra-cmake-modules	vinix-ports/extra-cmake-modules	6.32.0-1
 ffmpeg	vinix-ports/ffmpeg	7.1.5-1
 file	vinix-ports/file	5.46-1
 font-alias	vinix-ports/font-alias	1.0.5-1
@@ -118,6 +119,7 @@ libxfont2	vinix-ports/libxfont2	2.0.7-1
 libxft	vinix-ports/libxft	2.3.8-1
 libxi	vinix-ports/libxi	1.8.2-1
 libxinerama	vinix-ports/libxinerama	1.1.6-1
+libxkbcommon	vinix-ports/libxkbcommon	1.13.2-1
 libxkbfile	vinix-ports/libxkbfile	1.1.3-1
 libxml2	vinix-ports/libxml2	2.13.9-1
 libxmu	vinix-ports/libxmu	1.2.1-1
@@ -219,6 +221,10 @@ xauth	vinix-ports/xauth	1.1.3-1
 xbps	vinix-ports/xbps	0.59.2-1
 xcb-proto	vinix-ports/xcb-proto	1.17.0-1
 xcb-util	vinix-ports/xcb-util	0.4.1-1
+xcb-util-image	vinix-ports/xcb-util-image	0.4.1-1
+xcb-util-keysyms	vinix-ports/xcb-util-keysyms	0.4.1-1
+xcb-util-renderutil	vinix-ports/xcb-util-renderutil	0.3.10-1
+xcb-util-wm	vinix-ports/xcb-util-wm	0.4.2-1
 xclock	vinix-ports/xclock	1.1.1-1
 xf86-video-fbdev	vinix-ports/xf86-video-fbdev	0.5.1-2
 xfce4	vinix-ports/xfce4	4.20-1
