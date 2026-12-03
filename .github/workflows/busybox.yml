@@ -325,6 +325,8 @@ jobs:
       VPAC_TARGET_ARCH: ${{ matrix.arch }}
       MAKEFLAGS: -j2
       LC_ALL: C.UTF-8
+      NEEDS_QT_HOST: ${{ startsWith(matrix.package_set, 'qt6-') || contains(fromJSON('["karchive","kdbusaddons","kitemviews"]'), matrix.package_set) }}
+      NEEDS_QT_LINGUIST: ${{ contains(fromJSON('["karchive","kdbusaddons","kitemviews"]'), matrix.package_set) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -383,7 +385,7 @@ jobs:
           if [[ "$REQUESTED_PACKAGE_SET" == kde ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends m4 ninja-build
           fi
-          if [[ "$PACKAGE_SET" == qt6-qtbase ]]; then
+          if [[ "$NEEDS_QT_HOST" == true ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends libdbus-1-dev libwayland-bin
           fi
           if [[ "$PACKAGE_SET" == libgudev ]]; then
@@ -627,7 +629,7 @@ jobs:
           digest-mismatch: error
 
       - name: Restore the Qt host tools
-        if: matrix.package_set == 'qt6-qtbase'
+        if: env.NEEDS_QT_HOST == 'true'
         id: qt-host-tools
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -635,22 +637,57 @@ jobs:
           key: ubuntu-24.04-qt6-host-${{ matrix.arch }}-${{ hashFiles('.github/workflows/qt-host-tools.sh') }}
 
       - name: Build Qt host tools on a cache miss
-        if: matrix.package_set == 'qt6-qtbase' && steps.qt-host-tools.outputs.cache-hit != 'true'
+        if: env.NEEDS_QT_HOST == 'true' && steps.qt-host-tools.outputs.cache-hit != 'true'
         run: bash .github/workflows/qt-host-tools.sh
 
       - name: Save the Qt host tools before building target packages
-        if: matrix.package_set == 'qt6-qtbase' && steps.qt-host-tools.outputs.cache-hit != 'true'
+        if: env.NEEDS_QT_HOST == 'true' && steps.qt-host-tools.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/qt-host/
           key: ${{ steps.qt-host-tools.outputs.cache-primary-key }}
 
       - name: Select the checked Qt host tools
-        if: matrix.package_set == 'qt6-qtbase'
+        if: env.NEEDS_QT_HOST == 'true'
         run: |
           host="$RUNNER_TEMP/qt-host/build"
           [[ "$("$host/libexec/moc" --version)" == 'moc 6.12.1' ]]
           printf 'QT_HOST_PATH=%s\n' "$host" >> "$GITHUB_ENV"
+
+      - name: Restore Qt translation tools
+        if: env.NEEDS_QT_LINGUIST == 'true'
+        id: qt-linguist
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/qt-host/build/bin/lcheck
+            ${{ runner.temp }}/qt-host/build/bin/lconvert
+            ${{ runner.temp }}/qt-host/build/bin/lrelease
+            ${{ runner.temp }}/qt-host/build/bin/lrelease-pro
+            ${{ runner.temp }}/qt-host/build/bin/lupdate
+            ${{ runner.temp }}/qt-host/build/bin/lupdate-pro
+            ${{ runner.temp }}/qt-host/build/bin/ltext2id
+            ${{ runner.temp }}/qt-host/build/lib/cmake/Qt6LinguistTools/
+          key: ubuntu-24.04-qt6-linguist-${{ matrix.arch }}-${{ hashFiles('.github/workflows/qt-host-tools.sh', '.github/workflows/qt-linguist-tools.sh') }}
+
+      - name: Build Qt translation tools on a cache miss
+        if: env.NEEDS_QT_LINGUIST == 'true' && steps.qt-linguist.outputs.cache-hit != 'true'
+        run: bash .github/workflows/qt-linguist-tools.sh
+
+      - name: Save Qt translation tools before building Frameworks
+        if: env.NEEDS_QT_LINGUIST == 'true' && steps.qt-linguist.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/qt-host/build/bin/lcheck
+            ${{ runner.temp }}/qt-host/build/bin/lconvert
+            ${{ runner.temp }}/qt-host/build/bin/lrelease
+            ${{ runner.temp }}/qt-host/build/bin/lrelease-pro
+            ${{ runner.temp }}/qt-host/build/bin/lupdate
+            ${{ runner.temp }}/qt-host/build/bin/lupdate-pro
+            ${{ runner.temp }}/qt-host/build/bin/ltext2id
+            ${{ runner.temp }}/qt-host/build/lib/cmake/Qt6LinguistTools/
+          key: ${{ steps.qt-linguist.outputs.cache-primary-key }}
 
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'
