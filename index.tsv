@@ -21,6 +21,7 @@ ca-certificates-bundle	vinix-ports/ca-certificates-bundle	20261020-3
 cairo	vinix-ports/cairo	1.18.4-1
 curl	vinix-ports/curl	8.14.1-1
 dbus	vinix-ports/dbus	1.16.4-1
+dbus-glib	vinix-ports/dbus-glib	0.116-1
 desktop-file-utils	vinix-ports/desktop-file-utils	0.28-1
 elfutils	vinix-ports/elfutils	0.191-1
 encodings	vinix-ports/encodings	1.0.7-1
@@ -92,6 +93,7 @@ libsm	vinix-ports/libsm	1.2.4-1
 libunistring	vinix-ports/libunistring	1.2-2
 libuuid	vinix-ports/libuuid	2.40.4-2
 libwebp	vinix-ports/libwebp	1.6.0-1
+libwnck3	vinix-ports/libwnck3	43.3-1
 libx11	vinix-ports/libx11	1.8.10-1
 libxau	vinix-ports/libxau	1.0.11-3
 libxaw	vinix-ports/libxaw	1.0.16-1
@@ -123,6 +125,7 @@ libxt	vinix-ports/libxt	1.3.1-1
 libxtst	vinix-ports/libxtst	1.2.5-2
 libxv	vinix-ports/libxv	1.0.12-1
 libxxf86vm	vinix-ports/libxxf86vm	1.1.5-1
+libyaml	vinix-ports/libyaml	0.2.7-1
 limine	vinix-ports/limine	12.9.3-2
 linux-headers	vinix-ports/linux-headers	6.6-1
 linux-pam	vinix-ports/linux-pam	1.7.4-1
@@ -165,6 +168,7 @@ readline	vinix-ports/readline	8.2.13-1
 ristretto	vinix-ports/ristretto	0.14.0-1
 scanelf	vinix-ports/scanelf	1.3.8-1
 sdl2	vinix-ports/sdl2	2.32.10-1
+shared-mime-info	vinix-ports/shared-mime-info	2.4-1
 spirv-headers	vinix-ports/spirv-headers	1.3.296.0-1
 spirv-tools	vinix-ports/spirv-tools	1.3.296.0-1
 sqlite	vinix-ports/sqlite	3.48.0-1
@@ -196,6 +200,7 @@ vinix-volume	vinix-ports/vinix-volume	20261202.2+2316a0c4-1
 vinix-x11	vinix-ports/vinix-x11	0.1.0-2
 vox	vinix-ports/vox	0.1.5+68efd064-1
 vpac	vinix-ports/vpac	1.0.0-3
+vte3	vinix-ports/vte3	0.80.5-1
 wayland	vinix-ports/wayland	1.23.1-1
 wayland-protocols	vinix-ports/wayland-protocols	1.38-1
 witty	vinix-ports/witty	0.0.3+20261202.a5f12f24-2
