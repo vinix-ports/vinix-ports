@@ -73,6 +73,7 @@ jansson	vinix-ports/jansson	2.14-1
 javascriptcoreglib	vinix-ports/javascriptcoreglib	2.54.4-1
 karchive	vinix-ports/karchive	6.32.0-2
 kcodecs	vinix-ports/kcodecs	6.32.0-2
+kcompletion	vinix-ports/kcompletion	6.32.0-1
 kconfig	vinix-ports/kconfig	6.32.0-1
 kcoreaddons	vinix-ports/kcoreaddons	6.32.0-1
 kdbusaddons	vinix-ports/kdbusaddons	6.32.0-2
