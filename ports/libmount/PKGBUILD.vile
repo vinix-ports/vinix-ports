@@ -1,0 +1,37 @@
+defpkgbuild(libmount,
+  #:pkgname, "libmount",
+  #:pkgver, "2.40.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "Mount table and block device identification libraries from util-linux",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.kernel.org/pub/linux/utils/util-linux/",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["musl"],
+  #:provides, ["libblkid=2.40.4"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://www.kernel.org/pub/linux/utils/util-linux/v2.40/util-linux-2.40.4.tar.xz"],
+  #:sha256sums, ["5c1daf733b04e9859afdc3bd87cc481180ee0f88b5c0946b16fdec931975fb79"],
+  #:build, fn() {
+    run("vinix-configure", "util-linux-2.40.4/configure", "--disable-all-programs",
+        "--enable-libblkid", "--enable-libmount", "--disable-libuuid", "--disable-static",
+        "--without-python", "--without-udev", "--without-systemd", "--without-cryptsetup",
+        "--without-selinux", "--without-econf", "--disable-nls", "--disable-asciidoc")
+    run("make", "-j2", "libmount.la", "libblkid.la", "libmount/mount.pc", "libblkid/blkid.pc")
+  },
+  #:check, fn() {
+    run("readelf", "--dynamic", "--version-info", ".libs/libmount.so", ".libs/libblkid.so")
+  },
+  #:package, fn() {
+    run("install", "-d", string-append(pkgdir(), "/usr/lib"))
+    run("./libtool", "--mode=install", "install", "-c", "libblkid.la", "libmount.la",
+        string-append(pkgdir(), "/usr/lib/"))
+    run("rm", string-append(pkgdir(), "/usr/lib/libmount.la"),
+        string-append(pkgdir(), "/usr/lib/libblkid.la"))
+    run("install", "-Dm644", "libmount/src/libmount.h", string-append(pkgdir(), "/usr/include/libmount/libmount.h"))
+    run("install", "-Dm644", "libblkid/src/blkid.h", string-append(pkgdir(), "/usr/include/blkid/blkid.h"))
+    run("install", "-Dm644", "libmount/mount.pc", string-append(pkgdir(), "/usr/lib/pkgconfig/mount.pc"))
+    run("install", "-Dm644", "libblkid/blkid.pc", string-append(pkgdir(), "/usr/lib/pkgconfig/blkid.pc"))
+    run("install", "-Dm644", "util-linux-2.40.4/Documentation/licenses/COPYING.LGPL-2.1-or-later",
+        string-append(pkgdir(), "/usr/share/licenses/libmount/COPYING"))
+  })
