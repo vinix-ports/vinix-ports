@@ -14,7 +14,8 @@ package_set="${1:-busybox}"
    "$package_set" == desktop-helpers || "$package_set" == browser-core || "$package_set" == browser-gtk ||
    "$package_set" == firefox || "$package_set" == browser-support || "$package_set" == archive-tools ||
    "$package_set" == gnu-tar || "$package_set" == mousepad || "$package_set" == icu ||
-   "$package_set" == libjpeg-turbo || "$package_set" == libwebp || "$package_set" == javascriptcoreglib ]]
+   "$package_set" == libjpeg-turbo || "$package_set" == libwebp || "$package_set" == javascriptcoreglib ||
+   "$package_set" == vox ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -52,7 +53,7 @@ install_sdk() {
   shift
   local -a packages=()
   local -a install_flags=(--fakeroot)
-  if [[ "$stage" == firefox || "$stage" == archive-tools || "$stage" == mousepad-sdk || "$stage" == mousepad-app ]]; then
+  if [[ "$stage" == firefox || "$stage" == archive-tools || "$stage" == mousepad-sdk || "$stage" == mousepad-app || "$stage" == vox ]]; then
     install_flags+=(--build-sdk)
   fi
   for name in "$@"; do
@@ -451,6 +452,19 @@ elif [[ "$package_set" == mousepad ]]; then
   build_package mousepad
   collect_package mousepad
   exit 0
+elif [[ "$package_set" == vox ]]; then
+  export VINIX_VOX_LLVM_BIN=/usr/lib/llvm-20/bin
+  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  client="$work/vox-build-base"
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot --build-sdk \
+    gcc linux-headers vinix-desktop mesa fontconfig freetype harfbuzz brotli openssl curl zlib ca-certificates libffi pcre2
+  feed keys "$work/keys"
+  sdk=(glib icu javascriptcoreglib libjpeg-turbo libwebp)
+  load_released_packages "${sdk[@]}"
+  include_sdk_archives "$client/cache"
+  install_sdk vox "${sdk[@]}"
+  release_packages=(vox)
+  build_package vox
 elif [[ "$package_set" == icu || "$package_set" == libjpeg-turbo || "$package_set" == libwebp ||
         "$package_set" == javascriptcoreglib ]]; then
   if [[ "$package_set" == icu && -d "$RUNNER_TEMP/browser-inputs/icu" ]]; then
