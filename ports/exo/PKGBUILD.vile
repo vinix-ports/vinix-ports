@@ -1,0 +1,27 @@
+defpkgbuild(exo,
+  #:pkgname, "exo",
+  #:pkgver, "4.20.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Additional widgets and desktop helpers for Xfce applications",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/xfce/exo/start",
+  #:license, "GPL-2.0-or-later AND LGPL-2.1-or-later",
+  #:depends, ["gtk3", "glib", "hicolor-icon-theme", "libxfce4ui", "libxfce4util"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://archive.xfce.org/src/xfce/exo/4.20/exo-4.20.0.tar.bz2"],
+  #:sha256sums, ["4277f799245f1efde01cd917fd538ba6b12cf91c9f8a73fe2035fd5456ec078d"],
+  #:build, fn() {
+    run("vinix-configure", "exo-4.20.0/configure", "--libexecdir=/usr/lib/xfce4", "--localstatedir=/var",
+        "--disable-static", "--disable-gtk-doc", "--disable-nls")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "exo/.libs/libexo-2.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    for-each(fn(file) {
+      run("install", "-Dm644", string-append("exo-4.20.0/", file), string-append(pkgdir(), "/usr/share/licenses/exo/", file))
+    }, list("COPYING", "COPYING.LIB"))
+  })

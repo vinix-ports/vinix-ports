@@ -15,7 +15,8 @@ package_set="${1:-busybox}"
    "$package_set" == firefox || "$package_set" == browser-support || "$package_set" == archive-tools ||
    "$package_set" == gnu-tar || "$package_set" == mousepad || "$package_set" == icu ||
    "$package_set" == libjpeg-turbo || "$package_set" == libwebp || "$package_set" == javascriptcoreglib ||
-   "$package_set" == vox || "$package_set" == libexif || "$package_set" == libxfce4util ]]
+   "$package_set" == vox || "$package_set" == libexif || "$package_set" == libxfce4util ||
+   "$package_set" == gdk-pixbuf || "$package_set" == ristretto ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -53,7 +54,8 @@ install_sdk() {
   shift
   local -a packages=()
   local -a install_flags=(--fakeroot)
-  if [[ "$stage" == firefox || "$stage" == archive-tools || "$stage" == mousepad-sdk || "$stage" == mousepad-app || "$stage" == vox ]]; then
+  if [[ "$stage" == firefox || "$stage" == archive-tools || "$stage" == mousepad-sdk || "$stage" == mousepad-app ||
+        "$stage" == vox || "$stage" == ristretto-* ]]; then
     install_flags+=(--build-sdk)
   fi
   for name in "$@"; do
@@ -145,7 +147,7 @@ load_released_packages() {
     [[ "$selected" == "$name" && "$repository" == "vinix-ports/$name" ]]
     arch="$VPAC_TARGET_ARCH"
     case "$name" in
-      ca-certificates-bundle|font-dejavu|vinix-accounts|vinix-filesystem) arch=any ;;
+      ca-certificates-bundle|font-dejavu|hicolor-icon-theme|vinix-accounts|vinix-filesystem) arch=any ;;
     esac
     filename="$name-$version-$arch.pkg.tar.zst"
     base_url="https://github.com/$repository/releases/download/$version"
@@ -452,6 +454,41 @@ elif [[ "$package_set" == mousepad ]]; then
   build_package mousepad
   collect_package mousepad
   exit 0
+elif [[ "$package_set" == gdk-pixbuf || "$package_set" == ristretto ]]; then
+  for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
+    v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
+  done
+  ln -s vinix-cc "$work/bin/vinix-c++"
+  setup_meson
+  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  client="$work/xfce-build-base"
+  base=(linux-headers libffi libpng pcre2 zlib)
+  sdk=(glib libjpeg-turbo)
+  if [[ "$package_set" == ristretto ]]; then
+    base+=(vinix-release-x11 xorgproto fribidi harfbuzz expat pixman libice libsm file)
+    sdk+=(gtk3 at-spi2-core cairo dbus font-dejavu gdk-pixbuf hicolor-icon-theme libexif libxcursor libxcomposite libxfce4util libxinerama pango)
+  fi
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot --build-sdk "${base[@]}"
+  feed keys "$work/keys"
+  load_released_packages "${sdk[@]}"
+  include_sdk_archives "$client/cache"
+  if [[ "$package_set" == gdk-pixbuf ]]; then
+    install_sdk gdk-pixbuf "${sdk[@]}"
+    release_packages=(gdk-pixbuf)
+    build_package gdk-pixbuf
+  else
+    for name in xfconf libxfce4ui exo ristretto; do
+      if [[ -d "$RUNNER_TEMP/browser-inputs/$name" ]]; then
+        restore_browser_package "$name"
+      else
+        install_sdk "ristretto-$name" "${sdk[@]}"
+        build_package "$name"
+      fi
+      collect_package "$name"
+      sdk+=("$name")
+    done
+    exit 0
+  fi
 elif [[ "$package_set" == vox ]]; then
   export VINIX_VOX_LLVM_BIN=/usr/lib/llvm-20/bin
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
@@ -555,7 +592,7 @@ elif [[ "$package_set" == browser-core || "$package_set" == browser-gtk ]]; then
     # Keep one verified copy of each SDK archive and add only the new packages
     # when moving to the next dependency stage.
     feed keys "$work/keys"
-    sdk=(libxcomposite libxcursor libxinerama dbus glib)
+    sdk=(libxcomposite libxcursor libxinerama dbus glib libjpeg-turbo)
     load_released_packages "${sdk[@]}"
     for archive in "$client/cache/"*.pkg.tar.zst; do
       name=$(bsdtar -xOf "$archive" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2}')

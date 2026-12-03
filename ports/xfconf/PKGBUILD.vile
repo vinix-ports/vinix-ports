@@ -1,0 +1,28 @@
+defpkgbuild(xfconf,
+  #:pkgname, "xfconf",
+  #:pkgver, "4.20.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "D-Bus-backed settings service and library for Xfce applications",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/xfce/xfconf/start",
+  #:license, "GPL-2.0-or-later AND LGPL-2.0-or-later",
+  #:depends, ["dbus", "glib", "libxfce4util"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"],
+  #:sha256sums, ["8bc43c60f1716b13cf35fc899e2a36ea9c6cdc3478a8f051220eef0f53567efd"],
+  #:build, fn() {
+    run("vinix-configure", "xfconf-4.20.0/configure", "GDBUS_CODEGEN=/usr/bin/gdbus-codegen", "--libexecdir=/usr/lib",
+        "--localstatedir=/var", "--without-bash-completion-dir", "--disable-static", "--disable-gtk-doc",
+        "--disable-introspection", "--disable-vala", "--disable-nls", "--disable-gsettings-backend")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "xfconfd/.libs/xfconfd")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("grep", "-Fx", "Exec=/usr/lib/xfce4/xfconf/xfconfd",
+        string-append(pkgdir(), "/usr/share/dbus-1/services/org.xfce.Xfconf.service"))
+    run("install", "-Dm644", "xfconf-4.20.0/COPYING", string-append(pkgdir(), "/usr/share/licenses/xfconf/COPYING"))
+  })

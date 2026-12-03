@@ -1,0 +1,28 @@
+defpkgbuild(libxfce4ui,
+  #:pkgname, "libxfce4ui",
+  #:pkgver, "4.20.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xfce widgets and X11 session management for GTK 3 applications",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/xfce/libxfce4ui/start",
+  #:license, "GPL-2.0-or-later AND LGPL-2.0-or-later",
+  #:depends, ["gtk3", "glib", "libice", "libsm", "libx11", "libxfce4util", "xfconf"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"],
+  #:sha256sums, ["5d3d67b1244a10cee0e89b045766c05fe1035f7938f0410ac6a3d8222b5df907"],
+  #:build, fn() {
+    run("vinix-configure", "libxfce4ui-4.20.2/configure", "--localstatedir=/var", "--with-vendor-info=Vinix",
+        "--enable-x11", "--enable-libsm", "--disable-wayland", "--disable-startup-notification",
+        "--disable-glibtop", "--disable-epoxy", "--disable-gudev", "--disable-gladeui2",
+        "--disable-static", "--disable-gtk-doc", "--disable-introspection", "--disable-vala", "--disable-nls")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "libxfce4ui/.libs/libxfce4ui-2.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("install", "-Dm644", "libxfce4ui-4.20.2/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxfce4ui/COPYING"))
+  })

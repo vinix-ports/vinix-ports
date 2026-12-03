@@ -56,6 +56,10 @@ on:
       - ports/vox/**
       - ports/libexif/**
       - ports/libxfce4util/**
+      - ports/xfconf/**
+      - ports/libxfce4ui/**
+      - ports/exo/**
+      - ports/ristretto/**
       - ports/gtksourceview4/**
       - ports/hicolor-icon-theme/**
       - ports/vinix-keyring/vinix-release.asc
@@ -96,6 +100,8 @@ on:
           - vox
           - libexif
           - libxfce4util
+          - gdk-pixbuf
+          - ristretto
           - desktop-runtime
           - vinix-airdrop
           - desktop-init
@@ -287,7 +293,7 @@ jobs:
           if [[ "$PACKAGE_SET" == browser-core || "$PACKAGE_SET" == browser-gtk ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends bison gettext ninja-build pkg-config
           fi
-          if [[ "$PACKAGE_SET" == browser-gtk || "$PACKAGE_SET" == mousepad ]]; then
+          if [[ "$PACKAGE_SET" == browser-gtk || "$PACKAGE_SET" == mousepad || "$PACKAGE_SET" == gdk-pixbuf || "$PACKAGE_SET" == ristretto ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends libglib2.0-dev-bin
           fi
           if [[ "$PACKAGE_SET" == mousepad ]]; then
@@ -295,6 +301,12 @@ jobs:
           fi
           if [[ "$PACKAGE_SET" == libxfce4util ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends intltool
+          fi
+          if [[ "$PACKAGE_SET" == gdk-pixbuf || "$PACKAGE_SET" == ristretto ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends ninja-build libxml2-utils
+          fi
+          if [[ "$PACKAGE_SET" == ristretto ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends intltool liburi-perl
           fi
           if [[ "$PACKAGE_SET" == libjpeg-turbo || "$PACKAGE_SET" == libwebp ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends cmake nasm ninja-build
@@ -467,7 +479,7 @@ jobs:
           tar -xf "$RUNNER_TEMP/vendetta-source.tar" -C "$RUNNER_TEMP/vendetta-source"
 
       - name: Verify the previous browser dependency build
-        if: inputs.browser_reuse_run && (inputs.package_set == 'browser-gtk' || inputs.package_set == 'mousepad' || ((inputs.package_set == 'browser-support' || inputs.package_set == 'icu') && matrix.arch == 'aarch64'))
+        if: inputs.browser_reuse_run && (inputs.package_set == 'browser-gtk' || inputs.package_set == 'mousepad' || inputs.package_set == 'ristretto' || ((inputs.package_set == 'browser-support' || inputs.package_set == 'icu') && matrix.arch == 'aarch64'))
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_RUN: ${{ inputs.browser_reuse_run }}
@@ -480,7 +492,7 @@ jobs:
               .status == "completed"' >/dev/null
 
       - name: Restore checked browser dependencies
-        if: inputs.browser_reuse_run && (inputs.package_set == 'browser-gtk' || inputs.package_set == 'mousepad' || ((inputs.package_set == 'browser-support' || inputs.package_set == 'icu') && matrix.arch == 'aarch64'))
+        if: inputs.browser_reuse_run && (inputs.package_set == 'browser-gtk' || inputs.package_set == 'mousepad' || inputs.package_set == 'ristretto' || ((inputs.package_set == 'browser-support' || inputs.package_set == 'icu') && matrix.arch == 'aarch64'))
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ matrix.package_set }}-packages-${{ matrix.arch }}
@@ -524,7 +536,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Preserve checked native packages when a later build fails
-        if: failure() && (inputs.package_set == 'native-tools' || inputs.package_set == 'desktop-helpers' || inputs.package_set == 'release-network' || inputs.package_set == 'browser-core' || inputs.package_set == 'browser-gtk' || inputs.package_set == 'browser-support' || inputs.package_set == 'archive-tools' || inputs.package_set == 'mousepad')
+        if: failure() && (inputs.package_set == 'native-tools' || inputs.package_set == 'desktop-helpers' || inputs.package_set == 'release-network' || inputs.package_set == 'browser-core' || inputs.package_set == 'browser-gtk' || inputs.package_set == 'browser-support' || inputs.package_set == 'archive-tools' || inputs.package_set == 'mousepad' || inputs.package_set == 'ristretto')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.package_set }}-packages-${{ matrix.arch }}
@@ -564,7 +576,8 @@ jobs:
             inputs.package_set == 'archive-tools' && '["gnu-tar","7zip","xarchiver"]' ||
             inputs.package_set == 'gnu-tar' && '["gnu-tar"]' ||
             inputs.package_set == 'mousepad' && '["hicolor-icon-theme","gtksourceview4","mousepad"]' ||
-            contains(fromJSON('["icu","libjpeg-turbo","libwebp","javascriptcoreglib","vox","libexif","libxfce4util"]'), inputs.package_set) && format('["{0}"]', inputs.package_set) ||
+            inputs.package_set == 'ristretto' && '["xfconf","libxfce4ui","exo","ristretto"]' ||
+            contains(fromJSON('["icu","libjpeg-turbo","libwebp","javascriptcoreglib","vox","libexif","libxfce4util","gdk-pixbuf"]'), inputs.package_set) && format('["{0}"]', inputs.package_set) ||
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
             inputs.package_set == 'vinix-airdrop' && '["vinix-airdrop"]' ||
             inputs.package_set == 'desktop-init' && '["vinix-desktop-init"]' ||

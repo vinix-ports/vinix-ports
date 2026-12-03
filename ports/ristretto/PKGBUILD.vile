@@ -1,0 +1,27 @@
+defpkgbuild(ristretto,
+  #:pkgname, "ristretto",
+  #:pkgver, "0.14.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Image viewer and slideshow app from Xfce",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/apps/ristretto/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["cairo", "exo", "file", "gdk-pixbuf>=2.44.8-2", "glib", "gtk3", "hicolor-icon-theme", "libexif", "libx11",
+               "libxfce4ui", "libxfce4util", "xfconf"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/apps/ristretto/0.14/ristretto-0.14.0.tar.xz"],
+  #:sha256sums, ["502cf1577de14b38132dc89e56884c5e10f86f6a028d8dde379a8839110fda55"],
+  #:build, fn() {
+    run("vinix-meson", "ristretto-0.14.0", "build", "--wrap-mode=nodownload", "--auto-features=disabled",
+        "-Dlibx11=enabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/src/ristretto")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "ristretto-0.14.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/ristretto/COPYING"))
+  })
