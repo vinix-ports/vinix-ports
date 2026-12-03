@@ -17,11 +17,9 @@ defpkgbuild(xfconf,
         "--disable-introspection", "--disable-vala", "--disable-nls", "--disable-gsettings-backend")
     run("make", "-j2")
   },
-  #:check, fn() {
-    run("readelf", "-d", "xfconfd/.libs/xfconfd")
-  },
   #:package, fn() {
     run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("readelf", "-d", string-append(pkgdir(), "/usr/lib/xfce4/xfconf/xfconfd"))
     run("grep", "-Fx", "Exec=/usr/lib/xfce4/xfconf/xfconfd",
         string-append(pkgdir(), "/usr/share/dbus-1/services/org.xfce.Xfconf.service"))
     run("install", "-Dm644", "xfconf-4.20.0/COPYING", string-append(pkgdir(), "/usr/share/licenses/xfconf/COPYING"))
