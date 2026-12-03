@@ -1,0 +1,35 @@
+defpkgbuild(duktape,
+  #:pkgname, "duktape",
+  #:pkgver, "2.7.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Embeddable JavaScript engine for policy and application scripting",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://duktape.org/",
+  #:license, "MIT",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://github.com/svaarala/duktape/releases/download/v2.7.0/duktape-2.7.0.tar.xz"],
+  #:sha256sums, ["90f8d2fa8b5567c6899830ddef2c03f3c27960b11aca222fa17aa7ac613c2890"],
+  #:build, fn() {
+    run("make", "-C", "duktape-2.7.0", "-f", "Makefile.sharedlibrary", "CC=vinix-cc",
+        "INSTALL_PREFIX=/usr", "libduktape.so.207.20700", "duktape.pc")
+    run("ln", "-s", "libduktape.so.207.20700", "duktape-2.7.0/libduktape.so.207")
+    run("ln", "-s", "libduktape.so.207.20700", "duktape-2.7.0/libduktape.so")
+    run("vinix-cc", "-O2", "-Iduktape-2.7.0/src", "duktape-2.7.0/examples/hello/hello.c",
+        "-Lduktape-2.7.0", "-lduktape", "-lm", "-o", "duktape-hello")
+  },
+  #:check, fn() {
+    run("sh", "-ec",
+        "out=$(vinix-run --library-path \"$1\" \"$2\"); printf '%s\\n' \"$out\"; test \"$out\" = \"$(printf 'Hello world!\\n2+3=5')\"",
+        "check-duktape", "duktape-2.7.0", "./duktape-hello")
+  },
+  #:package, fn() {
+    lib := string-append(pkgdir(), "/usr/lib")
+    run("install", "-Dm755", "duktape-2.7.0/libduktape.so.207.20700", string-append(lib, "/libduktape.so.207.20700"))
+    run("cp", "-P", "duktape-2.7.0/libduktape.so", "duktape-2.7.0/libduktape.so.207", lib)
+    run("install", "-Dm644", "duktape-2.7.0/duktape.pc", string-append(lib, "/pkgconfig/duktape.pc"))
+    run("install", "-Dm644", "duktape-2.7.0/src/duktape.h", string-append(pkgdir(), "/usr/include/duktape.h"))
+    run("install", "-Dm644", "duktape-2.7.0/src/duk_config.h", string-append(pkgdir(), "/usr/include/duk_config.h"))
+    run("install", "-Dm644", "duktape-2.7.0/LICENSE.txt", string-append(pkgdir(), "/usr/share/licenses/duktape/LICENSE.txt"))
+  })
