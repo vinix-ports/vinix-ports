@@ -58,7 +58,7 @@ install_sdk() {
   local -a packages=()
   local -a install_flags=(--fakeroot)
   if [[ "$stage" == firefox || "$stage" == archive-tools || "$stage" == mousepad-sdk || "$stage" == mousepad-app ||
-        "$stage" == vox || "$stage" == ristretto-* ]]; then
+        "$stage" == vox || "$stage" == ristretto-* || "$stage" == xfce-candidates ]]; then
     install_flags+=(--build-sdk)
   fi
   for name in "$@"; do
@@ -520,9 +520,35 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
   }' "$work/xfce-metadata" | LC_ALL=C sort -u > "$work/xfce-dependencies"
   mapfile -t sdk < "$work/xfce-dependencies"
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
-  client="$work/sdk-$package_set"
-  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot --build-sdk musl xorgproto "${sdk[@]}"
-  export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
+  if [[ -n "${PROFILE_CANDIDATES:-}" ]]; then
+    [[ "$PROFILE_CANDIDATES" =~ ^[a-z0-9][a-z0-9+._-]*(\ [a-z0-9][a-z0-9+._-]*)*$ ]]
+    read -r -a candidates <<< "$PROFILE_CANDIDATES"
+    load_released_packages "${candidates[@]}"
+    stable_roots=(musl xorgproto)
+    for name in "${candidates[@]}"; do
+      bsdtar -xOf "${archives[$name]}" .PKGINFO | awk -F ' = ' '$1 == "depend" {
+        sub(/[<=>].*$/, "", $2)
+        if ($2 !~ /^[a-z0-9][a-z0-9+._-]*$/) exit 1
+        print $2
+      }'
+    done > "$work/xfce-candidate-dependencies"
+    mapfile -t needed < "$work/xfce-candidate-dependencies"
+    for name in "${sdk[@]}" "${needed[@]}"; do
+      if [[ ! -v 'archives[$name]' ]]; then stable_roots+=("$name"); fi
+    done
+    base="$work/xfce-base"
+    feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$base" --fakeroot --build-sdk "${stable_roots[@]}"
+    roots=("${sdk[@]}")
+    sdk=("${candidates[@]}")
+    include_sdk_archives "$base/cache"
+    feed keys "$work/keys"
+    install_sdk xfce-candidates "${sdk[@]}"
+    sdk=("${roots[@]}")
+  else
+    client="$work/sdk-$package_set"
+    feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot --build-sdk musl xorgproto "${sdk[@]}"
+    export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
+  fi
   # Installed libtool metadata can embed absolute paths into the producing SDK.
   # Relink against the shared libraries and pkg-config data in this SDK.
   find "$VPAC_MAKEPKG_ROOT/usr/lib" -name '*.la' -type f -delete

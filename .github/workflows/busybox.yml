@@ -137,7 +137,7 @@ on:
         default: false
         type: boolean
       profile_candidates:
-        description: Optional space-separated signed packages selected in index.tsv for a desktop profile build before feed deployment
+        description: Optional space-separated signed packages from index.tsv for desktop profile or Xfce builds before feed deployment
         type: string
       browser_reuse_run:
         description: Optional main-branch run ID with checked browser dependency packages

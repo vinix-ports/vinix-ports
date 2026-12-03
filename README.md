@@ -54,6 +54,8 @@ For Xfce, select `package_set=xfce` and enter a space-separated list in
 `xfce_packages`. Each package and architecture builds independently using
 dependencies from the signed feed. When retrying a batch, set `xfce_reuse_run`
 to the earlier run ID to reuse checked archives with matching recipe checksums.
+Use `profile_candidates` for dependencies whose signed GitHub releases are
+already selected in `index.tsv` and whose feed update is still running.
 
 ## Serve or verify the feed
 
