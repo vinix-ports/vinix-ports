@@ -526,7 +526,8 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
   done
   if [[ "${REQUESTED_PACKAGE_SET:-}" == kde ]] &&
-      grep -Eq '"(cmake|vinix-cmake)"' "ports/$package_set/PKGBUILD.vile"; then
+      { grep -Eq '"(cmake|vinix-cmake)"' "ports/$package_set/PKGBUILD.vile" ||
+        [[ "$package_set" =~ ^llvm(17|18|19|20|21|22|23)$ ]]; }; then
     v -cc gcc -gc none -o "$work/bin/vinix-cmake" tools/vinix-cmake.v
     setup_kde_cmake
   fi
@@ -587,6 +588,12 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     fi
   fi
   release_packages=("$package_set")
+  if [[ "$package_set" =~ ^llvm(17|18|19|20|21|22|23)$ ]]; then
+    # Keep object trees outside vpac's disposable source workspace. Each
+    # version/architecture gets its own hosted runner and a single link job.
+    export VINIX_LLVM_SUITE_STATE="$RUNNER_TEMP/llvm-suite-state"
+    export VINIX_REAL_CC=gcc-14
+  fi
   if [[ "$package_set" == gcc-libs ]]; then
     # The Ubuntu builder and the musl target share an architecture, but their
     # executable formats require different loaders and configure must cross-build.
