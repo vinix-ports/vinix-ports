@@ -1,0 +1,27 @@
+defpkgbuild(libnotify,
+  #:pkgname, "libnotify",
+  #:pkgver, "0.8.9",
+  #:pkgrel, 1,
+  #:pkgdesc, "Send desktop notifications over D-Bus",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gitlab.gnome.org/GNOME/libnotify",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["dbus", "gdk-pixbuf", "glib"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://download.gnome.org/sources/libnotify/0.8/libnotify-0.8.9.tar.xz"],
+  #:sha256sums, ["c906bb084027ea512f94a60fbfc0cc8d4f17e4b4d525bed370d07a6d8714c923"],
+  #:build, fn() {
+    run("vinix-meson", "libnotify-0.8.9", "build", "--wrap-mode=nodownload",
+        "--auto-features=disabled", "-Dintrospection=disabled", "-Dgtk_doc=false", "-Dman=false",
+        "-Dtests=false", "-Ddocbook_docs=disabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/libnotify/libnotify.so.4")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "libnotify-0.8.9/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libnotify/COPYING"))
+  })

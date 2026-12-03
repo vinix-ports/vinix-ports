@@ -1,0 +1,26 @@
+defpkgbuild(xfce4-taskmanager,
+  #:pkgname, "xfce4-taskmanager",
+  #:pkgver, "1.6.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xfce process and system resource monitor for X11",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/apps/xfce4-taskmanager/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["cairo", "glib", "gtk3", "libx11", "libxfce4ui", "libxfce4util", "libxmu", "xfconf"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/apps/xfce4-taskmanager/1.6/xfce4-taskmanager-1.6.0.tar.xz"],
+  #:sha256sums, ["29bdc7840ab8b9025f6c0e456a83a31090d1c9fd9e26b359baa4a4010cfb0b90"],
+  #:build, fn() {
+    run("vinix-meson", "xfce4-taskmanager-1.6.0", "build", "--wrap-mode=nodownload",
+        "--auto-features=disabled", "-Dx11=enabled", "-Dwnck=disabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/src/xfce4-taskmanager")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "xfce4-taskmanager-1.6.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-taskmanager/COPYING"))
+  })

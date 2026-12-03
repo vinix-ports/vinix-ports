@@ -1,0 +1,26 @@
+defpkgbuild(libxres,
+  #:pkgname, "libxres",
+  #:pkgver, "1.2.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 Resource extension client library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.x.org/",
+  #:license, "MIT",
+  #:depends, ["libx11", "libxext"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://www.x.org/releases/individual/lib/libXres-1.2.3.tar.xz"],
+  #:sha256sums, ["d2de8f5401d6c86a8992791654547eb8def585dfdc0c08cc16e24ef6aeeb69dc"],
+  #:build, fn() {
+    run("vinix-configure", "libXres-1.2.3/configure", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "src/.libs/libXRes.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libXRes.la"))
+    run("install", "-Dm644", "libXres-1.2.3/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxres/COPYING"))
+  })

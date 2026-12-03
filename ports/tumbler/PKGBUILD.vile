@@ -1,0 +1,30 @@
+defpkgbuild(tumbler,
+  #:pkgname, "tumbler",
+  #:pkgver, "4.20.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "D-Bus thumbnail service for Xfce with image and font plugins",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/xfce/tumbler/start",
+  #:license, "GPL-2.0-or-later AND LGPL-2.1-or-later",
+  #:depends, ["dbus", "freetype", "gdk-pixbuf", "glib", "libjpeg-turbo", "libxfce4util"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://archive.xfce.org/src/xfce/tumbler/4.20/tumbler-4.20.2.tar.bz2"],
+  #:sha256sums, ["aa77fd90a88b83467cd8d2b39d80e4518ba2903d2e4ca50d32d1b96996685015"],
+  #:build, fn() {
+    run("vinix-configure", "tumbler-4.20.2/configure", "GDBUS_CODEGEN=/usr/bin/gdbus-codegen",
+        "--disable-static", "--disable-gtk-doc", "--disable-nls", "--disable-cover-thumbnailer",
+        "--disable-ffmpeg-thumbnailer", "--disable-gstreamer-thumbnailer", "--disable-odf-thumbnailer",
+        "--disable-poppler-thumbnailer", "--disable-raw-thumbnailer", "--disable-gepub-thumbnailer")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "tumbler/.libs/libtumbler-1.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libtumbler-1.la"))
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/systemd/user/tumblerd.service"))
+    run("install", "-Dm644", "tumbler-4.20.2/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/tumbler/COPYING"))
+  })

@@ -1,0 +1,26 @@
+defpkgbuild(desktop-file-utils,
+  #:pkgname, "desktop-file-utils",
+  #:pkgver, "0.28",
+  #:pkgrel, 1,
+  #:pkgdesc, "Validate desktop launchers and update the application MIME cache",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.freedesktop.org/wiki/Software/desktop-file-utils/",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["glib"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://www.freedesktop.org/software/desktop-file-utils/releases/desktop-file-utils-0.28.tar.xz"],
+  #:sha256sums, ["4401d4e231d842c2de8242395a74a395ca468cd96f5f610d822df33594898a70"],
+  #:build, fn() {
+    run("vinix-meson", "desktop-file-utils-0.28", "build", "--wrap-mode=nodownload",
+        "--auto-features=disabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/src/desktop-file-validate")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "desktop-file-utils-0.28/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/desktop-file-utils/COPYING"))
+  })

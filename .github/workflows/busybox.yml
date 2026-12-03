@@ -60,6 +60,13 @@ on:
       - ports/libxfce4ui/**
       - ports/exo/**
       - ports/ristretto/**
+      - ports/garcon/**
+      - ports/tumbler/**
+      - ports/xfce4-taskmanager/**
+      - ports/libxres/**
+      - ports/xcb-util/**
+      - ports/libnotify/**
+      - ports/desktop-file-utils/**
       - ports/gtksourceview4/**
       - ports/hicolor-icon-theme/**
       - ports/vinix-keyring/vinix-release.asc
@@ -102,6 +109,7 @@ on:
           - libxfce4util
           - gdk-pixbuf
           - ristretto
+          - xfce-foundations
           - desktop-runtime
           - vinix-airdrop
           - desktop-init
@@ -238,6 +246,8 @@ jobs:
         package_set: >-
           ${{ fromJSON(inputs.package_set == 'vinix-sync' &&
             '["kernel-update","desktop-runtime","witty","m1-wifi"]' ||
+            inputs.package_set == 'xfce-foundations' &&
+            '["garcon","tumbler","xfce4-taskmanager","libxres","xcb-util","libnotify","desktop-file-utils"]' ||
             format('["{0}"]', inputs.package_set || 'busybox')) }}
         arch: >-
           ${{ fromJSON((inputs.package_set == 'foundation' ||
@@ -308,6 +318,10 @@ jobs:
           if [[ "$PACKAGE_SET" == ristretto ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends intltool liburi-perl
           fi
+          if [[ "$REQUESTED_PACKAGE_SET" == xfce-foundations ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+              intltool libglib2.0-dev-bin libxml2-utils ninja-build
+          fi
           if [[ "$PACKAGE_SET" == libjpeg-turbo || "$PACKAGE_SET" == libwebp ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends cmake nasm ninja-build
           fi
@@ -337,6 +351,7 @@ jobs:
           fi
         env:
           PACKAGE_SET: ${{ matrix.package_set }}
+          REQUESTED_PACKAGE_SET: ${{ inputs.package_set }}
 
       - name: Restore the compiled V and vpac toolchain
         id: host-tools
@@ -558,7 +573,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: ${{ inputs.package_set == 'xfce-foundations' && 4 || 1 }}
       matrix:
         package: >-
           ${{ fromJSON(
@@ -577,6 +592,7 @@ jobs:
             inputs.package_set == 'gnu-tar' && '["gnu-tar"]' ||
             inputs.package_set == 'mousepad' && '["hicolor-icon-theme","gtksourceview4","mousepad"]' ||
             inputs.package_set == 'ristretto' && '["xfconf","libxfce4ui","exo","ristretto"]' ||
+            inputs.package_set == 'xfce-foundations' && '["garcon","tumbler","xfce4-taskmanager","libxres","xcb-util","libnotify","desktop-file-utils"]' ||
             contains(fromJSON('["icu","libjpeg-turbo","libwebp","javascriptcoreglib","vox","libexif","libxfce4util","gdk-pixbuf"]'), inputs.package_set) && format('["{0}"]', inputs.package_set) ||
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
             inputs.package_set == 'vinix-airdrop' && '["vinix-airdrop"]' ||
@@ -610,6 +626,7 @@ jobs:
       PACKAGE_SET: >-
         ${{ inputs.package_set == 'vinix-sync' &&
           fromJSON('{"vinix-kernel":"kernel-update","vinix-desktop":"desktop-runtime","witty":"witty","vinix-m1-wifi":"m1-wifi"}')[matrix.package] ||
+          inputs.package_set == 'xfce-foundations' && matrix.package ||
           inputs.package_set || 'busybox' }}
       PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' || matrix.package == 'font-dejavu' || matrix.package == 'hicolor-icon-theme' }}
       WIFI_ARTIFACT: ${{ matrix.package == 'vinix-m1-wifi' && 'm1-wifi-packages-aarch64' || 'optional-native-packages-x86_64' }}

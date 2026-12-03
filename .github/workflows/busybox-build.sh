@@ -16,7 +16,10 @@ package_set="${1:-busybox}"
    "$package_set" == gnu-tar || "$package_set" == mousepad || "$package_set" == icu ||
    "$package_set" == libjpeg-turbo || "$package_set" == libwebp || "$package_set" == javascriptcoreglib ||
    "$package_set" == vox || "$package_set" == libexif || "$package_set" == libxfce4util ||
-   "$package_set" == gdk-pixbuf || "$package_set" == ristretto ]]
+   "$package_set" == gdk-pixbuf || "$package_set" == ristretto ||
+   "$package_set" == garcon || "$package_set" == tumbler || "$package_set" == xfce4-taskmanager ||
+   "$package_set" == libxres || "$package_set" == xcb-util || "$package_set" == libnotify ||
+   "$package_set" == desktop-file-utils ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -489,6 +492,32 @@ elif [[ "$package_set" == gdk-pixbuf || "$package_set" == ristretto ]]; then
     done
     exit 0
   fi
+elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" == xfce4-taskmanager ||
+        "$package_set" == libxres || "$package_set" == xcb-util || "$package_set" == libnotify ||
+        "$package_set" == desktop-file-utils ]]; then
+  for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
+    v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
+  done
+  ln -s vinix-cc "$work/bin/vinix-c++"
+  case "$package_set" in
+    desktop-file-utils|libnotify|xfce4-taskmanager) setup_meson ;;
+  esac
+  sdk=(musl linux-headers)
+  case "$package_set" in
+    libxres) sdk+=(libx11 libxext xorgproto) ;;
+    xcb-util) sdk+=(libxcb xorgproto) ;;
+    garcon) sdk+=(gtk3 glib libxfce4ui libxfce4util xorgproto) ;;
+    tumbler) sdk+=(dbus freetype gdk-pixbuf glib libjpeg-turbo libxfce4util) ;;
+    xfce4-taskmanager) sdk+=(cairo glib gtk3 libx11 libxfce4ui libxfce4util libxmu xfconf xorgproto) ;;
+    libnotify) sdk+=(dbus gdk-pixbuf glib) ;;
+    desktop-file-utils) sdk+=(glib) ;;
+  esac
+  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  client="$work/sdk-$package_set"
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot --build-sdk "${sdk[@]}"
+  export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
+  release_packages=("$package_set")
+  build_package "$package_set"
 elif [[ "$package_set" == vox ]]; then
   export VINIX_VOX_LLVM_BIN=/usr/lib/llvm-20/bin
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE

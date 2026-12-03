@@ -1,0 +1,26 @@
+defpkgbuild(xcb-util,
+  #:pkgname, "xcb-util",
+  #:pkgver, "0.4.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Common XCB helper functions for events and atoms",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://xcb.freedesktop.org/",
+  #:license, "MIT",
+  #:depends, ["libxcb"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://www.x.org/releases/individual/lib/xcb-util-0.4.1.tar.xz"],
+  #:sha256sums, ["5abe3bbbd8e54f0fa3ec945291b7e8fa8cfd3cccc43718f8758430f94126e512"],
+  #:build, fn() {
+    run("vinix-configure", "xcb-util-0.4.1/configure", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "src/.libs/libxcb-util.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libxcb-util.la"))
+    run("install", "-Dm644", "xcb-util-0.4.1/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xcb-util/COPYING"))
+  })
