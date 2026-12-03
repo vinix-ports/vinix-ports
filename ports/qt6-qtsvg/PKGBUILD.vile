@@ -23,7 +23,7 @@ defpkgbuild(qt6-qtsvg,
   },
   #:check, fn() {
     run("readelf", "-d", "build/lib/libQt6Svg.so")
-    run("readelf", "-d", "build/plugins/imageformats/libqsvg.so")
+    run("readelf", "-d", "build/lib/qt6/plugins/imageformats/libqsvg.so")
   },
   #:package, fn() {
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")

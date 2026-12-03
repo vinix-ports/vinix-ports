@@ -62,7 +62,7 @@ defpkgbuild(qt6-qtbase,
   },
   #:check, fn() {
     run("readelf", "-d", "target-build/lib/libQt6Core.so")
-    run("readelf", "-d", "target-build/plugins/platforms/libqxcb.so")
+    run("readelf", "-d", "target-build/lib/qt6/plugins/platforms/libqxcb.so")
   },
   #:package, fn() {
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "target-build")
