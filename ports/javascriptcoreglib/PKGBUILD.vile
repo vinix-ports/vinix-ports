@@ -1,0 +1,34 @@
+defpkgbuild(javascriptcoreglib,
+  #:pkgname, "javascriptcoreglib",
+  #:pkgver, "2.54.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "WebKit JavaScriptCore engine with the GLib event loop and API",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://webkitgtk.org/",
+  #:license, "LGPL-2.0-or-later AND BSD-2-Clause",
+  #:depends, ["musl", "gcc-libs", "glib", "icu"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://webkitgtk.org/releases/webkitgtk-2.54.4.tar.xz"],
+  #:sha256sums, ["de57254e61b024d60f2a17455c7bcee50722a118f2b623afa0ad42ad1d2c0b6d"],
+  #:build, fn() {
+    run("vinix-cmake", "webkitgtk-2.54.4", "build", "-DPORT=JSCOnly", "-DENABLE_JSC_GLIB_API=ON",
+        "-DCMAKE_SKIP_RPATH=ON", "-DDEVELOPER_MODE=OFF", "-DUSE_SYSTEM_UNIFDEF=ON",
+        "-DUSE_SYSTEM_MALLOC=ON", "-DUSE_MIMALLOC=OFF", "-DENABLE_SAMPLING_PROFILER=OFF")
+    run("ninja", "-C", "build", "-j4", "jsc")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build/lib", "build/bin/jsc", "-e",
+        "if (new Intl.Collator('en').compare('a', 'b') >= 0) throw new Error('ICU data check failed')")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    api := "webkitgtk-2.54.4/Source/JavaScriptCore/API/"
+    for-each(fn(header) {
+      run("install", "-Dm644", string-append(api, header),
+          string-append(pkgdir(), "/usr/include/JavaScriptCore/", header))
+    }, list("JSBase.h", "JSContextRef.h", "JSObjectRef.h", "JSStringRef.h", "JSTypedArray.h", "JSValueRef.h",
+            "JavaScript.h", "WebKitAvailability.h"))
+    run("install", "-Dm644", "webkitgtk-2.54.4/Source/JavaScriptCore/COPYING.LIB",
+        string-append(pkgdir(), "/usr/share/licenses/javascriptcoreglib/COPYING.LIB"))
+  })

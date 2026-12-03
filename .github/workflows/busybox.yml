@@ -52,6 +52,7 @@ on:
       - ports/icu/**
       - ports/libjpeg-turbo/**
       - ports/libwebp/**
+      - ports/javascriptcoreglib/**
       - ports/gtksourceview4/**
       - ports/hicolor-icon-theme/**
       - ports/vinix-keyring/vinix-release.asc
@@ -88,6 +89,7 @@ on:
           - icu
           - libjpeg-turbo
           - libwebp
+          - javascriptcoreglib
           - desktop-runtime
           - vinix-airdrop
           - desktop-init
@@ -238,7 +240,7 @@ jobs:
           - package_set: m1-wifi
             arch: x86_64
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    timeout-minutes: ${{ matrix.package_set == 'firefox' && 350 || 90 }}
+    timeout-minutes: ${{ matrix.package_set == 'firefox' && 350 || matrix.package_set == 'javascriptcoreglib' && 240 || 90 }}
     env:
       VPAC_TARGET_ARCH: ${{ matrix.arch }}
       MAKEFLAGS: -j2
@@ -287,6 +289,9 @@ jobs:
           fi
           if [[ "$PACKAGE_SET" == libjpeg-turbo || "$PACKAGE_SET" == libwebp ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends cmake nasm ninja-build
+          fi
+          if [[ "$PACKAGE_SET" == javascriptcoreglib ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends cmake g++-14 gcc-14 ninja-build ruby unifdef
           fi
           if [[ "$PACKAGE_SET" == browser-support && "$VPAC_TARGET_ARCH" == x86_64 ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends fontconfig fontforge-nox libfont-ttf-perl
@@ -544,7 +549,7 @@ jobs:
             inputs.package_set == 'archive-tools' && '["gnu-tar","7zip","xarchiver"]' ||
             inputs.package_set == 'gnu-tar' && '["gnu-tar"]' ||
             inputs.package_set == 'mousepad' && '["hicolor-icon-theme","gtksourceview4","mousepad"]' ||
-            contains(fromJSON('["icu","libjpeg-turbo","libwebp"]'), inputs.package_set) && format('["{0}"]', inputs.package_set) ||
+            contains(fromJSON('["icu","libjpeg-turbo","libwebp","javascriptcoreglib"]'), inputs.package_set) && format('["{0}"]', inputs.package_set) ||
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
             inputs.package_set == 'vinix-airdrop' && '["vinix-airdrop"]' ||
             inputs.package_set == 'desktop-init' && '["vinix-desktop-init"]' ||
