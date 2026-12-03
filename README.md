@@ -45,9 +45,10 @@ libraries for local playback.
 The x86_64 and AArch64 Vinix guests ran the Xfce session on Xvfb, opened a
 folder in Thunar, ran a shell from Terminal, captured a screenshot, delivered
 the notification service over D-Bus, opened Task Manager, and generated a
-JPEG thumbnail. The GStreamer WAV pipeline ran in the x86_64 guest. Parole's
-MPRIS playback query and the interactive panel add-on check timed out in the
-guest. Physical Xorg display and input devices need separate coverage.
+JPEG thumbnail. The x86_64 guest also ran a GStreamer WAV pipeline and loaded
+Whisker Menu from a saved panel configuration. Parole's MPRIS playback query
+and the interactive panel add-on command timed out in the guest. Physical
+Xorg display and input devices need separate coverage.
 
 ## Build and publish a package
 
