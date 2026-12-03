@@ -50,6 +50,19 @@ Whisker Menu from a saved panel configuration. Parole's MPRIS playback query
 and the interactive panel add-on command timed out in the guest. Physical
 Xorg display and input devices need separate coverage.
 
+## KDE progress
+
+Qt 6.12.1 Base and SVG, plus KArchive, KCodecs, KDBusAddons, KItemViews and
+KWidgetsAddons 6.32.0 are available for both architectures. Plasma, KDE Gear
+and a KDE ISO are still being prepared.
+
+The x86_64 Qt Widgets fixture at source revision `baa382f` painted and repainted
+the upstream analog clock on framebuffer Xorg as an ordinary account. Fresh
+signed installs and ELF dependency checks passed for both architectures.
+AArch64 graphics and physical input remain unqualified. The build box holds
+the guest receipts at `/srv/vinix-build/kde-ports/qt-widgets-guest/boot5/SHA256SUMS`
+and the installation logs in `/srv/vinix-build/kde-ports/public-qt-frameworks/`.
+
 ## Build and publish a package
 
 1. Edit `ports/<package>/PKGBUILD.vile`. Pin the sources and their checksums,
