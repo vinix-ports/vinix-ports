@@ -402,7 +402,7 @@ elif [[ "$package_set" == firefox ]]; then
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   client="$work/browser-build-base"
   feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot --build-sdk \
-    gcc linux-headers libxt xorgproto zlib libffi libpng libxdamage libxi libxml2 libxrender \
+    gcc linux-headers libxt xorgproto zlib libffi libpng libjpeg-turbo libxdamage libxi libxml2 libxrender \
     libxrandr libxtst libepoxy libxft fontconfig freetype fribidi harfbuzz expat pcre2 pixman \
     ca-certificates ffmpeg vinix-release-x11
   feed keys "$work/keys"
