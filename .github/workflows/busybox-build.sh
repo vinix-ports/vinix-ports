@@ -526,7 +526,7 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
   # Installed libtool metadata can embed absolute paths into the producing SDK.
   # Relink against the shared libraries and pkg-config data in this SDK.
   find "$VPAC_MAKEPKG_ROOT/usr/lib" -name '*.la' -type f -delete
-  if [[ "$package_set" == vte3 || "$package_set" == shared-mime-info ]]; then
+  if [[ " ${sdk[*]} " == *" gcc "* ]]; then
     export VINIX_REAL_CXX=g++-14
     setup_sdk_cxx
   fi

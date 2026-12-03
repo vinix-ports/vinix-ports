@@ -1,0 +1,28 @@
+defpkgbuild(gst-plugins-base,
+  #:pkgname, "gst-plugins-base",
+  #:pkgver, "1.28.9",
+  #:pkgrel, 1,
+  #:pkgdesc, "GStreamer playback, conversion, ALSA and X11 plugins",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gstreamer.freedesktop.org/",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["alsa-lib", glib", gstreamer", libx11", libxext", libxi", libxv", pango"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://gstreamer.freedesktop.org/src/gst-plugins-base/gst-plugins-base-1.28.9.tar.xz"],
+  #:sha256sums, ["c1fda668b520e6aef763c0eb962c032c9fe52bce322e8b00c69b4e9e847bddc1"],
+  #:build, fn() {
+    run("vinix-meson", "gst-plugins-base-1.28.9", "build", "--wrap-mode=nodownload",
+        "-Dexamples=disabled", "-Dtests=disabled", "-Dintrospection=disabled",
+        "-Ddoc=disabled", "-Dgl=disabled", "-Dorc=disabled", "-Dorc-compiler=disabled",
+        "-Dalsa=enabled", "-Dx11=enabled", "-Dxvideo=enabled", "-Dpango=enabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/gst/playback/libgstplayback.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "gst-plugins-base-1.28.9/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/gst-plugins-base/COPYING"))
+  })

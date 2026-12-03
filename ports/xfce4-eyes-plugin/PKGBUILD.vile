@@ -1,0 +1,25 @@
+defpkgbuild(xfce4-eyes-plugin,
+  #:pkgname, "xfce4-eyes-plugin",
+  #:pkgver, "4.7.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Pair of eyes that follows the pointer in the Xfce panel",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/panel-plugins/xfce4-eyes-plugin/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["glib", gtk3", libxfce4ui", libxfce4util", xfce4-panel"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/panel-plugins/xfce4-eyes-plugin/4.7/xfce4-eyes-plugin-4.7.0.tar.xz"],
+  #:sha256sums, ["87f9b978ca75abb3aa5edb1315eb65ef98654a662c14621847ddffe8aa6574ad"],
+  #:build, fn() {
+    run("vinix-meson", "xfce4-eyes-plugin-4.7.0", "build", "--wrap-mode=nodownload")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/panel-plugin/libeyes.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "xfce4-eyes-plugin-4.7.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-eyes-plugin/COPYING"))
+  })

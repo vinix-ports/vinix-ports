@@ -1,0 +1,26 @@
+defpkgbuild(xfce4-whiskermenu-plugin,
+  #:pkgname, "xfce4-whiskermenu-plugin",
+  #:pkgver, "2.10.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Searchable application menu for the Xfce panel",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/panel-plugins/xfce4-whiskermenu-plugin/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["exo", garcon", gcc-libs", glib", gtk3", libxfce4ui", libxfce4util", xfce4-panel", xfconf"],
+  #:makedepends, ["gcc", "linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/panel-plugins/xfce4-whiskermenu-plugin/2.10/xfce4-whiskermenu-plugin-2.10.1.tar.xz"],
+  #:sha256sums, ["8b5a777a5d9df1f1c39b109ba8b2d045cb2cc02c41a9a297aa00dcb2a4520530"],
+  #:build, fn() {
+    run("vinix-meson", "xfce4-whiskermenu-plugin-2.10.1", "build", "--wrap-mode=nodownload",
+        "-Daccountsservice=disabled", "-Dgtk-layer-shell=disabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/panel-plugin/libwhiskermenu.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "xfce4-whiskermenu-plugin-2.10.1/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-whiskermenu-plugin/COPYING"))
+  })

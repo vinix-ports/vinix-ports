@@ -1,0 +1,28 @@
+defpkgbuild(gst-plugins-good,
+  #:pkgname, "gst-plugins-good",
+  #:pkgver, "1.28.9",
+  #:pkgrel, 1,
+  #:pkgdesc, "GStreamer container, image, WAV and OSS audio plugins",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gstreamer.freedesktop.org/",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["bzip2", cairo", gdk-pixbuf", glib", gst-plugins-base", gstreamer", gtk3", libjpeg-turbo", libpng", zlib"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://gstreamer.freedesktop.org/src/gst-plugins-good/gst-plugins-good-1.28.9.tar.xz"],
+  #:sha256sums, ["e518cd97483706a252e95e60312a22d23dec6f5e7673af6f5bde719c3a9ca7f4"],
+  #:build, fn() {
+    run("vinix-meson", "gst-plugins-good-1.28.9", "build", "--wrap-mode=nodownload",
+        "-Dexamples=disabled", "-Dtests=disabled", "-Ddoc=disabled",
+        "-Dorc=disabled", "-Dorc-compiler=disabled", "-Doss=enabled", "-Doss4=disabled",
+        "-Dpng=enabled", "-Djpeg=enabled", "-Dgdk-pixbuf=enabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/gst/autodetect/libgstautodetect.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "gst-plugins-good-1.28.9/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/gst-plugins-good/COPYING"))
+  })

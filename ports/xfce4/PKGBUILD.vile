@@ -1,0 +1,19 @@
+defpkgbuild(xfce4,
+  #:pkgname, "xfce4",
+  #:pkgver, "4.20",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xfce desktop session for Vinix X11",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.xfce.org/",
+  #:license, "0BSD",
+  #:depends, [
+    "dbus", "elementary-xfce-icon-theme", "font-dejavu", "thunar", "tumbler",
+    "vinix-release-x11", "xfce4-appfinder", "xfce4-notifyd", "xfce4-panel",
+    "xfce4-session", "xfce4-settings", "xfce4-terminal", "xfdesktop", "xfwm4"],
+  #:package, fn() {
+    run("mkdir", "-p", string-append(pkgdir(), "/usr/share/doc/xfce4"))
+    run("sh", "-ec",
+        "printf '%s\n' 'Start an Xfce session with: dbus-run-session -- startxfce4' > \"$1/STARTING\"",
+        "sh", string-append(pkgdir(), "/usr/share/doc/xfce4"))
+  })

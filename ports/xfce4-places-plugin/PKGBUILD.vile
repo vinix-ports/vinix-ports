@@ -1,0 +1,26 @@
+defpkgbuild(xfce4-places-plugin,
+  #:pkgname, "xfce4-places-plugin",
+  #:pkgver, "1.9.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Open bookmarked and recent locations from the Xfce panel",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/panel-plugins/xfce4-places-plugin/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["exo", glib", gtk3", libnotify", libxfce4ui", libxfce4util", xfce4-panel", xfconf"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/panel-plugins/xfce4-places-plugin/1.9/xfce4-places-plugin-1.9.0.tar.xz"],
+  #:sha256sums, ["76d95687e0bea267465e832eea6266563a18d2219192f9e8af6f88e899262e43"],
+  #:build, fn() {
+    run("vinix-meson", "xfce4-places-plugin-1.9.0", "build", "--wrap-mode=nodownload",
+        "-Dlibnotify=enabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/panel-plugin/libplaces.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "xfce4-places-plugin-1.9.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-places-plugin/COPYING"))
+  })

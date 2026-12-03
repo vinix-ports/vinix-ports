@@ -1,0 +1,24 @@
+defpkgbuild(elementary-xfce-icon-theme,
+  #:pkgname, "elementary-xfce-icon-theme",
+  #:pkgver, "0.23",
+  #:pkgrel, 1,
+  #:pkgdesc, "Elementary icon themes rendered to PNG for Xfce",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/shimmerproject/elementary-xfce",
+  #:license, "GPL-3.0-or-later AND Apache-2.0 AND CC-BY-4.0 AND CC-BY-SA-4.0",
+  #:depends, ["hicolor-icon-theme"],
+  #:source, ["https://github.com/shimmerproject/elementary-xfce/archive/refs/tags/v0.23.tar.gz"],
+  #:sha256sums, ["2f4e6b6e4e46692c18c2f41cf7b7c9a2bac4433d5528e98c8a301631c5b285d2"],
+  #:build, fn() {
+    ; Only the build host runs the SVG renderer. The package carries icon data.
+    run("sh", "-ec", "cd elementary-xfce-0.23 && ./configure --prefix=/usr")
+    run("make", "-j2", "-C", "elementary-xfce-0.23", "CC=/usr/bin/cc", "all")
+  },
+  #:package, fn() {
+    run("make", "-C", "elementary-xfce-0.23", string-append("DESTDIR=", pkgdir()), "install", "icon-caches")
+    run("test", "-s", string-append(pkgdir(), "/usr/share/icons/elementary-xfce/icon-theme.cache"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/elementary-xfce-icon-theme"))
+    run("cp", "-R", "elementary-xfce-0.23/licenses/.",
+        string-append(pkgdir(), "/usr/share/licenses/elementary-xfce-icon-theme"))
+  })

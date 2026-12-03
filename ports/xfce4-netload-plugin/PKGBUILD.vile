@@ -1,0 +1,25 @@
+defpkgbuild(xfce4-netload-plugin,
+  #:pkgname, "xfce4-netload-plugin",
+  #:pkgver, "1.5.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Network traffic indicator for the Xfce panel",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/panel-plugins/xfce4-netload-plugin/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["glib", gtk3", libxfce4ui", libxfce4util", xfce4-panel"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/panel-plugins/xfce4-netload-plugin/1.5/xfce4-netload-plugin-1.5.0.tar.xz"],
+  #:sha256sums, ["a868be8f73e8396c2d61903d46646993c5130d16ded71ddb5da9088abf7cb7ba"],
+  #:build, fn() {
+    run("vinix-meson", "xfce4-netload-plugin-1.5.0", "build", "--wrap-mode=nodownload")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/panel-plugin/libnetload.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "xfce4-netload-plugin-1.5.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-netload-plugin/COPYING"))
+  })

@@ -13,7 +13,7 @@ defpkgbuild(gstreamer,
   #:sha256sums, ["6dbf744f583131a34845cc641e803843766a9ba80ce00378a9043fd6d8d5fb38"],
   #:build, fn() {
     run("vinix-meson", "gstreamer-1.28.9", "build", "--wrap-mode=nodownload",
-        "-Dauto-features=disabled", "-Dtools=enabled", "-Dpackage-name=Vinix GStreamer",
+        "--auto-features=disabled", "-Dtools=enabled", "-Dpackage-name=Vinix GStreamer",
         "-Dpackage-origin=https://vinix.divio.city/")
     run("vinix-ninja", "build", "all")
   },

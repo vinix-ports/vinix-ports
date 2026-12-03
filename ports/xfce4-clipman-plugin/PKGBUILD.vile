@@ -1,0 +1,26 @@
+defpkgbuild(xfce4-clipman-plugin,
+  #:pkgname, "xfce4-clipman-plugin",
+  #:pkgver, "1.7.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Clipboard history for the Xfce panel",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/panel-plugins/xfce4-clipman-plugin/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["glib", gtk3", libx11", libxfce4ui", libxfce4util", libxtst", xfce4-panel", xfconf"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/panel-plugins/xfce4-clipman-plugin/1.7/xfce4-clipman-plugin-1.7.0.tar.xz"],
+  #:sha256sums, ["903302c3070a951d44ee17a84fa3cf21d36c6787678af8fbfc79e469fd00cb46"],
+  #:build, fn() {
+    run("vinix-meson", "xfce4-clipman-plugin-1.7.0", "build", "--wrap-mode=nodownload",
+        "-Dx11=enabled", "-Dwayland=disabled", "-Dxtst=enabled", "-Dqrencode=disabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/panel-plugin/libclipman.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "xfce4-clipman-plugin-1.7.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-clipman-plugin/COPYING"))
+  })
