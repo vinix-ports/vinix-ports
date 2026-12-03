@@ -84,9 +84,11 @@ kdbusaddons	vinix-ports/kdbusaddons	6.32.0-2
 kglobalaccel	vinix-ports/kglobalaccel	6.32.0-1
 kguiaddons	vinix-ports/kguiaddons	6.32.0-1
 ki18n	vinix-ports/ki18n	6.32.0-1
+kiconthemes	vinix-ports/kiconthemes	6.32.0-1
 kitemmodels	vinix-ports/kitemmodels	6.32.0-1
 kitemviews	vinix-ports/kitemviews	6.32.0-2
 knotifications	vinix-ports/knotifications	6.32.0-1
+kpackage	vinix-ports/kpackage	6.32.0-1
 kservice	vinix-ports/kservice	6.32.0-1
 kwidgetsaddons	vinix-ports/kwidgetsaddons	6.32.0-2
 kwindowsystem	vinix-ports/kwindowsystem	6.32.0-1
