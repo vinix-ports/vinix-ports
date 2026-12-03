@@ -511,7 +511,7 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
   done
   ln -s vinix-cc "$work/bin/vinix-c++"
   case "$package_set" in
-    desktop-file-utils|libnotify|xfce4-taskmanager|libdisplay-info|shared-mime-info) setup_meson ;;
+    desktop-file-utils|libnotify|xfce4-taskmanager|libdisplay-info|shared-mime-info|libwnck3|vte3) setup_meson ;;
   esac
   sdk=(musl linux-headers)
   case "$package_set" in
@@ -524,16 +524,37 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     desktop-file-utils) sdk+=(glib) ;;
     startup-notification) sdk+=(libx11 libxcb xcb-util xorgproto) ;;
     libdisplay-info) ;;
-    shared-mime-info) sdk+=(glib libxml2) ;;
+    shared-mime-info) sdk+=(gcc gcc-libs glib libxml2) ;;
     xfce4-appfinder) sdk+=(garcon glib gtk3 libxfce4ui libxfce4util xfconf xorgproto) ;;
     xfce4-settings) sdk+=(exo garcon glib gtk3 libnotify libx11 libxcursor libxfce4ui
                          libxfce4util libxi libxrandr xfconf xorgproto) ;;
+    libyaml) ;;
+    libwnck3) sdk+=(cairo glib gtk3 libx11 libxi libxres startup-notification xorgproto) ;;
+    thunar) sdk+=(desktop-file-utils exo gdk-pixbuf glib gtk3 libnotify libxfce4ui libxfce4util
+                   pango shared-mime-info tumbler xfconf xorgproto) ;;
+    xfwm4) sdk+=(glib gtk3 libwnck3 libx11 libxcomposite libxdamage libxext libxfce4ui libxfce4util
+                 libxfixes libxi libxinerama libxpresent libxrandr libxrender libxres startup-notification xfconf xorgproto) ;;
+    libxfce4windowing) sdk+=(gdk-pixbuf glib gtk3 libdisplay-info libwnck3 libx11 libxrandr xorgproto) ;;
+    xfce4-panel) sdk+=(cairo exo garcon glib gtk3 libwnck3 libx11 libxext libxfce4ui libxfce4util
+                       libxfce4windowing xfconf xorgproto) ;;
+    xfce4-session) sdk+=(dbus glib gtk3 libice libsm libwnck3 libx11 libxfce4ui libxfce4util
+                         libxfce4windowing xfconf xinit xorgproto) ;;
+    xfdesktop) sdk+=(cairo exo garcon glib gtk3 libnotify libx11 libxfce4ui libxfce4util
+                     libxfce4windowing libyaml thunar xfconf xorgproto) ;;
+    vte3) sdk+=(cairo fribidi gcc gcc-libs glib gtk3 lz4 pango pcre2 xorgproto) ;;
     *) printf 'Unsupported Xfce build package: %s\n' "$package_set" >&2; exit 1 ;;
   esac
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   client="$work/sdk-$package_set"
   feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot --build-sdk "${sdk[@]}"
   export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
+  # Installed libtool metadata can embed absolute paths into the producing SDK.
+  # Relink against the shared libraries and pkg-config data in this SDK.
+  find "$VPAC_MAKEPKG_ROOT/usr/lib" -name '*.la' -type f -delete
+  if [[ "$package_set" == vte3 || "$package_set" == shared-mime-info ]]; then
+    export VINIX_REAL_CXX=g++-14
+    setup_sdk_cxx
+  fi
   release_packages=("$package_set")
   build_package "$package_set"
 elif [[ "$package_set" == vox ]]; then

@@ -1,0 +1,30 @@
+defpkgbuild(xfce4-panel,
+  #:pkgname, "xfce4-panel",
+  #:pkgver, "4.20.8",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xfce panel and its default launchers, task list and tray",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/xfce/xfce4-panel/start",
+  #:license, "GPL-2.0-or-later AND LGPL-2.1-or-later",
+  #:depends, ["cairo", "exo", "garcon", "glib", "gtk3", "libwnck3", "libx11", "libxext", "libxfce4ui", "libxfce4util", "libxfce4windowing", "xfconf"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/xfce/xfce4-panel/4.20/xfce4-panel-4.20.8.tar.bz2"],
+  #:sha256sums, ["d69cb1f377953aeb1fb9bdbcef12c246bea66586e3f2868f3b758e0e8ce3d3fe"],
+  #:build, fn() {
+    run("vinix-configure", "xfce4-panel-4.20.8/configure", "--enable-x11",
+        "--disable-wayland", "--disable-dbusmenu-gtk3", "--disable-introspection",
+        "--disable-gtk-doc", "--disable-static",
+        "GDBUS_CODEGEN=/usr/bin/gdbus-codegen",
+        "GLIB_COMPILE_RESOURCES=/usr/bin/glib-compile-resources")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "panel/.libs/xfce4-panel")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-type", "f", "-delete")
+    run("install", "-Dm644", "xfce4-panel-4.20.8/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-panel/COPYING"))
+  })

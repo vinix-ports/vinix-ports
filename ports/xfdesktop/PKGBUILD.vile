@@ -1,0 +1,29 @@
+defpkgbuild(xfdesktop,
+  #:pkgname, "xfdesktop",
+  #:pkgver, "4.20.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xfce desktop background, applications menu and file icons",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/xfce/xfdesktop/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["cairo", "exo", "garcon", "glib", "gtk3", "libnotify", "libx11", "libxfce4ui", "libxfce4util", "libxfce4windowing", "libyaml", "thunar", "xfconf"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.2.tar.bz2"],
+  #:sha256sums, ["1d9bd76015fb6e9aca05e73cd998c7c66ed4fc8c10b626e08fc2eb7c39df3f7b"],
+  #:build, fn() {
+    run("vinix-configure", "xfdesktop-4.20.2/configure", "--enable-x11",
+        "--disable-wayland", "--enable-file-icons", "--enable-thunarx", "--disable-static",
+        "GDBUS_CODEGEN=/usr/bin/gdbus-codegen",
+        "GLIB_COMPILE_RESOURCES=/usr/bin/glib-compile-resources",
+        "GLIB_GENMARSHAL=/usr/bin/glib-genmarshal", "GLIB_MKENUMS=/usr/bin/glib-mkenums")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "src/xfdesktop")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("install", "-Dm644", "xfdesktop-4.20.2/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfdesktop/COPYING"))
+  })

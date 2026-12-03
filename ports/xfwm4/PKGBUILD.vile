@@ -1,0 +1,26 @@
+defpkgbuild(xfwm4,
+  #:pkgname, "xfwm4",
+  #:pkgver, "4.20.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xfce window manager and compositor for X11",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/xfce/xfwm4/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["glib", "gtk3", "libwnck3", "libx11", "libxcomposite", "libxdamage", "libxext", "libxfce4ui", "libxfce4util", "libxfixes", "libxi", "libxinerama", "libxpresent", "libxrandr", "libxrender", "libxres", "startup-notification", "xfconf"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/xfce/xfwm4/4.20/xfwm4-4.20.0.tar.bz2"],
+  #:sha256sums, ["a58b63e49397aa0d8d1dcf0636be93c8bb5926779aef5165e0852890190dcf06"],
+  #:build, fn() {
+    run("vinix-configure", "xfwm4-4.20.0/configure", "--enable-compositor",
+        "--enable-startup-notification", "--enable-xpresent", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "src/xfwm4")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("install", "-Dm644", "xfwm4-4.20.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfwm4/COPYING"))
+  })

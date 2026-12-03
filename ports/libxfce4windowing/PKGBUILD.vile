@@ -1,0 +1,27 @@
+defpkgbuild(libxfce4windowing,
+  #:pkgname, "libxfce4windowing",
+  #:pkgver, "4.20.7",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xfce windowing and monitor abstractions with the X11 backend",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/xfce/libxfce4windowing/start",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["gdk-pixbuf", "glib", "gtk3", "libdisplay-info", "libwnck3", "libx11", "libxrandr"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/xfce/libxfce4windowing/4.20/libxfce4windowing-4.20.7.tar.bz2"],
+  #:sha256sums, ["01320b279648ab5b13263f8d260bc5958be599e1eaac77c4503598dfcf96c8bb"],
+  #:build, fn() {
+    run("vinix-configure", "libxfce4windowing-4.20.7/configure", "--enable-x11",
+        "--disable-wayland", "--disable-static", "--disable-introspection", "--disable-gtk-doc")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "libxfce4windowing/.libs/libxfce4windowing-0.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-type", "f", "-delete")
+    run("install", "-Dm644", "libxfce4windowing-4.20.7/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxfce4windowing/COPYING"))
+  })

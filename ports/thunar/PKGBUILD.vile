@@ -1,0 +1,30 @@
+defpkgbuild(thunar,
+  #:pkgname, "thunar",
+  #:pkgver, "4.20.10",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xfce file manager, bulk renamer and extension libraries",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/xfce/thunar/start",
+  #:license, "GPL-2.0-or-later AND LGPL-2.0-or-later",
+  #:depends, ["desktop-file-utils", "exo", "gdk-pixbuf", "glib", "gtk3", "libnotify", "libxfce4ui", "libxfce4util", "pango", "shared-mime-info", "tumbler", "xfconf"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.10.tar.bz2"],
+  #:sha256sums, ["a5a32b51028dc821155e44cdec025fe70398bae193c619ae6ba8b1babf6f49f1"],
+  #:build, fn() {
+    run("vinix-configure", "thunar-4.20.10/configure", "--disable-static",
+        "--disable-introspection", "--disable-gtk-doc", "--disable-gudev",
+        "--enable-notifications")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "thunar/.libs/thunar")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-type", "f", "-delete")
+    run("install", "-Dm644", "thunar-4.20.10/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/thunar/COPYING"))
+    run("install", "-m644", "thunar-4.20.10/COPYING.LIB",
+        string-append(pkgdir(), "/usr/share/licenses/thunar/COPYING.LIB"))
+  })

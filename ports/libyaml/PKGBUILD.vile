@@ -1,0 +1,26 @@
+defpkgbuild(libyaml,
+  #:pkgname, "libyaml",
+  #:pkgver, "0.2.7",
+  #:pkgrel, 1,
+  #:pkgdesc, "YAML parser and emitter written in C",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/yaml/libyaml",
+  #:license, "MIT",
+  #:depends, [],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://github.com/yaml/libyaml/releases/download/0.2.7/yaml-0.2.7.tar.gz"],
+  #:sha256sums, ["0c39256b8be0fc689f5c7bfdea1bc9f3fb1fd648468fd3cc6fd375e09ffb6f13"],
+  #:build, fn() {
+    run("vinix-configure", "yaml-0.2.7/configure", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "src/.libs/libyaml.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libyaml.la"))
+    run("install", "-Dm644", "yaml-0.2.7/LICENSE",
+        string-append(pkgdir(), "/usr/share/licenses/libyaml/LICENSE"))
+  })

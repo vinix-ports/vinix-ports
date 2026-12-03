@@ -1,0 +1,26 @@
+defpkgbuild(libwnck3,
+  #:pkgname, "libwnck3",
+  #:pkgver, "43.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 window navigation and management library for GTK 3",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gitlab.gnome.org/GNOME/libwnck",
+  #:license, "LGPL-2.0-or-later",
+  #:depends, ["cairo", "glib", "gtk3", "libx11", "libxi", "libxres", "startup-notification"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://download.gnome.org/sources/libwnck/43/libwnck-43.3.tar.xz"],
+  #:sha256sums, ["6af8ac41a8f067ade1d3caaed254a83423b5f61ad3f7a460fcacbac2e192bdf7"],
+  #:build, fn() {
+    run("vinix-meson", "libwnck-43.3", "build", "--wrap-mode=nodownload",
+        "-Dintrospection=disabled", "-Dgtk_doc=false", "-Dstartup_notification=enabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/libwnck/libwnck-3.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "libwnck-43.3/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libwnck3/COPYING"))
+  })
