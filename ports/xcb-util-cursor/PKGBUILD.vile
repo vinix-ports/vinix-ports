@@ -1,0 +1,26 @@
+defpkgbuild(xcb-util-cursor,
+  #:pkgname, "xcb-util-cursor",
+  #:pkgver, "0.1.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "XCB cursor theme loader",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://xcb.freedesktop.org/",
+  #:license, "MIT",
+  #:depends, ["libxcb", "xcb-util-image", "xcb-util-renderutil"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/xcb-util-cursor-0.1.6.tar.xz"],
+  #:sha256sums, ["fdeb8bd127873519be5cc70dcd0d3b5d33b667877200f9925a59fdcad8f7a933"],
+  #:build, fn() {
+    run("vinix-configure", "xcb-util-cursor-0.1.6/configure", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "cursor/.libs/libxcb-cursor.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-type", "f", "-delete")
+    run("install", "-Dm644", "xcb-util-cursor-0.1.6/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xcb-util-cursor/COPYING"))
+  })

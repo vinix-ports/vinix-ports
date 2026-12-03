@@ -1,0 +1,35 @@
+defpkgbuild(libxkbcommon,
+  #:pkgname, "libxkbcommon",
+  #:pkgver, "1.13.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "XKB keymap compiler and keyboard state library for X11 and Wayland clients",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://xkbcommon.org/",
+  #:license, "MIT",
+  #:depends, ["libxcb", "libxml2", "xkeyboard-config"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://github.com/xkbcommon/libxkbcommon/archive/xkbcommon-1.13.2.tar.gz", "vinix-xkb-root.patch"],
+  #:sha256sums, ["acc4d5f7c3cbba5f9f8d08d8bdbeede84ecede46792f47929aa9321873385528", "e8a42e209a587984ae859550c46865fa0ea93edc67d3332f5be048c05bf97285"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-d", "libxkbcommon-xkbcommon-1.13.2",
+        "-p1", "-i", "../vinix-xkb-root.patch")
+  },
+  #:build, fn() {
+    ; Wayland applications use the core library. Only the optional interactive CLI needs a scanner.
+    run("vinix-meson", "libxkbcommon-xkbcommon-1.13.2", "build", "--wrap-mode=nodownload",
+        "-Denable-x11=true", "-Denable-wayland=false", "-Denable-xkbregistry=true",
+        "-Denable-docs=false", "-Denable-bash-completion=false",
+        "-Dxkb-config-root=/usr/share/X11/xkb",
+        "-Dxkb-config-versioned-extensions-path=/usr/share/X11/xkb.d",
+        "-Dxkb-config-unversioned-extensions-path=/usr/share/xkeyboard-config.d")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/libxkbcommon-x11.so.0")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "libxkbcommon-xkbcommon-1.13.2/LICENSE",
+        string-append(pkgdir(), "/usr/share/licenses/libxkbcommon/LICENSE"))
+  })
