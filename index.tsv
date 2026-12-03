@@ -207,6 +207,7 @@ xcb-util	vinix-ports/xcb-util	0.4.1-1
 xclock	vinix-ports/xclock	1.1.1-1
 xf86-video-fbdev	vinix-ports/xf86-video-fbdev	0.5.1-2
 xfce4-appfinder	vinix-ports/xfce4-appfinder	4.20.0-1
+xfce4-settings	vinix-ports/xfce4-settings	4.20.5-1
 xfce4-taskmanager	vinix-ports/xfce4-taskmanager	1.6.0-1
 xfconf	vinix-ports/xfconf	4.20.0-1
 xinit	vinix-ports/xinit	1.4.2-2
