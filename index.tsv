@@ -1,4 +1,5 @@
 package	repository	tag
+7zip	vinix-ports/7zip	26.06-1
 acl	vinix-ports/acl	2.3.2-1
 alsa-lib	vinix-ports/alsa-lib	1.2.15.3-1
 argp-standalone	vinix-ports/argp-standalone	1.5.0-1
@@ -44,10 +45,13 @@ glib	vinix-ports/glib	2.90.2-1
 glu	vinix-ports/glu	9.0.3-1
 glu-headers	vinix-ports/glu-headers	9.0.3-1
 gmp	vinix-ports/gmp	6.3.0-3
+gnu-tar	vinix-ports/gnu-tar	1.35-2
 gnupg	vinix-ports/gnupg	2.4.9-1
 gpgme	vinix-ports/gpgme	1.24.1-1
 gtk3	vinix-ports/gtk3	3.24.52-1
+gtksourceview4	vinix-ports/gtksourceview4	4.8.4-1
 harfbuzz	vinix-ports/harfbuzz	14.5.0-1
+hicolor-icon-theme	vinix-ports/hicolor-icon-theme	0.18-1
 hwdata-pci	vinix-ports/hwdata-pci	0.393-1
 iputils-ping	vinix-ports/iputils-ping	20250605-1
 isl25	vinix-ports/isl25	0.25-3
@@ -67,6 +71,7 @@ libgcrypt	vinix-ports/libgcrypt	1.10.3-2
 libgpg-error	vinix-ports/libgpg-error	1.51-2
 libice	vinix-ports/libice	1.1.1-2
 libidn2	vinix-ports/libidn2	2.3.7-1
+libjpeg-turbo	vinix-ports/libjpeg-turbo	3.2.1-1
 libksba	vinix-ports/libksba	1.6.7-1
 libmd	vinix-ports/libmd	1.1.0-1
 libmpv	vinix-ports/libmpv	0.39.0-1
@@ -78,6 +83,7 @@ libseccomp	vinix-ports/libseccomp	2.5.5-3
 libsm	vinix-ports/libsm	1.2.4-1
 libunistring	vinix-ports/libunistring	1.2-2
 libuuid	vinix-ports/libuuid	2.40.4-2
+libwebp	vinix-ports/libwebp	1.6.0-1
 libx11	vinix-ports/libx11	1.8.10-1
 libxau	vinix-ports/libxau	1.0.11-3
 libxaw	vinix-ports/libxaw	1.0.16-1
