@@ -21,7 +21,7 @@ Recipes live in `ports/<name>/PKGBUILD.vile`. Each package has its own
 architecture and their detached signatures.
 
 1. Add or update the recipe, pin source checksums, and declare dependencies.
-   Increment `pkgrel` when changing an existing package version.
+   Bump `pkgrel` for recipe changes; reset it to `1` for a new upstream version.
 2. Run the [package build workflow](.github/workflows/busybox.yml) on `main`
    with the selected packages and `stage_release=true`.
 3. Verify the resulting archives and signatures, then publish the draft releases.
