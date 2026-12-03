@@ -23,7 +23,7 @@ fn stop(mut process os.Process) {
 	process.wait()
 }
 
-fn reference(root string, probe string, output string, backend string) ! {
+fn reference(root string, probe string, output string, backend string, debugger string) ! {
 	if os.exists(output) || os.uname().sysname != 'Linux' || C.getuid() != 0
 		|| backend !in ['software', 'opengl'] {
 		return error('run on a Linux builder as root with a new output directory and software or opengl backend')
@@ -102,15 +102,44 @@ fn reference(root string, probe string, output string, backend string) ! {
 	}
 	os.setenv('QT_QUICK_CONTROLS_STYLE', 'Basic', true)
 	os.setenv('QSG_INFO', '1', true)
-	mut app := os.new_process(chroot)
-	app.set_args(['--userspec=65534:65534', root, '/usr/bin/dbus-run-session', '--',
-		'/usr/lib/qt6/bin/qml', '-platform', 'xcb', '/usr/share/vinix-kde-test/Quick.qml'])
+	mut program := chroot
+	mut app_args := ['--userspec=65534:65534', root, '/usr/bin/dbus-run-session', '--',
+		'/usr/lib/qt6/bin/qml', '-platform', 'xcb', '/usr/share/vinix-kde-test/Quick.qml']
+	if debugger != '' {
+		program = debugger + '/usr/bin/gdb'
+		if !os.is_file(program) { return error('missing native GDB: ' + program) }
+		os.setenv('LD_LIBRARY_PATH', debugger + '/usr/lib/x86_64-linux-gnu', true)
+		mut symbol_dirs := [root + '/lib', root + '/usr/lib', root + '/usr/lib/xorg/modules/dri']
+		for path in os.walk_ext(root + '/usr/lib/qt6', '.so') {
+			directory := os.dir(path)
+			if directory !in symbol_dirs { symbol_dirs << directory }
+		}
+		// Run QML directly so GDB follows its crash rather than the D-Bus daemon.
+		app_args = ['--nx', '--nh', '--batch', '--quiet', '--return-child-result', '-iex',
+			'set auto-load off', '-iex', 'set debuginfod enabled off', '-ex', 'set pagination off',
+			'-ex', 'set confirm off', '-ex', 'set sysroot /', '-ex',
+			'set solib-search-path ' + symbol_dirs.join(':'), '-ex', 'unset environment LD_LIBRARY_PATH',
+			'-ex', 'handle SIGPIPE nostop noprint pass', '-ex', 'run', '-ex', 'info symbol $pc',
+			'-ex', 'thread apply all bt 12', '--args', chroot, '--userspec=65534:65534', root,
+			'/usr/lib/qt6/bin/qml', '-platform', 'xcb', '/usr/share/vinix-kde-test/Quick.qml']
+	}
+	mut app := os.new_process(program)
+	app.set_args(app_args)
 	app.set_redirect_stdio()
 	app.run()
 	defer {
 		stop(mut app)
 		os.write_file(os.join_path(output, 'qml.log'), app.stdout_read() + app.stderr_read()) or {}
 		app.close()
+	}
+	if debugger != '' {
+		for _ in 0 .. 300 {
+			if !app.is_alive() {
+				return error('debugged application exited ${app.code}; see qml.log')
+			}
+			time.sleep(100 * time.millisecond)
+		}
+		return error('debugged application did not exit within 30 seconds; see qml.log')
 	}
 	time.sleep(5 * time.second)
 	if !app.is_alive() { return error('reference application exited ${app.code}') }
@@ -151,12 +180,13 @@ fn reference(root string, probe string, output string, backend string) ! {
 }
 
 fn main() {
-	if os.args.len !in [4, 5] {
-		eprintln('usage: linux-reference GUEST_ROOT TARGET_PAINT_PROBE NEW_OUTPUT [software|opengl]')
+	if os.args.len !in [4, 5, 6] {
+		eprintln('usage: linux-reference GUEST_ROOT TARGET_PAINT_PROBE NEW_OUTPUT [software|opengl] [NATIVE_GDB_ROOT]')
 		exit(2)
 	}
-	backend := if os.args.len == 5 { os.args[4] } else { 'software' }
-	reference(os.real_path(os.args[1]), os.real_path(os.args[2]), os.abs_path(os.args[3]), backend) or {
+	backend := if os.args.len >= 5 { os.args[4] } else { 'software' }
+	debugger := if os.args.len == 6 { os.real_path(os.args[5]) } else { '' }
+	reference(os.real_path(os.args[1]), os.real_path(os.args[2]), os.abs_path(os.args[3]), backend, debugger) or {
 		eprintln(err)
 		exit(1)
 	}
