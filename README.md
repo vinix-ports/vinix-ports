@@ -50,6 +50,11 @@ contains the archive path. Reuse a verified archive when its inputs match.
 [CI build environments](.github/workflows/busybox-build.sh) ·
 [Dependency order](tools/build-order.v)
 
+For Xfce, select `package_set=xfce` and enter a space-separated list in
+`xfce_packages`. Each package and architecture builds independently using
+dependencies from the signed feed. When retrying a batch, set `xfce_reuse_run`
+to the earlier run ID to reuse checked archives with matching recipe checksums.
+
 ## Serve or verify the feed
 
 [`vinix-ports-server`](vinix-ports-server/) serves a package list and signed
