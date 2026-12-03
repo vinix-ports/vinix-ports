@@ -453,6 +453,11 @@ elif [[ "$package_set" == mousepad ]]; then
   exit 0
 elif [[ "$package_set" == icu || "$package_set" == libjpeg-turbo || "$package_set" == libwebp ||
         "$package_set" == javascriptcoreglib ]]; then
+  if [[ "$package_set" == icu && -d "$RUNNER_TEMP/browser-inputs/icu" ]]; then
+    restore_browser_package icu
+    collect_package icu
+    exit 0
+  fi
   for tool in vinix-cc vinix-configure vinix-cmake vinix-ninja vinix-run; do
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
   done
@@ -470,9 +475,12 @@ elif [[ "$package_set" == icu || "$package_set" == libjpeg-turbo || "$package_se
     load_released_packages "${sdk[@]}"
     include_sdk_archives "$client/cache"
     install_sdk javascriptcoreglib "${sdk[@]}"
-    export VINIX_REAL_CC=gcc-14 VINIX_REAL_CXX=g++-14
   fi
-  if [[ "$package_set" == icu || "$package_set" == javascriptcoreglib ]]; then setup_sdk_cxx; fi
+  if [[ "$package_set" == icu || "$package_set" == javascriptcoreglib ]]; then
+    export VINIX_REAL_CC=gcc-14 VINIX_REAL_CXX=g++-14
+    setup_sdk_cxx
+    export CXXFLAGS="$CXXFLAGS -L$VPAC_MAKEPKG_ROOT/usr/lib"
+  fi
   build_package "$package_set"
   collect_package "$package_set"
   exit 0
