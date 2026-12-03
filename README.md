@@ -58,6 +58,9 @@ KCoreAddons, KI18n, KGuiAddons and KCompletion 6.32.0 are signed, published
 and indexed for both architectures. Wayland protocols are updated to 1.49.
 Plasma, KDE Gear and a KDE ISO are still being prepared.
 
+Hyprland is an additional shipping target, queued for packaging and desktop
+qualification.
+
 Public-feed installs including Declarative, Compatibility, KConfig,
 KCoreAddons, KI18n and KGuiAddons passed strict ownership and ELF dependency
 checks: 87 signed package records on each architecture. Logs are under
