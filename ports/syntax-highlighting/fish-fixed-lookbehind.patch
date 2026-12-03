@@ -1,0 +1,15 @@
+Keep the Fish command-prefix assertion compatible with native Qt kits whose
+PCRE2 rejects variable-length lookbehind. Splitting the optional quote into
+two fixed-length alternatives preserves the same accepted prefixes.
+
+--- a/data/syntax/fish.xml
++++ b/data/syntax/fish.xml
+@@ -283,7 +283,7 @@
+       <context name="CommandPart" attribute="CommandPath" lineEndContext="#pop#pop#pop" fallthroughContext="#pop!CommandName">
+         <IncludeRules context="CommandName"/>
+         <RegExpr String="&command_dir;" attribute="CommandPath"/>
+-        <RegExpr String="(?&lt;=^|/['&quot;]?)&simple_command;&is_end_of_simple_cmd;" lookAhead="1" context="CommandPartCommand"/>
++        <RegExpr String="(?&lt;=^|/|/['&quot;])&simple_command;&is_end_of_simple_cmd;" lookAhead="1" context="CommandPartCommand"/>
+       </context>
+       <context name="CommandPartCommand" attribute="Error">
+         <keyword String="unixcommands" attribute="UnixCommand" context="#pop#pop"/>
