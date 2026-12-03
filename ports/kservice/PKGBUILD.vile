@@ -1,0 +1,36 @@
+defpkgbuild(kservice,
+  #:pkgname, "kservice",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE desktop service discovery, application metadata and service cache builder",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kservice",
+  #:license, "LGPL-2.1-only AND LGPL-2.1-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "kconfig>=6.32.0-1", "kcoreaddons>=6.32.0-1", "ki18n>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kservice-6.32.0.tar.xz"],
+  #:sha256sums, ["495545ac7120305e3c13d5d1c7760c5607527db5816c6ceedf8c9a623b051e2e"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("KService requires matching Qt host tools") }
+    run("vinix-cmake", "kservice-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6Service.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6Service.so")
+    run("vinix-run", "--library-path", "build/bin", "build/bin/kbuildsycoca6", "--version")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kbuildsycoca6"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kservice"))
+    run("cp", "-R", "kservice-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kservice/"))
+  })
