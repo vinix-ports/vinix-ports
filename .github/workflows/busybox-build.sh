@@ -12,7 +12,7 @@ package_set="${1:-busybox}"
    "$package_set" == desktop-runtime || "$package_set" == desktop-init || "$package_set" == desktop-profile ||
    "$package_set" == native-tools || "$package_set" == optional-native || "$package_set" == m1-wifi ||
    "$package_set" == desktop-helpers || "$package_set" == browser-core || "$package_set" == browser-gtk ||
-   "$package_set" == firefox || "$package_set" == browser-support || "$package_set" == archive-tools ]]
+   "$package_set" == firefox || "$package_set" == browser-support || "$package_set" == archive-tools || "$package_set" == gnu-tar ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -379,13 +379,20 @@ elif [[ "$package_set" == firefox ]]; then
   install_sdk firefox "${sdk[@]}"
   release_packages=(firefox)
   build_package firefox
-elif [[ "$package_set" == archive-tools ]]; then
+elif [[ "$package_set" == archive-tools || "$package_set" == gnu-tar ]]; then
   for tool in vinix-cc vinix-configure vinix-run; do
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
   done
   ln -s vinix-cc "$work/bin/vinix-c++"
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   client="$work/archive-build-base"
+  if [[ "$package_set" == gnu-tar ]]; then
+    feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot musl linux-headers
+    export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
+    build_package gnu-tar
+    collect_package gnu-tar
+    exit 0
+  fi
   feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot --build-sdk \
     gcc linux-headers vinix-release-x11 libffi libpng fribidi harfbuzz expat pcre2 pixman bzip2 xz zstd
   export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"

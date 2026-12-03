@@ -1,0 +1,22 @@
+Retry with the stricter path policy supported by Vinix's openat2.
+
+--- a/src/misc.c
++++ b/src/misc.c
+@@ -1161,8 +1161,16 @@
+ static int
+ open_subdir (int fd, char const *subdir)
+ {
+-  return openat2 (fd, subdir, &open_searchdir_how, sizeof open_searchdir_how);
++  struct open_how how = open_searchdir_how;
++  int result = openat2 (fd, subdir, &how, sizeof how);
++  if (result < 0 && errno == EOPNOTSUPP && how.resolve == RESOLVE_BENEATH)
++    {
++      /* Vinix requires both constraints for a bounded lookup.  */
++      how.resolve |= RESOLVE_NO_XDEV | RESOLVE_NO_SYMLINKS;
++      result = openat2 (fd, subdir, &how, sizeof how);
++    }
++  return result;
+ }
+
+ /* Return an fd open to FILE_NAME's parent directory,
+    along with the base name of FILE_NAME.

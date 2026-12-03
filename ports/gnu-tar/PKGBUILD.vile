@@ -3,7 +3,7 @@ source-tree := "tar-1.35+dfsg"
 defpkgbuild(gnu-tar,
   #:pkgname, "gnu-tar",
   #:pkgver, "1.35",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "GNU tar with archive extraction fixes, installed as gtar",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -13,15 +13,18 @@ defpkgbuild(gnu-tar,
   #:makedepends, ["linux-headers"],
   #:source, ["https://archive.ubuntu.com/ubuntu/pool/main/t/tar/tar_1.35+dfsg.orig.tar.xz",
              "https://archive.ubuntu.com/ubuntu/pool/main/t/tar/tar_1.35+dfsg-5ubuntu1.debian.tar.xz",
-             "gnulib-openat2-declaration.patch"],
+             "gnulib-openat2-declaration.patch", "vinix-bounded-directories.patch"],
   #:sha256sums, ["9ae57e981c1e73c0eebc2b26c9b0c4497fe310ef1d516ea430efb5470b71f7a8",
                  "37714914f8f65d52813f6d1d4114051d1ba38704e7a8ec8af91fe2c1ea5cfd9e",
-                 "2e04d06cd760db886f504fa50d8847cc2d691cce5f64a2ce0f1e1f80d30b1ba7"],
+                 "2e04d06cd760db886f504fa50d8847cc2d691cce5f64a2ce0f1e1f80d30b1ba7",
+                 "189e3922258fc29d9eda38212e2bf260c5bc5d2a669f1c22bcbb0014762a2702"],
   #:prepare, fn() {
     run("sh", "-ec",
         "while IFS= read -r name; do [ -z \"$name\" ] || patch --batch --fuzz=0 -p1 -d \"$1\" -i \"$PWD/debian/patches/$name\"; done < debian/patches/series",
         "apply-tar-backports", source-tree)
-    run("patch", "--batch", "--fuzz=0", "-p1", "-d", source-tree, "-i", "../gnulib-openat2-declaration.patch")
+    for-each(fn(patch) {
+      run("patch", "--batch", "--fuzz=0", "-p1", "-d", source-tree, "-i", string-append("../", patch))
+    }, list("gnulib-openat2-declaration.patch", "vinix-bounded-directories.patch"))
     run("env", "-C", source-tree, "autoreconf", "-fi")
   },
   #:build, fn() {
@@ -34,11 +37,11 @@ defpkgbuild(gnu-tar,
   },
   #:check, fn() {
     run("vinix-run", "./src/tar", "--version")
-    run("mkdir", "extracted")
-    run("cp", string-append(source-tree, "/COPYING"), "example.txt")
-    run("vinix-run", "./src/tar", "-c", "--no-wildcards", "-f", "example.tar", "--", "example.txt")
+    run("mkdir", "extracted", "example")
+    run("cp", string-append(source-tree, "/COPYING"), "example/content.txt")
+    run("vinix-run", "./src/tar", "-c", "--no-wildcards", "-f", "example.tar", "--", "example")
     run("vinix-run", "./src/tar", "-x", "--no-wildcards", "-f", "example.tar", "-C", "extracted")
-    run("cmp", "example.txt", "extracted/example.txt")
+    run("cmp", "example/content.txt", "extracted/example/content.txt")
   },
   #:package, fn() {
     run("install", "-Dm755", "src/tar", string-append(pkgdir(), "/usr/bin/gtar"))
