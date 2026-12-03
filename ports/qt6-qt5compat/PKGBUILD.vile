@@ -1,0 +1,35 @@
+defpkgbuild(qt6-qt5compat,
+  #:pkgname, "qt6-qt5compat",
+  #:pkgver, "6.12.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt 5 compatibility APIs and Qt Quick graphical effects for Qt 6",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.qt.io/",
+  #:license, "LGPL-2.1-only AND LGPL-3.0-only AND GPL-3.0-only WITH Qt-GPL-exception-1.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "qt6-qtshadertools>=6.12.1-2"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qt5compat-everywhere-src-6.12.1.tar.xz"],
+  #:sha256sums, ["32f47f68de1299d48faf02858be66fd708ee1273b1579e4fad474e7e728318b5"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("Qt 5 Compatibility requires matching Qt, QML and shader host tools") }
+    run("vinix-cmake", "qt5compat-everywhere-src-6.12.1", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF",
+        "-DBUILD_WITH_PCH=OFF", "-DINSTALL_BINDIR=lib/qt6/bin", "-DINSTALL_QMLDIR=lib/qt6/qml",
+        "-DINSTALL_PLUGINSDIR=lib/qt6/plugins")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/lib/libQt6Core5Compat.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/lib/libQt6Core5Compat.so")
+    run("readelf", "-d", "build/lib/qt6/qml/Qt5Compat/GraphicalEffects/libqtgraphicaleffectsplugin.so")
+    run("readelf", "-d", "build/lib/qt6/qml/Qt5Compat/GraphicalEffects/private/libqtgraphicaleffectsprivateplugin.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/qt6-qt5compat"))
+    run("cp", "-R", "qt5compat-everywhere-src-6.12.1/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/qt6-qt5compat/"))
+  })
