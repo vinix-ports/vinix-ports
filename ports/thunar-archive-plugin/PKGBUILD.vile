@@ -20,7 +20,7 @@ defpkgbuild(thunar-archive-plugin,
     run("vinix-ninja", "build", "all")
   },
   #:check, fn() {
-    run("readelf", "-d", "build/thunar-archive-plugin/libthunar-archive-plugin.so")
+    run("readelf", "-d", "build/thunar-archive-plugin/thunar-archive-plugin.so")
   },
   #:package, fn() {
     run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
