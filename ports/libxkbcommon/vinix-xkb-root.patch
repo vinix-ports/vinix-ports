@@ -1,0 +1,30 @@
+Use the installed XKB directory instead of the transient build sysroot.
+
+--- a/meson.build
++++ b/meson.build
+@@ -53,24 +53,7 @@
+ add_project_arguments(cc.get_supported_arguments(cflags), language: 'c')
+ 
+ # The legacy X11 config root. Only xkeyboard-config 2.* provides it.
+-# This is intended when using old xkeyboard-config and as a last resort for
+-# misconfigured setups.
+-# Try both un- and versioned pkg-config (xkeyboard-config < 2.45).
+-XKB_LEGACY_ROOT = ''
+-foreach v: ['-2', '']
+-    xkeyboard_config_dep = dependency(f'xkeyboard-config@v@', required: false)
+-    if xkeyboard_config_dep.found()
+-        XKB_LEGACY_ROOT = xkeyboard_config_dep.get_variable(
+-            pkgconfig: 'xkb_base',
+-            default_value: ''
+-        )
+-        break
+-    endif
+-endforeach
+-if XKB_LEGACY_ROOT == ''
+-    # Fallback to the legacy X11 directory
+-    XKB_LEGACY_ROOT = get_option('prefix')/get_option('datadir')/'X11'/'xkb'
+-endif
++XKB_LEGACY_ROOT = get_option('prefix')/get_option('datadir')/'X11'/'xkb'
+ 
+ # The xkeyboard-config root
+ # Try to set it from the xkeyboard-config package, from the most recent to the

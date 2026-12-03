@@ -1,0 +1,26 @@
+defpkgbuild(xcb-util-renderutil,
+  #:pkgname, "xcb-util-renderutil",
+  #:pkgver, "0.3.10",
+  #:pkgrel, 1,
+  #:pkgdesc, "XCB helpers for the X Render extension",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://xcb.freedesktop.org/",
+  #:license, "MIT",
+  #:depends, ["libxcb"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://xcb.freedesktop.org/dist/xcb-util-renderutil-0.3.10.tar.gz"],
+  #:sha256sums, ["e04143c48e1644c5e074243fa293d88f99005b3c50d1d54358954404e635128a"],
+  #:build, fn() {
+    run("vinix-configure", "xcb-util-renderutil-0.3.10/configure", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "renderutil/.libs/libxcb-render-util.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-type", "f", "-delete")
+    run("install", "-Dm644", "xcb-util-renderutil-0.3.10/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xcb-util-renderutil/COPYING"))
+  })

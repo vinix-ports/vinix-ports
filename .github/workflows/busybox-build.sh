@@ -19,7 +19,8 @@ package_set="${1:-busybox}"
    "$package_set" == gdk-pixbuf || "$package_set" == ristretto ||
    "$package_set" == garcon || "$package_set" == tumbler || "$package_set" == xfce4-taskmanager ||
    "$package_set" == libxres || "$package_set" == xcb-util || "$package_set" == libnotify ||
-   "$package_set" == desktop-file-utils || "${REQUESTED_PACKAGE_SET:-}" == xfce ]]
+   "$package_set" == desktop-file-utils || "${REQUESTED_PACKAGE_SET:-}" == xfce ||
+   "${REQUESTED_PACKAGE_SET:-}" == kde ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -58,7 +59,7 @@ install_sdk() {
   local -a packages=()
   local -a install_flags=(--fakeroot)
   if [[ "$stage" == firefox || "$stage" == archive-tools || "$stage" == mousepad-sdk || "$stage" == mousepad-app ||
-        "$stage" == vox || "$stage" == ristretto-* || "$stage" == xfce-candidates ]]; then
+        "$stage" == vox || "$stage" == ristretto-* || "$stage" == desktop-candidates ]]; then
     install_flags+=(--build-sdk)
   fi
   for name in "$@"; do
@@ -186,6 +187,20 @@ setup_meson() {
     "$work/$meson.tar.gz" | sha256sum --strict -c -
   tar -xzf "$work/$meson.tar.gz" -C "$work"
   ln -s "$work/$meson/meson.py" "$work/bin/meson"
+}
+
+setup_kde_cmake() {
+  local archive="cmake-4.2.3-linux-$VPAC_TARGET_ARCH" checksum
+  case "$VPAC_TARGET_ARCH" in
+    x86_64) checksum=5bb505d5e0cca0480a330f7f27ccf52c2b8b5214c5bba97df08899f5ef650c23 ;;
+    aarch64) checksum=e529c75f18f27ba27c52b329efe7b1f98dc32ccc0c6d193c7ab343f888962672 ;;
+    *) return 1 ;;
+  esac
+  curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 \
+    -o "$work/$archive.tar.gz" "https://github.com/Kitware/CMake/releases/download/v4.2.3/$archive.tar.gz"
+  printf '%s  %s\n' "$checksum" "$work/$archive.tar.gz" | sha256sum --strict -c -
+  tar -xzf "$work/$archive.tar.gz" -C "$work"
+  ln -s "$work/$archive/bin/cmake" "$work/bin/cmake"
 }
 
 if [[ "$package_set" == boot || "$package_set" == kernel-update ]]; then
@@ -494,7 +509,8 @@ elif [[ "$package_set" == gdk-pixbuf || "$package_set" == ristretto ]]; then
   fi
 elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" == xfce4-taskmanager ||
         "$package_set" == libxres || "$package_set" == xcb-util || "$package_set" == libnotify ||
-        "$package_set" == desktop-file-utils || "${REQUESTED_PACKAGE_SET:-}" == xfce ]]; then
+        "$package_set" == desktop-file-utils || "${REQUESTED_PACKAGE_SET:-}" == xfce ||
+        "${REQUESTED_PACKAGE_SET:-}" == kde ]]; then
   if [[ -d "$RUNNER_TEMP/browser-inputs/$package_set" ]]; then
     expected_recipe=$(sha256sum "ports/$package_set/PKGBUILD.vile" | cut -d ' ' -f1)
     candidates=("$RUNNER_TEMP/browser-inputs/$package_set/"*.pkg.tar.zst)
@@ -509,16 +525,21 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
   for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
   done
+  if [[ "${REQUESTED_PACKAGE_SET:-}" == kde ]] &&
+      grep -Eq '"(cmake|vinix-cmake)"' "ports/$package_set/PKGBUILD.vile"; then
+    v -cc gcc -gc none -o "$work/bin/vinix-cmake" tools/vinix-cmake.v
+    setup_kde_cmake
+  fi
   ln -s vinix-cc "$work/bin/vinix-c++"
   setup_meson
   VINIX_RECIPE="$PWD/ports/$package_set/PKGBUILD.vile" \
-    vpac --recipe-run "$PWD/tools/recipe-metadata.vile" check > "$work/xfce-metadata"
+    vpac --recipe-run "$PWD/tools/recipe-metadata.vile" check > "$work/desktop-metadata"
   awk -F '\t' '$1 == "depends" || $1 == "makedepends" || $1 == "checkdepends" {
     sub(/[<=>].*$/, "", $2)
     if ($2 !~ /^[a-z0-9][a-z0-9+._-]*$/) exit 1
     print $2
-  }' "$work/xfce-metadata" | LC_ALL=C sort -u > "$work/xfce-dependencies"
-  mapfile -t sdk < "$work/xfce-dependencies"
+  }' "$work/desktop-metadata" | LC_ALL=C sort -u > "$work/desktop-dependencies"
+  mapfile -t sdk < "$work/desktop-dependencies"
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   if [[ -n "${PROFILE_CANDIDATES:-}" ]]; then
     [[ "$PROFILE_CANDIDATES" =~ ^[a-z0-9][a-z0-9+._-]*(\ [a-z0-9][a-z0-9+._-]*)*$ ]]
@@ -531,18 +552,18 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
         if ($2 !~ /^[a-z0-9][a-z0-9+._-]*$/) exit 1
         print $2
       }'
-    done > "$work/xfce-candidate-dependencies"
-    mapfile -t needed < "$work/xfce-candidate-dependencies"
+    done > "$work/desktop-candidate-dependencies"
+    mapfile -t needed < "$work/desktop-candidate-dependencies"
     for name in "${sdk[@]}" "${needed[@]}"; do
       if [[ ! -v 'archives[$name]' ]]; then stable_roots+=("$name"); fi
     done
-    base="$work/xfce-base"
+    base="$work/desktop-base"
     feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$base" --fakeroot --build-sdk "${stable_roots[@]}"
     roots=("${sdk[@]}")
     sdk=("${candidates[@]}")
     include_sdk_archives "$base/cache"
     feed keys "$work/keys"
-    install_sdk xfce-candidates "${sdk[@]}"
+    install_sdk desktop-candidates "${sdk[@]}"
     sdk=("${roots[@]}")
   else
     client="$work/sdk-$package_set"

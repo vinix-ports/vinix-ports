@@ -1,0 +1,26 @@
+defpkgbuild(xcb-util-image,
+  #:pkgname, "xcb-util-image",
+  #:pkgver, "0.4.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "XCB image and shared memory helpers",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://xcb.freedesktop.org/",
+  #:license, "MIT",
+  #:depends, ["libxcb", "xcb-util"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://xcb.freedesktop.org/dist/xcb-util-image-0.4.1.tar.gz"],
+  #:sha256sums, ["0ebd4cf809043fdeb4f980d58cdcf2b527035018924f8c14da76d1c81001293b"],
+  #:build, fn() {
+    run("vinix-configure", "xcb-util-image-0.4.1/configure", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "image/.libs/libxcb-image.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-type", "f", "-delete")
+    run("install", "-Dm644", "xcb-util-image-0.4.1/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xcb-util-image/COPYING"))
+  })

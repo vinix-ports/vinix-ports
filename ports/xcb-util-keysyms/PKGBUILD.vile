@@ -1,0 +1,26 @@
+defpkgbuild(xcb-util-keysyms,
+  #:pkgname, "xcb-util-keysyms",
+  #:pkgver, "0.4.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "XCB key symbol translation library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://xcb.freedesktop.org/",
+  #:license, "MIT",
+  #:depends, ["libxcb"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://xcb.freedesktop.org/dist/xcb-util-keysyms-0.4.1.tar.gz"],
+  #:sha256sums, ["1fa21c0cea3060caee7612b6577c1730da470b88cbdf846fa4e3e0ff78948e54"],
+  #:build, fn() {
+    run("vinix-configure", "xcb-util-keysyms-0.4.1/configure", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "keysyms/.libs/libxcb-keysyms.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-type", "f", "-delete")
+    run("install", "-Dm644", "xcb-util-keysyms-0.4.1/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xcb-util-keysyms/COPYING"))
+  })
