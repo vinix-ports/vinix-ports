@@ -1,0 +1,36 @@
+defpkgbuild(kwindowsystem,
+  #:pkgname, "kwindowsystem",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE X11 and Wayland window-system integration and QML bindings",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kwindowsystem",
+  #:license, "MIT AND (LGPL-2.1-only OR LGPL-3.0-only)",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "libx11", "libxfixes", "libxcb", "libxkbcommon", "xcb-util-keysyms", "xcb-util-wm", "wayland"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto", "wayland-protocols>=1.49-1", "plasma-wayland-protocols>=1.23.0-1"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kwindowsystem-6.32.0.tar.xz"],
+  #:sha256sums, ["43a32eb940c740f5acc917ce24c4939ba08b9e08c26091dbb5577ad0ef74f3a0"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("KWindowSystem requires matching Qt, QML and Wayland host tools") }
+    run("vinix-cmake", "kwindowsystem-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKWINDOWSYSTEM_X11=ON", "-DKWINDOWSYSTEM_WAYLAND=ON", "-DKWINDOWSYSTEM_QML=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6WindowSystem.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6WindowSystem.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/kwindowsystem/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kwindowsystem"))
+    run("cp", "-R", "kwindowsystem-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kwindowsystem/"))
+  })
