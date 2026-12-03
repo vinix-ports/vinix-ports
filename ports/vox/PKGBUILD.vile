@@ -32,13 +32,13 @@ defpkgbuild(vox,
   #:source, list(string-append(vox, ".tar.gz::https://codeload.github.com/vox-browser/vox/tar.gz/", revision),
                  string-append(vinix, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", vinix-revision),
                  string-append(ui2, ".tar.gz::https://codeload.github.com/vlang/ui2/tar.gz/", ui2-revision),
-                 "complete-enum-matches.patch"),
+                 "fix-browser-build.patch"),
   #:sha256sums, ["0a605420a3f6c844c6433c885c7f32eeb156fef457f7be6812b886b40a2a3024",
                  "6fd3042152b57eccf9b1a7f72d25f783aac12c8680534179081e755ca7353999",
                  "35dd6832f795dfc625b81c66a6a7725797661ef6480b6a7cd6b418cc378b35bc",
-                 "f53bb0f7345a562ef35732afe27cad48ddc1e3af7d3aec4a27038892e13ea196"],
+                 "3e1ff14974af7906701ccafa38e890740432e93e8be3200627408d41dcc5906d"],
   #:prepare, fn() {
-    run("patch", "--batch", "--fuzz=0", "-p1", "-d", vox, "-i", string-append(srcdir(), "/complete-enum-matches.patch"))
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", vox, "-i", string-append(srcdir(), "/fix-browser-build.patch"))
   },
   #:build, fn() {
     run("v", "-cc", "gcc", "-gc", "none", "-path", string-append(srcdir(), "/", vinix, "/build-support|@vlib|@vmodules"),
