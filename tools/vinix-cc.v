@@ -59,8 +59,15 @@ fn main() {
 		os.getenv_opt('VINIX_REAL_CC') or { prefix + 'gcc' }
 	}
 	mut args := ['--sysroot=${root}', '-specs=${specs}']
+	linking := !os.args[1..].any(it in ['-c', '-E', '-S', '-M', '-MM', '-fsyntax-only', '-r'])
+	if linking {
+		// Musl's replacement *link spec omits this GCC default. The shared
+		// unwinder needs the program headers to find C++ frames across DSOs.
+		// Put it before caller options so an explicit override still wins.
+		args << '-Wl,--eh-frame-hdr'
+	}
 	args << target_search_args(root, os.args[1..])
-	if !os.args[1..].any(it in ['-c', '-E', '-S', '-M', '-MM', '-fsyntax-only', '-r']) {
+	if linking {
 		// The build machine's linker also needs to find DT_NEEDED libraries
 		// named by input shared objects. Keep this path out of the target ELF.
 		args << ['-Xlinker', '-rpath-link', '-Xlinker', '${root}/usr/lib:${root}/lib']

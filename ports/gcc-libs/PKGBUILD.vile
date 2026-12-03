@@ -16,7 +16,7 @@ runtime-make := fn(args) {
 defpkgbuild(gcc-libs,
   #:pkgname, "gcc-libs",
   #:pkgver, "14.2.0",
-  #:pkgrel, 4,
+  #:pkgrel, 5,
   #:pkgdesc, "GNU C and C++ shared runtime libraries for Vinix",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -25,8 +25,8 @@ defpkgbuild(gcc-libs,
   #:depends, list(libc),
   #:provides, ["libgcc=14.2.0", "libstdc++=14.2.0", "libatomic=14.2.0", "libgomp=14.2.0"],
   #:makedepends, ["gcc", "linux-headers", "gmp", "mpfr", "mpc", "zlib", "make"],
-  #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/gcc-14.2.0.tar.xz"],
-  #:sha256sums, ["a7b39bc69cbf9e25826c5a60ab26477001f7c08d85cec04bc0e29cabed6f3cc9"],
+  #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/gcc-14.2.0.tar.xz", "runtime-exceptions.cc"],
+  #:sha256sums, ["a7b39bc69cbf9e25826c5a60ab26477001f7c08d85cec04bc0e29cabed6f3cc9", "0c92ae543b5fd8df6b26e0d2350fffb98016829dc2454d4c710f80af616a2b28"],
   #:build, fn() {
     root := get-environment-variable("VPAC_MAKEPKG_ROOT")
     native := string=?(host-arch, arch)
@@ -74,26 +74,34 @@ defpkgbuild(gcc-libs,
         target-tools, list("GENERATOR_CFLAGS=-O2 -g0", "libgcc-support", "tm.h", "options.h", "insn-constants.h", "insn-modes.h", "insn-modes-inline.h")))
     target-make := append(list("make", "-o", "maybe-all-gcc", "-o", "all-gcc", "CC_FOR_TARGET=vinix-cc", "GCC_FOR_TARGET=vinix-cc",
         "CXX_FOR_TARGET=vinix-c++", "RAW_CXX_FOR_TARGET=vinix-c++"), target-tools)
-    runtime-make(append(target-make, list(string-append("LDFLAGS_FOR_TARGET=", driver-flags), "all-target-libgcc")))
+    runtime-make(append(target-make, list(string-append("LDFLAGS_FOR_TARGET=", driver-flags, " -Wl,--eh-frame-hdr"), "all-target-libgcc")))
     ; The stage-one musl specs normally select static compiler support.
     ; Link libstdc++ to the shared unwinder built in the preceding step.
     support := string-append(srcdir(), "/", triplet, "/libgcc")
     run("test", "-f", string-append(support, "/libgcc_s.so.1"))
     ; Libtool filters a bare shared-object argument from LDFLAGS. Passing it
     ; explicitly to ld keeps the new runtime's SONAME in libstdc++.so.6.
-    link-flags := string-append("LDFLAGS_FOR_TARGET=", driver-flags, " -Wl,--no-as-needed,", support, "/libgcc_s.so.1,--as-needed -Wl,-rpath-link,",
+    link-flags := string-append("LDFLAGS_FOR_TARGET=", driver-flags, " -Wl,--eh-frame-hdr -Wl,--no-as-needed,", support, "/libgcc_s.so.1,--as-needed -Wl,-rpath-link,",
                                 root, "/lib -Wl,-rpath-link,", root, "/usr/lib")
     ; Preserve the completed unwinder. Recursing into libgcc with its own
     ; shared object on the link line produces a self-dependent library.
     libraries := append(target-make, list("-o", "maybe-all-target-libgcc", "-o", "all-target-libgcc"))
     runtime-make(append(libraries, list(link-flags, "all-target-libstdc++-v3")))
-    runtime-make(append(libraries, list(string-append("LDFLAGS_FOR_TARGET=", driver-flags), "all-target-libatomic", "all-target-libgomp")))
+    runtime-make(append(libraries, list(string-append("LDFLAGS_FOR_TARGET=", driver-flags, " -Wl,--eh-frame-hdr"), "all-target-libatomic", "all-target-libgomp")))
   },
   #:check, fn() {
     ; The GCC package's public C++ headers enable GNU symbol versioning.
     ; In particular, <iostream> requires this export even without calling it.
     run("sh", "-ec", "LC_ALL=C readelf --wide --dyn-syms \"$1\" | grep -F '_ZSt21ios_base_library_initv@@GLIBCXX_3.4.32'",
         "check-cxx-header-abi", string-append(triplet, "/libstdc++-v3/src/.libs/libstdc++.so.6"))
+    for-each(fn(file) {
+      run("sh", "-ec", "LC_ALL=C readelf --program-headers --wide \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", file)
+    }, list(string-append(triplet, "/libgcc/libgcc_s.so.1"), string-append(triplet, "/libstdc++-v3/src/.libs/libstdc++.so.6")))
+    ; Exercise an exception thrown inside libstdc++ as well as a local throw.
+    ; Checking exported symbols alone cannot prove that unwinding works.
+    run("sh", "-ec", "exec vinix-c++ ${CXXFLAGS:-} -std=c++17 -O2 -Wl,--eh-frame-hdr \"$@\"", "check-runtime-compiler",
+        "runtime-exceptions.cc", "-o", "runtime-exceptions")
+    run("vinix-run", "--library-path", string-append(triplet, "/libstdc++-v3/src/.libs:", triplet, "/libgcc"), "./runtime-exceptions")
   },
   #:package, fn() {
     dest := string-append(pkgdir(), "/usr/lib")
