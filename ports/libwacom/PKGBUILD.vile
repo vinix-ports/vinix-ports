@@ -1,0 +1,31 @@
+defpkgbuild(libwacom,
+  #:pkgname, "libwacom",
+  #:pkgver, "2.20.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Tablet model database, support library and C diagnostic utilities",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/linuxwacom/libwacom",
+  #:license, "HPND",
+  #:depends, ["glib", "libevdev", "libgudev"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://github.com/linuxwacom/libwacom/releases/download/libwacom-2.20.0/libwacom-2.20.0.tar.xz"],
+  #:sha256sums, ["370b45b5e05a91960df0aeb9c9481ae05846aab92ab2d4ec66945a0da4216888"],
+  #:build, fn() {
+    run("vinix-meson", "libwacom-2.20.0", "build", "--wrap-mode=nodownload",
+        "-Ddocumentation=disabled", "-Dtests=disabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/libwacom.so.9.0.0")
+    run("sh", "-ec", "vinix-run --library-path build build/list-devices > build/database-check.txt; test -s build/database-check.txt")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    ; The Python maintenance and interactive helpers need a separate runtime tools package.
+    run("rm", string-append(pkgdir(), "/usr/bin/libwacom-update-db"),
+        string-append(pkgdir(), "/usr/bin/libwacom-show-stylus"),
+        string-append(pkgdir(), "/usr/share/man/man1/libwacom-show-stylus.1"))
+    run("install", "-Dm644", "libwacom-2.20.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libwacom/COPYING"))
+  })
