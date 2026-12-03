@@ -10,7 +10,8 @@ defpkgbuild(xfce4-goodies,
   #:depends, [
     "mousepad", "parole", "ristretto", "thunar-archive-plugin", "xarchiver", "xfce4", "xfce4-clipman-plugin",
     "xfce4-cpugraph-plugin", "xfce4-dict", "xfce4-eyes-plugin", "xfce4-genmon-plugin",
-    "xfce4-places-plugin", "xfce4-screenshooter", "xfce4-taskmanager", "xfce4-timer-plugin",
+    "xfce4-netload-plugin", "xfce4-places-plugin", "xfce4-screenshooter", "xfce4-systemload-plugin",
+    "xfce4-taskmanager", "xfce4-timer-plugin",
     "xfce4-whiskermenu-plugin"],
   #:package, fn() {
     run("mkdir", "-p", string-append(pkgdir(), "/usr/share/doc/xfce4-goodies"))
