@@ -1,0 +1,31 @@
+defpkgbuild(xfce4-settings,
+  #:pkgname, "xfce4-settings",
+  #:pkgver, "4.20.5",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xfce settings manager and X11 settings daemon",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/xfce/xfce4-settings/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["exo", "garcon", "glib", "gtk3", "libnotify", "libx11", "libxcursor", "libxfce4ui", "libxfce4util", "libxi", "libxrandr", "xfconf"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://archive.xfce.org/src/xfce/xfce4-settings/4.20/xfce4-settings-4.20.5.tar.bz2"],
+  #:sha256sums, ["a5fbe0e511cce29d603320ade575ad4001bd570e60f37760233237ba478affe8"],
+  #:build, fn() {
+    run("vinix-configure", "xfce4-settings-4.20.5/configure", "--enable-x11",
+        "--disable-wayland", "--enable-xrandr", "--enable-xcursor", "--enable-libnotify",
+        "--disable-libxklavier", "--disable-xorg-libinput", "--disable-upower-glib",
+        "--disable-sound-settings", "--disable-colord", "--disable-static",
+        "GDBUS_CODEGEN=/usr/bin/gdbus-codegen",
+        "GLIB_COMPILE_RESOURCES=/usr/bin/glib-compile-resources")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "xfsettingsd/xfsettingsd")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-type", "f", "-delete")
+    run("install", "-Dm644", "xfce4-settings-4.20.5/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-settings/COPYING"))
+  })

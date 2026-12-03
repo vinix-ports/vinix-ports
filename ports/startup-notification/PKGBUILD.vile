@@ -1,0 +1,30 @@
+defpkgbuild(startup-notification,
+  #:pkgname, "startup-notification",
+  #:pkgver, "0.12",
+  #:pkgrel, 1,
+  #:pkgdesc, "Desktop application startup notifications for X11",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.freedesktop.org/wiki/Software/startup-notification/",
+  #:license, "LGPL-2.0-or-later AND MIT",
+  #:depends, ["libx11", "libxcb", "xcb-util"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://www.freedesktop.org/software/startup-notification/releases/startup-notification-0.12.tar.gz"],
+  #:sha256sums, ["3c391f7e930c583095045cd2d10eb73a64f085c7fde9d260f2652c7cb3cfbe4a"],
+  #:build, fn() {
+    run("cp", "/usr/share/misc/config.sub", "startup-notification-0.12/config.sub")
+    run("vinix-configure", "startup-notification-0.12/configure", "--disable-static",
+        "lf_cv_sane_realloc=yes")
+    run("make", "-j2", "-C", "libsn")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "libsn/.libs/libstartup-notification-1.so")
+  },
+  #:package, fn() {
+    run("make", "-C", "libsn", string-append("DESTDIR=", pkgdir()), "install")
+    run("install", "-Dm644", "libstartup-notification-1.0.pc",
+        string-append(pkgdir(), "/usr/lib/pkgconfig/libstartup-notification-1.0.pc"))
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libstartup-notification-1.la"))
+    run("install", "-Dm644", "startup-notification-0.12/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/startup-notification/COPYING"))
+  })

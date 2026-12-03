@@ -1,0 +1,25 @@
+defpkgbuild(xfce4-appfinder,
+  #:pkgname, "xfce4-appfinder",
+  #:pkgver, "4.20.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Find and launch installed applications in Xfce",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/xfce/xfce4-appfinder/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["garcon", "glib", "gtk3", "libxfce4ui", "libxfce4util", "xfconf"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"],
+  #:sha256sums, ["82ca82f77dc83e285db45438c2fe31df445148aa986ffebf2faabee4af9e7304"],
+  #:build, fn() {
+    run("vinix-configure", "xfce4-appfinder-4.20.0/configure", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "src/xfce4-appfinder")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("install", "-Dm644", "xfce4-appfinder-4.20.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-appfinder/COPYING"))
+  })

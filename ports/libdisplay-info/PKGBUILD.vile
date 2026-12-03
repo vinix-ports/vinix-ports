@@ -1,0 +1,30 @@
+defpkgbuild(libdisplay-info,
+  #:pkgname, "libdisplay-info",
+  #:pkgver, "0.3.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "EDID and DisplayID parser for display configuration",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gitlab.freedesktop.org/emersion/libdisplay-info",
+  #:license, "MIT",
+  #:depends, [],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://gitlab.freedesktop.org/emersion/libdisplay-info/-/archive/0.3.0/libdisplay-info-0.3.0.tar.gz",
+    "https://raw.githubusercontent.com/vcrhonek/hwdata/v0.413/pnp.ids"],
+  #:sha256sums, ["2b467e3336aec63819d6aca28d7310d3dc7415b2b3a3c3a5aec9d3727053c078",
+    "9827492e10f12e44e6b73dd372501cef31dffac783644cc6d4adc8b7fe656852"],
+  #:build, fn() {
+    run("cp", "pnp.ids", "libdisplay-info-0.3.0/pnp.ids")
+    run("sed", "-i", "/^dep_hwdata = /,/^endif/c\\pnp_ids = files('pnp.ids')",
+        "libdisplay-info-0.3.0/meson.build")
+    run("vinix-meson", "libdisplay-info-0.3.0", "build", "--wrap-mode=nodownload")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/libdisplay-info.so.0.3.0")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "libdisplay-info-0.3.0/LICENSE",
+        string-append(pkgdir(), "/usr/share/licenses/libdisplay-info/LICENSE"))
+  })

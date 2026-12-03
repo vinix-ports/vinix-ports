@@ -110,6 +110,7 @@ on:
           - gdk-pixbuf
           - ristretto
           - xfce-foundations
+          - xfce
           - desktop-runtime
           - vinix-airdrop
           - desktop-init
@@ -141,6 +142,12 @@ on:
       browser_reuse_run:
         description: Optional main-branch run ID with checked browser dependency packages
         type: string
+      xfce_packages:
+        description: Space-separated Xfce packages to build together
+        type: string
+      xfce_reuse_run:
+        description: Optional main-branch run ID with checked Xfce package archives
+        type: string
       foundation_artifact_run:
         description: Optional main-branch run ID with an existing foundation build
         type: string
@@ -171,6 +178,27 @@ permissions:
   contents: read
 
 jobs:
+  xfce-packages:
+    if: inputs.package_set == 'xfce'
+    runs-on: ubuntu-24.04
+    outputs:
+      packages: ${{ steps.select.outputs.packages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xfce packages
+        id: select
+        env:
+          XFCE_PACKAGES: ${{ inputs.xfce_packages }}
+        run: |
+          read -r -a packages <<< "$XFCE_PACKAGES"
+          [[ "$XFCE_PACKAGES" != *$'\n'* && "${#packages[@]}" -gt 0 ]]
+          for name in "${packages[@]}"; do
+            [[ "$name" =~ ^[a-z0-9][a-z0-9-]*$ && -f "ports/$name/PKGBUILD.vile" ]]
+          done
+          printf 'packages=%s\n' "$(printf '%s\n' "${packages[@]}" | jq -Rc . | jq -sc 'unique')" >> "$GITHUB_OUTPUT"
+
   sources:
     name: Fetch pinned host tool sources
     if: >-
@@ -238,8 +266,9 @@ jobs:
     name: Build ${{ matrix.package_set }} (${{ matrix.arch }})
     if: >-
       !cancelled() && needs.sources.result == 'success' &&
+      (inputs.package_set != 'xfce' || needs.xfce-packages.result == 'success') &&
       (needs.vendetta-source.result == 'success' || needs.vendetta-source.result == 'skipped')
-    needs: [sources, vendetta-source]
+    needs: [sources, vendetta-source, xfce-packages]
     strategy:
       fail-fast: false
       matrix:
@@ -248,6 +277,7 @@ jobs:
             '["kernel-update","desktop-runtime","witty","m1-wifi"]' ||
             inputs.package_set == 'xfce-foundations' &&
             '["garcon","tumbler","xfce4-taskmanager","libxres","xcb-util","libnotify","desktop-file-utils"]' ||
+            inputs.package_set == 'xfce' && needs.xfce-packages.outputs.packages ||
             format('["{0}"]', inputs.package_set || 'busybox')) }}
         arch: >-
           ${{ fromJSON((inputs.package_set == 'foundation' ||
@@ -318,9 +348,9 @@ jobs:
           if [[ "$PACKAGE_SET" == ristretto ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends intltool liburi-perl
           fi
-          if [[ "$REQUESTED_PACKAGE_SET" == xfce-foundations ]]; then
+          if [[ "$REQUESTED_PACKAGE_SET" == xfce-foundations || "$REQUESTED_PACKAGE_SET" == xfce ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-              intltool libglib2.0-dev-bin libxml2-utils ninja-build
+              autotools-dev gettext intltool libglib2.0-dev-bin libxml2-utils ninja-build
           fi
           if [[ "$PACKAGE_SET" == libjpeg-turbo || "$PACKAGE_SET" == libwebp ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends cmake nasm ninja-build
@@ -516,11 +546,41 @@ jobs:
           run-id: ${{ inputs.browser_reuse_run }}
           digest-mismatch: error
 
+      - name: Find a checked archive from an earlier Xfce build
+        if: inputs.package_set == 'xfce' && inputs.xfce_reuse_run
+        id: xfce-reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_RUN: ${{ inputs.xfce_reuse_run }}
+          ARTIFACT_NAME: ${{ matrix.package_set }}-packages-${{ matrix.arch }}
+        run: |
+          [[ "$PREVIOUS_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS_RUN" |
+            jq -e --arg repo "$GITHUB_REPOSITORY" '
+              .head_branch == "main" and .head_repository.full_name == $repo and
+              .path == ".github/workflows/busybox.yml" and .event == "workflow_dispatch" and
+              .status == "completed"' >/dev/null
+          count=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS_RUN/artifacts" -f name="$ARTIFACT_NAME" |
+            jq '[.artifacts[] | select(.expired == false)] | length')
+          [[ "$count" == 0 || "$count" == 1 ]]
+          printf 'count=%s\n' "$count" >> "$GITHUB_OUTPUT"
+
+      - name: Download the checked Xfce archive
+        if: steps.xfce-reuse.outputs.count == '1'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.package_set }}-packages-${{ matrix.arch }}
+          path: ${{ runner.temp }}/browser-inputs
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.xfce_reuse_run }}
+          digest-mismatch: error
+
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'
         env:
           PACKAGE_SET: ${{ matrix.package_set }}
           PROFILE_CANDIDATES: ${{ inputs.profile_candidates }}
+          REQUESTED_PACKAGE_SET: ${{ inputs.package_set }}
         run: bash .github/workflows/busybox-build.sh "$PACKAGE_SET"
 
       - name: Upload the checked package and checksum
@@ -565,15 +625,16 @@ jobs:
       !cancelled() && inputs.stage_release && inputs.package_set != 'host-tools' &&
       github.repository == 'vinix-ports/vinix-ports' && github.ref == 'refs/heads/main' &&
       (needs.build.result == 'success' ||
+       (inputs.package_set == 'xfce' && needs.build.result == 'failure' && needs.xfce-packages.result == 'success') ||
        (needs.build.result == 'skipped' &&
         ((inputs.package_set == 'foundation' && inputs.foundation_artifact_run) ||
          (inputs.wifi_artifact_run && (inputs.package_set == 'm1-wifi' ||
            (inputs.package_set == 'optional-native' && inputs.ios_runtime_artifact_run))) ||
          (inputs.package_set == 'boot' && inputs.boot_arm64_artifact_run && inputs.boot_x86_64_artifact_run))))
-    needs: build
+    needs: [build, xfce-packages]
     strategy:
       fail-fast: false
-      max-parallel: ${{ inputs.package_set == 'xfce-foundations' && 4 || 1 }}
+      max-parallel: ${{ (inputs.package_set == 'xfce-foundations' || inputs.package_set == 'xfce') && 4 || 1 }}
       matrix:
         package: >-
           ${{ fromJSON(
@@ -593,6 +654,7 @@ jobs:
             inputs.package_set == 'mousepad' && '["hicolor-icon-theme","gtksourceview4","mousepad"]' ||
             inputs.package_set == 'ristretto' && '["xfconf","libxfce4ui","exo","ristretto"]' ||
             inputs.package_set == 'xfce-foundations' && '["garcon","tumbler","xfce4-taskmanager","libxres","xcb-util","libnotify","desktop-file-utils"]' ||
+            inputs.package_set == 'xfce' && needs.xfce-packages.outputs.packages ||
             contains(fromJSON('["icu","libjpeg-turbo","libwebp","javascriptcoreglib","vox","libexif","libxfce4util","gdk-pixbuf"]'), inputs.package_set) && format('["{0}"]', inputs.package_set) ||
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
             inputs.package_set == 'vinix-airdrop' && '["vinix-airdrop"]' ||
@@ -626,7 +688,7 @@ jobs:
       PACKAGE_SET: >-
         ${{ inputs.package_set == 'vinix-sync' &&
           fromJSON('{"vinix-kernel":"kernel-update","vinix-desktop":"desktop-runtime","witty":"witty","vinix-m1-wifi":"m1-wifi"}')[matrix.package] ||
-          inputs.package_set == 'xfce-foundations' && matrix.package ||
+          (inputs.package_set == 'xfce-foundations' || inputs.package_set == 'xfce') && matrix.package ||
           inputs.package_set || 'busybox' }}
       PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' || matrix.package == 'font-dejavu' || matrix.package == 'hicolor-icon-theme' }}
       WIFI_ARTIFACT: ${{ matrix.package == 'vinix-m1-wifi' && 'm1-wifi-packages-aarch64' || 'optional-native-packages-x86_64' }}

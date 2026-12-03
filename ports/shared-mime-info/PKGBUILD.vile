@@ -1,0 +1,28 @@
+defpkgbuild(shared-mime-info,
+  #:pkgname, "shared-mime-info",
+  #:pkgver, "2.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "Freedesktop MIME type database and update tool",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.freedesktop.org/wiki/Software/shared-mime-info/",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["glib", "libxml2"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://gitlab.freedesktop.org/xdg/shared-mime-info/-/archive/2.4/shared-mime-info-2.4.tar.gz"],
+  #:sha256sums, ["531291d0387eb94e16e775d7e73788d06d2b2fdd8cd2ac6b6b15287593b6a2de"],
+  #:build, fn() {
+    run("vinix-meson", "shared-mime-info-2.4", "build", "--wrap-mode=nodownload",
+        "-Dbuild-tests=false", "-Dupdate-mimedb=false")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/src/update-mime-database")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("vinix-run", string-append(pkgdir(), "/usr/bin/update-mime-database"),
+        string-append(pkgdir(), "/usr/share/mime"))
+    run("install", "-Dm644", "shared-mime-info-2.4/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/shared-mime-info/COPYING"))
+  })

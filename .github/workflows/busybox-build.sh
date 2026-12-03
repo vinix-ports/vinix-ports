@@ -19,7 +19,7 @@ package_set="${1:-busybox}"
    "$package_set" == gdk-pixbuf || "$package_set" == ristretto ||
    "$package_set" == garcon || "$package_set" == tumbler || "$package_set" == xfce4-taskmanager ||
    "$package_set" == libxres || "$package_set" == xcb-util || "$package_set" == libnotify ||
-   "$package_set" == desktop-file-utils ]]
+   "$package_set" == desktop-file-utils || "${REQUESTED_PACKAGE_SET:-}" == xfce ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -494,13 +494,24 @@ elif [[ "$package_set" == gdk-pixbuf || "$package_set" == ristretto ]]; then
   fi
 elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" == xfce4-taskmanager ||
         "$package_set" == libxres || "$package_set" == xcb-util || "$package_set" == libnotify ||
-        "$package_set" == desktop-file-utils ]]; then
+        "$package_set" == desktop-file-utils || "${REQUESTED_PACKAGE_SET:-}" == xfce ]]; then
+  if [[ -d "$RUNNER_TEMP/browser-inputs/$package_set" ]]; then
+    expected_recipe=$(sha256sum "ports/$package_set/PKGBUILD.vile" | cut -d ' ' -f1)
+    candidates=("$RUNNER_TEMP/browser-inputs/$package_set/"*.pkg.tar.zst)
+    [[ "${#candidates[@]}" == 1 && -f "${candidates[0]}" ]]
+    buildinfo=$(bsdtar -xOf "${candidates[0]}" .BUILDINFO)
+    if grep -Fxq "pkgbuild_sha256sum = $expected_recipe" <<< "$buildinfo"; then
+      restore_browser_package "$package_set"
+      collect_package "$package_set"
+      exit 0
+    fi
+  fi
   for tool in vinix-cc vinix-configure vinix-meson vinix-ninja vinix-run; do
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
   done
   ln -s vinix-cc "$work/bin/vinix-c++"
   case "$package_set" in
-    desktop-file-utils|libnotify|xfce4-taskmanager) setup_meson ;;
+    desktop-file-utils|libnotify|xfce4-taskmanager|libdisplay-info|shared-mime-info) setup_meson ;;
   esac
   sdk=(musl linux-headers)
   case "$package_set" in
@@ -511,6 +522,13 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     xfce4-taskmanager) sdk+=(cairo glib gtk3 libx11 libxfce4ui libxfce4util libxmu xfconf xorgproto) ;;
     libnotify) sdk+=(dbus gdk-pixbuf glib) ;;
     desktop-file-utils) sdk+=(glib) ;;
+    startup-notification) sdk+=(libx11 libxcb xcb-util xorgproto) ;;
+    libdisplay-info) ;;
+    shared-mime-info) sdk+=(glib libxml2) ;;
+    xfce4-appfinder) sdk+=(garcon glib gtk3 libxfce4ui libxfce4util xfconf xorgproto) ;;
+    xfce4-settings) sdk+=(exo garcon glib gtk3 libnotify libx11 libxcursor libxfce4ui
+                         libxfce4util libxi libxrandr xfconf xorgproto) ;;
+    *) printf 'Unsupported Xfce build package: %s\n' "$package_set" >&2; exit 1 ;;
   esac
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   client="$work/sdk-$package_set"
