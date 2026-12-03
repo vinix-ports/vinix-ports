@@ -90,6 +90,7 @@ libice	vinix-ports/libice	1.1.1-2
 libidn2	vinix-ports/libidn2	2.3.7-1
 libjpeg-turbo	vinix-ports/libjpeg-turbo	3.2.1-1
 libksba	vinix-ports/libksba	1.6.7-1
+libltdl	vinix-ports/libltdl	2.5.4-1
 libmd	vinix-ports/libmd	1.1.0-1
 libmpv	vinix-ports/libmpv	0.39.0-1
 libnotify	vinix-ports/libnotify	0.8.9-1
@@ -102,6 +103,7 @@ libseccomp	vinix-ports/libseccomp	2.5.5-3
 libsm	vinix-ports/libsm	1.2.4-1
 libunistring	vinix-ports/libunistring	1.2-2
 libuuid	vinix-ports/libuuid	2.40.4-2
+libvorbis	vinix-ports/libvorbis	1.3.7-1
 libwebp	vinix-ports/libwebp	1.6.0-1
 libwnck3	vinix-ports/libwnck3	43.3-1
 libx11	vinix-ports/libx11	1.8.10-1
