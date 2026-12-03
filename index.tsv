@@ -53,6 +53,7 @@ gtksourceview4	vinix-ports/gtksourceview4	4.8.4-1
 harfbuzz	vinix-ports/harfbuzz	14.5.0-1
 hicolor-icon-theme	vinix-ports/hicolor-icon-theme	0.18-1
 hwdata-pci	vinix-ports/hwdata-pci	0.393-1
+icu	vinix-ports/icu	79.1-1
 iputils-ping	vinix-ports/iputils-ping	20250605-1
 isl25	vinix-ports/isl25	0.25-3
 jansson	vinix-ports/jansson	2.14-1
