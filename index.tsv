@@ -69,6 +69,11 @@ iputils-ping	vinix-ports/iputils-ping	20250605-1
 isl25	vinix-ports/isl25	0.25-3
 jansson	vinix-ports/jansson	2.14-1
 javascriptcoreglib	vinix-ports/javascriptcoreglib	2.54.4-1
+karchive	vinix-ports/karchive	6.32.0-1
+kcodecs	vinix-ports/kcodecs	6.32.0-1
+kdbusaddons	vinix-ports/kdbusaddons	6.32.0-1
+kitemviews	vinix-ports/kitemviews	6.32.0-1
+kwidgetsaddons	vinix-ports/kwidgetsaddons	6.32.0-1
 lcms2	vinix-ports/lcms2	2.19.1-1
 libarchive	vinix-ports/libarchive	3.8.11-1
 libass	vinix-ports/libass	0.17.5-1
