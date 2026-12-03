@@ -53,6 +53,7 @@ gmp	vinix-ports/gmp	6.3.0-3
 gnu-tar	vinix-ports/gnu-tar	1.35-2
 gnupg	vinix-ports/gnupg	2.4.9-1
 gpgme	vinix-ports/gpgme	1.24.1-1
+gst-plugins-base	vinix-ports/gst-plugins-base	1.28.9-1
 gstreamer	vinix-ports/gstreamer	1.28.9-1
 gtk3	vinix-ports/gtk3	3.24.52-1
 gtksourceview4	vinix-ports/gtksourceview4	4.8.4-1
@@ -216,7 +217,7 @@ xcb-util	vinix-ports/xcb-util	0.4.1-1
 xclock	vinix-ports/xclock	1.1.1-1
 xf86-video-fbdev	vinix-ports/xf86-video-fbdev	0.5.1-2
 xfce4-appfinder	vinix-ports/xfce4-appfinder	4.20.0-1
-xfce4-settings	vinix-ports/xfce4-settings	4.20.5-1
+xfce4-settings	vinix-ports/xfce4-settings	4.20.5-2
 xfce4-taskmanager	vinix-ports/xfce4-taskmanager	1.6.0-1
 xfce4-terminal	vinix-ports/xfce4-terminal	1.2.0-1
 xfconf	vinix-ports/xfconf	4.20.0-1
