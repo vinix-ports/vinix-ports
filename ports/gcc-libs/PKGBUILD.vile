@@ -11,7 +11,7 @@ libs := list("libgcc_s.so.1", "libstdc++.so.6", "libatomic.so.1", "libgomp.so.1"
 defpkgbuild(gcc-libs,
   #:pkgname, "gcc-libs",
   #:pkgver, "14.2.0",
-  #:pkgrel, 3,
+  #:pkgrel, 4,
   #:pkgdesc, "GNU C and C++ shared runtime libraries for Vinix",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -57,7 +57,8 @@ defpkgbuild(gcc-libs,
         "--disable-bootstrap", "--with-sysroot=/", string-append("--with-build-sysroot=", root), "--with-native-system-header-dir=/usr/include",
         string-append("--with-gmp=", root, "/usr"), string-append("--with-mpfr=", root, "/usr"), string-append("--with-mpc=", root, "/usr"),
         "--with-system-zlib", "--without-isl", "--disable-multilib", "--disable-nls", "--disable-libstdcxx-pch", "--disable-libsanitizer",
-        "--disable-libquadmath", "--disable-libcc1", "--enable-libatomic", "--enable-libgomp", "--enable-shared", "--enable-threads=posix")))
+        "--disable-libquadmath", "--disable-libcc1", "--enable-libatomic", "--enable-libgomp", "--enable-shared", "--enable-threads=posix",
+        "--enable-symvers=gnu")))
     apply(run, append(list("make"), target-tools, list("configure-gcc", "all-build-libiberty", "all-build-fixincludes",
         "all-libiberty", "all-libcpp", "all-libdecnumber", "all-libbacktrace")))
     ; GCC's fixed-header rules query the compiler's predefined macros and
@@ -80,6 +81,12 @@ defpkgbuild(gcc-libs,
     libraries := append(target-make, list("-o", "maybe-all-target-libgcc", "-o", "all-target-libgcc"))
     apply(run, append(libraries, list(link-flags, "all-target-libstdc++-v3")))
     apply(run, append(libraries, list(string-append("LDFLAGS_FOR_TARGET=", driver-flags), "all-target-libatomic", "all-target-libgomp")))
+  },
+  #:check, fn() {
+    ; The GCC package's public C++ headers enable GNU symbol versioning.
+    ; In particular, <iostream> requires this export even without calling it.
+    run("sh", "-ec", "LC_ALL=C readelf --wide --dyn-syms \"$1\" | grep -F '_ZSt21ios_base_library_initv@@GLIBCXX_3.4.32'",
+        "check-cxx-header-abi", string-append(triplet, "/libstdc++-v3/src/.libs/libstdc++.so.6"))
   },
   #:package, fn() {
     dest := string-append(pkgdir(), "/usr/lib")
