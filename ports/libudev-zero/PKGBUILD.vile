@@ -1,0 +1,27 @@
+defpkgbuild(libudev-zero,
+  #:pkgname, "libudev-zero",
+  #:pkgver, "1.0.5",
+  #:pkgrel, 1,
+  #:pkgdesc, "Daemonless libudev compatibility library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/illiliti/libudev-zero",
+  #:license, "ISC",
+  #:depends, ["musl"],
+  #:provides, ["libudev"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["libudev-zero-1.0.5.tar.gz::https://github.com/illiliti/libudev-zero/archive/refs/tags/1.0.5.tar.gz"],
+  #:sha256sums, ["bf4372f79ddbe6b0e266a3d2994ffac7018a7edf4f87632aecb5176565d96138"],
+  #:build, fn() {
+    run("vinix-meson", "libudev-zero-1.0.5", "build", "--wrap-mode=nodownload",
+        "-Ddefault_library=shared", "-Dsymbol-versioning=enabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "--dynamic", "--version-info", "build/libudev.so.1")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "libudev-zero-1.0.5/LICENSE",
+        string-append(pkgdir(), "/usr/share/licenses/libudev-zero/LICENSE"))
+  })
