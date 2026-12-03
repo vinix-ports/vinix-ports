@@ -1,0 +1,25 @@
+defpkgbuild(iceauth,
+  #:pkgname, "iceauth",
+  #:pkgver, "1.0.11",
+  #:pkgrel, 1,
+  #:pkgdesc, "Manage authorization for X11 Inter-Client Exchange sessions",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.x.org/",
+  #:license, "MIT",
+  #:depends, ["libice"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/app/iceauth-1.0.11.tar.xz"],
+  #:sha256sums, ["9d633cf0d4d1d98e3ef02d18660372958b60a67016e8a72cd04093a8d8f8d4e9"],
+  #:build, fn() {
+    run("vinix-configure", "iceauth-1.0.11/configure")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "iceauth")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("install", "-Dm644", "iceauth-1.0.11/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/iceauth/COPYING"))
+  })

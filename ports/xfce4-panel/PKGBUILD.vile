@@ -15,6 +15,7 @@ defpkgbuild(xfce4-panel,
     run("vinix-configure", "xfce4-panel-4.20.8/configure", "--enable-x11",
         "--disable-wayland", "--disable-dbusmenu-gtk3", "--disable-introspection",
         "--disable-gtk-doc", "--disable-static",
+        string-append("XDT_GEN_VISIBILITY=", srcdir(), "/xfce4-panel-4.20.8/xdt-gen-visibility"),
         "GDBUS_CODEGEN=/usr/bin/gdbus-codegen",
         "GLIB_COMPILE_RESOURCES=/usr/bin/glib-compile-resources")
     run("make", "-j2")

@@ -7,13 +7,15 @@ defpkgbuild(xfce4-session,
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://docs.xfce.org/xfce/xfce4-session/start",
   #:license, "GPL-2.0-or-later",
-  #:depends, ["dbus", "glib", "gtk3", "libice", "libsm", "libwnck3", "libx11", "libxfce4ui", "libxfce4util", "libxfce4windowing", "xfconf", "xinit"],
+  #:depends, ["dbus", "glib", "gtk3", "iceauth", "libice", "libsm", "libwnck3", "libx11",
+    "libxfce4ui", "libxfce4util", "libxfce4windowing", "xfconf", "xinit"],
   #:makedepends, ["linux-headers", "xorgproto"],
   #:source, ["https://archive.xfce.org/src/xfce/xfce4-session/4.20/xfce4-session-4.20.4.tar.bz2"],
   #:sha256sums, ["805c373378d080754d69dd2f20db95cdc066c89a4f024a41435ca0d66571c402"],
   #:build, fn() {
     run("vinix-configure", "xfce4-session-4.20.4/configure", "--enable-x11",
         "--disable-wayland", "--disable-polkit", "--disable-static", "--localstatedir=/var",
+        "ICEAUTH=/usr/bin/iceauth",
         "GDBUS_CODEGEN=/usr/bin/gdbus-codegen",
         "GLIB_COMPILE_RESOURCES=/usr/bin/glib-compile-resources")
     run("make", "-j2")
