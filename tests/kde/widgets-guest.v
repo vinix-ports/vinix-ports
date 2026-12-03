@@ -189,6 +189,9 @@ fn check_demo(demo Demo) ! {
 		os.unsetenv('QT_XCB_GL_INTEGRATION')
 		os.unsetenv('QT_QUICK_BACKEND')
 		os.setenv('QSG_RHI_BACKEND', 'opengl', true)
+		os.setenv('QT_DEBUG_PLUGINS', '1', true)
+		os.setenv('LIBGL_DEBUG', 'verbose', true)
+		os.setenv('QT_LOGGING_RULES', 'qt.qpa.gl=true;qt.rhi.*=true;qt.scenegraph.*=true', true)
 	} else {
 		os.setenv('QT_XCB_GL_INTEGRATION', 'none', true)
 		if demo == .quick_software { os.setenv('QT_QUICK_BACKEND', 'software', true) }
@@ -223,10 +226,15 @@ fn check_demo(demo Demo) ! {
 	}
 	app.set_args(['su', '-m', '-s', '/bin/sh', '-c', command, 'nobody'])
 	println('VINIX QT STARTING ${demo} AS NOBODY')
+	if demo == .quick_opengl {
+		if memory := os.read_file('/proc/meminfo') {
+			println('VINIX QT MEMORY BEFORE APP\n' + memory)
+		}
+	}
 	app.run()
 	println('VINIX QT PROCESS ${app.pid}')
 	defer {
-		app.signal_kill()
+		if app.is_alive() { app.signal_kill() }
 		app.wait()
 		app.close()
 	}
@@ -238,7 +246,10 @@ fn check_demo(demo Demo) ! {
 	println('VINIX QT CHECKING WINDOW TREE')
 	mut window := u64(0)
 	for _ in 0 .. 120 {
-		require(app.is_alive(), 'the Qt application exited before mapping a window')!
+		if !app.is_alive() {
+			app.wait()
+			return error('the Qt application exited ${app.code} before mapping a window')
+		}
 		window = demo_window(display, if demo == .widgets { 'analog' } else { 'vinix quick' }) or { 0 }
 		if window != 0 { break }
 		time.sleep(500 * time.millisecond)
