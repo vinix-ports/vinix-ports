@@ -63,6 +63,13 @@ AArch64 graphics and physical input remain unqualified. The build box holds
 the guest receipts at `/srv/vinix-build/kde-ports/qt-widgets-guest/boot5/SHA256SUMS`
 and the installation logs in `/srv/vinix-build/kde-ports/public-qt-frameworks/`.
 
+GCC runtime `14.2.0-5` restores the exported C++ ABI and exception-unwind
+headers. Its library-thrown and local exception tests passed on both target
+architectures in the build SDKs at source revision `3cb7602`; the packaged
+x86_64 compiler passed the same checks. Receipts are under
+`/srv/vinix-build/kde-ports/runtime-abi-repack/`. Qt and Frameworks are being
+relinked with the same header correction before further desktop qualification.
+
 ## Build and publish a package
 
 1. Edit `ports/<package>/PKGBUILD.vile`. Pin the sources and their checksums,
@@ -88,6 +95,9 @@ to the target architecture and point `VPAC_MAKEPKG_ROOT` and `VPAC_MAKEPKG_DB`
 at the SDK's root and database. With the build helpers on `PATH`, run
 `vpac --native-build path/to/PKGBUILD.vile path/to/result.txt`. `result.txt`
 contains the archive path. Reuse a verified archive when its inputs match.
+For a relink, `VINIX_CMAKE_CHECKPOINT` can name the original workspace's `src`
+directory. The CMake helper compares the patched source trees and checks the
+original architecture and SDK before reusing objects; package checks still run.
 [Host tools](https://github.com/vinix-ports/vpac/releases) ·
 [CI build environments](.github/workflows/busybox-build.sh) ·
 [Dependency order](tools/build-order.v)
