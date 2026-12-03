@@ -52,9 +52,17 @@ Xorg display and input devices need separate coverage.
 
 ## KDE progress
 
-Qt 6.12.1 Base and SVG, plus KArchive, KCodecs, KDBusAddons, KItemViews and
-KWidgetsAddons 6.32.0 are available for both architectures. Plasma, KDE Gear
-and a KDE ISO are still being prepared.
+Qt 6.12.1 Base, SVG and Shader Tools, plus KArchive, KCodecs, KDBusAddons,
+KItemViews and KWidgetsAddons 6.32.0 are available for both architectures.
+Plasma, KDE Gear and a KDE ISO are still being prepared.
+
+The x86_64 build candidates include Qt Declarative and Qt 5 Compatibility,
+KConfig, KCoreAddons, KI18n and KCompletion. They still need their AArch64
+builds, release signatures and publication. The build box holds the archives
+under `/srv/vinix-build/kde-ports/artifacts/x86_64/`. An SDK containing
+KConfig, KCoreAddons and KI18n passed the ownership and ELF dependency checks
+for all 83 installed packages; its source receipts and logs are under
+`/srv/vinix-build/kde-ports/kf-next-sdk/`.
 
 The x86_64 Qt Widgets fixture at source revision `baa382f` painted and repainted
 the upstream analog clock on framebuffer Xorg as an ordinary account. Fresh
@@ -67,8 +75,9 @@ GCC runtime `14.2.0-5` restores the exported C++ ABI and exception-unwind
 headers. Its library-thrown and local exception tests passed on both target
 architectures in the build SDKs at source revision `3cb7602`; the packaged
 x86_64 compiler passed the same checks. Receipts are under
-`/srv/vinix-build/kde-ports/runtime-abi-repack/`. Qt and Frameworks are being
-relinked with the same header correction before further desktop qualification.
+`/srv/vinix-build/kde-ports/runtime-abi-repack/`. The published Qt and Frameworks
+packages now include that header correction. Their public-feed installation
+receipts are under `/srv/vinix-build/kde-ports/public-qt-corrections/`.
 
 ## Build and publish a package
 
