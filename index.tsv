@@ -52,6 +52,7 @@ gmp	vinix-ports/gmp	6.3.0-3
 gnu-tar	vinix-ports/gnu-tar	1.35-2
 gnupg	vinix-ports/gnupg	2.4.9-1
 gpgme	vinix-ports/gpgme	1.24.1-1
+gstreamer	vinix-ports/gstreamer	1.28.9-1
 gtk3	vinix-ports/gtk3	3.24.52-1
 gtksourceview4	vinix-ports/gtksourceview4	4.8.4-1
 harfbuzz	vinix-ports/harfbuzz	14.5.0-1
