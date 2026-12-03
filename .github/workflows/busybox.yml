@@ -327,7 +327,7 @@ jobs:
       VPAC_TARGET_ARCH: ${{ matrix.arch }}
       MAKEFLAGS: -j2
       LC_ALL: C.UTF-8
-      NEEDS_QT_HOST: ${{ startsWith(matrix.package_set, 'qt6-') || contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kcrash","kwindowsystem","kitemmodels","threadweaver","syntax-highlighting","kglobalaccel","kservice","knotifications"]'), matrix.package_set) }}
+      NEEDS_QT_HOST: ${{ startsWith(matrix.package_set, 'qt6-') || contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kcrash","kwindowsystem","kitemmodels","threadweaver","syntax-highlighting","kglobalaccel","kservice","knotifications","breeze-icons"]'), matrix.package_set) }}
       NEEDS_QT_LINGUIST: ${{ contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kwindowsystem","syntax-highlighting","kglobalaccel","kservice"]'), matrix.package_set) }}
       NEEDS_QT_SHADERS: ${{ contains(fromJSON('["qt6-qtshadertools","qt6-qtdeclarative","qt6-qt5compat","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kwindowsystem","kitemmodels","syntax-highlighting","kservice","knotifications"]'), matrix.package_set) }}
       NEEDS_QT_QML: ${{ contains(fromJSON('["qt6-qtdeclarative","qt6-qt5compat","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kwindowsystem","kitemmodels","syntax-highlighting","kservice","knotifications"]'), matrix.package_set) }}
@@ -389,6 +389,9 @@ jobs:
           fi
           if [[ "$REQUESTED_PACKAGE_SET" == kde ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends m4 ninja-build
+          fi
+          if [[ "$PACKAGE_SET" == breeze-icons ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends python3-lxml
           fi
           if [[ "$PACKAGE_SET" =~ ^llvm(17|18|19|20|21|22|23)$ ]]; then
             # These are disposable hosted runners. Remove unused preinstalled

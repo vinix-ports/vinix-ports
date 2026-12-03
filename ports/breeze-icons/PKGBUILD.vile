@@ -1,0 +1,41 @@
+defpkgbuild(breeze-icons,
+  #:pkgname, "breeze-icons",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Breeze light and dark icons, generated sizes and Qt icon resource library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/breeze-icons",
+  #:license, "LGPL-3.0-or-later AND LGPL-2.0-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/breeze-icons-6.32.0.tar.xz", "host-tools.v"],
+  #:sha256sums, ["3e14087f180ece104dbf9cb23f2c7140759b9dd7c35d8d9defdfcfdee538628f",
+                 "0d1999b9b72b0f40634e6cf7f1eb4c5f65730b1e87537699e83ec62d45a6b16b"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("Breeze Icons requires matching Qt host tools and Python lxml") }
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "breeze-host-tools", "host-tools.v")
+    run("./breeze-host-tools", "breeze-icons-6.32.0", "native-generators")
+    run("vinix-cmake", "breeze-icons-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DKF6_HOST_TOOLING=", srcdir(), "/native-generators/build"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DPython_EXECUTABLE=/usr/bin/python3", "-DWITH_ICON_GENERATION=ON",
+        "-DWITH_ICONS_LIBRARY=ON", "-DSKIP_INSTALL_ICONS=OFF", "-DBINARY_ICONS_RESOURCE=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6BreezeIcons.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6BreezeIcons.so")
+    run("test", "-s", "build/icons/breeze-icons.rcc")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/share/icons/breeze/index.theme"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/icons/breeze-dark/index.theme"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/breeze-icons"))
+    run("cp", "breeze-icons-6.32.0/COPYING-ICONS", "breeze-icons-6.32.0/COPYING.LIB", string-append(pkgdir(), "/usr/share/licenses/breeze-icons/"))
+  })
