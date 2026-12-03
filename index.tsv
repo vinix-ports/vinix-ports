@@ -192,6 +192,7 @@ pixman	vinix-ports/pixman	0.43.4-1
 pkgconf	vinix-ports/pkgconf	2.3.0-2
 plasma-wayland-protocols	vinix-ports/plasma-wayland-protocols	1.23.0-1
 qt6-qtbase	vinix-ports/qt6-qtbase	6.12.1-1
+qt6-qtshadertools	vinix-ports/qt6-qtshadertools	6.12.1-2
 qt6-qtsvg	vinix-ports/qt6-qtsvg	6.12.1-1
 readline	vinix-ports/readline	8.2.13-1
 ristretto	vinix-ports/ristretto	0.14.0-1
