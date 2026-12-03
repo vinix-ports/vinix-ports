@@ -7,6 +7,11 @@ arm := string=?(arch, "aarch64")
 libc := if arm { "musl>=1.2.6-4" } else { "musl" }
 triplet := string-append(arch, "-linux-musl")
 libs := list("libgcc_s.so.1", "libstdc++.so.6", "libatomic.so.1", "libgomp.so.1")
+runtime-make := fn(args) {
+  apply(run, append(list("sh", "-ec",
+    "\"$@\" || { status=$?; for file in */libgcc/config.log */libstdc++-v3/config.log */libatomic/config.log */libgomp/config.log; do if test -f \"$file\"; then printf '\\n%s\\n' \"$file\"; grep -n -C12 -E 'error:|failed program|cannot create' \"$file\" || tail -n 60 \"$file\"; fi; done; exit \"$status\"; }",
+    "gcc-runtime-make"), args))
+}
 
 defpkgbuild(gcc-libs,
   #:pkgname, "gcc-libs",
@@ -46,9 +51,11 @@ defpkgbuild(gcc-libs,
            "AR_FOR_BUILD=ar", "RANLIB_FOR_BUILD=ranlib",
            string-append("AR=", prefix, "ar"), string-append("AS=", prefix, "as"),
            string-append("LD=", prefix, "ld"), string-append("NM=", prefix, "nm"),
+           string-append("OBJDUMP=", prefix, "objdump"), string-append("READELF=", prefix, "readelf"),
            string-append("RANLIB=", prefix, "ranlib"), string-append("STRIP=", prefix, "strip"),
            string-append("AR_FOR_TARGET=", prefix, "ar"), string-append("AS_FOR_TARGET=", prefix, "as"),
            string-append("LD_FOR_TARGET=", prefix, "ld"), string-append("NM_FOR_TARGET=", prefix, "nm"),
+           string-append("OBJDUMP_FOR_TARGET=", prefix, "objdump"), string-append("READELF_FOR_TARGET=", prefix, "readelf"),
            string-append("RANLIB_FOR_TARGET=", prefix, "ranlib"), string-append("STRIP_FOR_TARGET=", prefix, "strip"))
     apply(run, append(list("env", "CC=vinix-cc", "CXX=vinix-c++", "CC_FOR_BUILD=gcc", "CXX_FOR_BUILD=g++",
         "CFLAGS=-O1 -g0", string-append("CFLAGS_FOR_TARGET=", target-flags), string-append("CXXFLAGS_FOR_TARGET=", target-flags)), target-tools,
@@ -67,7 +74,7 @@ defpkgbuild(gcc-libs,
         target-tools, list("GENERATOR_CFLAGS=-O2 -g0", "libgcc-support", "tm.h", "options.h", "insn-constants.h", "insn-modes.h", "insn-modes-inline.h")))
     target-make := append(list("make", "-o", "maybe-all-gcc", "-o", "all-gcc", "CC_FOR_TARGET=vinix-cc", "GCC_FOR_TARGET=vinix-cc",
         "CXX_FOR_TARGET=vinix-c++", "RAW_CXX_FOR_TARGET=vinix-c++"), target-tools)
-    apply(run, append(target-make, list(string-append("LDFLAGS_FOR_TARGET=", driver-flags), "all-target-libgcc")))
+    runtime-make(append(target-make, list(string-append("LDFLAGS_FOR_TARGET=", driver-flags), "all-target-libgcc")))
     ; The stage-one musl specs normally select static compiler support.
     ; Link libstdc++ to the shared unwinder built in the preceding step.
     support := string-append(srcdir(), "/", triplet, "/libgcc")
@@ -79,8 +86,8 @@ defpkgbuild(gcc-libs,
     ; Preserve the completed unwinder. Recursing into libgcc with its own
     ; shared object on the link line produces a self-dependent library.
     libraries := append(target-make, list("-o", "maybe-all-target-libgcc", "-o", "all-target-libgcc"))
-    apply(run, append(libraries, list(link-flags, "all-target-libstdc++-v3")))
-    apply(run, append(libraries, list(string-append("LDFLAGS_FOR_TARGET=", driver-flags), "all-target-libatomic", "all-target-libgomp")))
+    runtime-make(append(libraries, list(link-flags, "all-target-libstdc++-v3")))
+    runtime-make(append(libraries, list(string-append("LDFLAGS_FOR_TARGET=", driver-flags), "all-target-libatomic", "all-target-libgomp")))
   },
   #:check, fn() {
     ; The GCC package's public C++ headers enable GNU symbol versioning.

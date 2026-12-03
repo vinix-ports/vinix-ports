@@ -588,6 +588,7 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     # The Ubuntu builder and the musl target share an architecture, but their
     # executable formats require different loaders and configure must cross-build.
     export VINIX_GCC_BUILD_TRIPLET="$VPAC_TARGET_ARCH-linux-gnu"
+    export VINIX_REAL_CC=gcc-14
   fi
   build_package "$package_set"
 elif [[ "$package_set" == vox ]]; then
