@@ -102,6 +102,7 @@ libpng	vinix-ports/libpng	1.6.59-2
 libpsl	vinix-ports/libpsl	0.21.5-1
 libseccomp	vinix-ports/libseccomp	2.5.5-3
 libsm	vinix-ports/libsm	1.2.4-1
+libudev-zero	vinix-ports/libudev-zero	1.0.5-1
 libunistring	vinix-ports/libunistring	1.2-2
 libuuid	vinix-ports/libuuid	2.40.4-2
 libvorbis	vinix-ports/libvorbis	1.3.7-1
