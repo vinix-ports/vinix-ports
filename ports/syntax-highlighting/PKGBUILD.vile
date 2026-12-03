@@ -1,0 +1,42 @@
+defpkgbuild(syntax-highlighting,
+  #:pkgname, "syntax-highlighting",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE syntax highlighting, language definitions, themes, QML bindings and command-line highlighter",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/syntax-highlighting",
+  #:license, "MIT",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/syntax-highlighting-6.32.0.tar.xz", "indexer-host.v"],
+  #:sha256sums, ["561d01001509299ad0578a02365e6bc714f2799724ac5980bc021c1ec2a44a67",
+                 "77b43feb15411c9a1a1c3eedab095e66557575e4cc886649e48a920b040c02b0"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("Syntax highlighting requires matching Qt and QML host tools") }
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "indexer-host", "indexer-host.v")
+    run("./indexer-host", "syntax-highlighting-6.32.0", "native-indexer")
+    run("vinix-cmake", "syntax-highlighting-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        string-append("-DKATEHIGHLIGHTINGINDEXER_EXECUTABLE=", srcdir(), "/native-indexer/build/katehighlightingindexer"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKSYNTAXHIGHLIGHTING_USE_GUI=ON", "-DQRC_SYNTAX=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6SyntaxHighlighting.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6SyntaxHighlighting.so")
+    run("test", "-s", "build/data/index.katesyntax")
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/bin", "build/bin/ksyntaxhighlighter6", "--list")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/syntaxhighlighting/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/syntax-highlighting"))
+    run("cp", "-R", "syntax-highlighting-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/syntax-highlighting/"))
+  })
