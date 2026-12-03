@@ -1,0 +1,36 @@
+defpkgbuild(kxmlgui,
+  #:pkgname, "kxmlgui",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE XML-based application windows, menus, toolbars and shortcut editors",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kxmlgui",
+  #:license, "LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "kcoreaddons>=6.32.0-1", "kitemviews>=6.32.0-2", "kconfig>=6.32.0-1", "kconfigwidgets>=6.32.0-1", "kguiaddons>=6.32.0-1", "ki18n>=6.32.0-1", "kiconthemes>=6.32.0-1", "kwidgetsaddons>=6.32.0-2", "kglobalaccel>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kxmlgui-6.32.0.tar.xz"],
+  #:sha256sums, ["3b9be65d4f30e372bc9b77321da5a31dec9fe997a946a6a8a03b64377856ab38"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("KXmlGui requires matching Qt host tools") }
+    run("vinix-cmake", "kxmlgui-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DUSE_DBUS=ON", "-DFORCE_DISABLE_KGLOBALACCEL=OFF", "-DBUILD_PYTHON_BINDINGS=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6XmlGui.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6XmlGui.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6XmlGui/KF6XmlGuiConfig.cmake"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kxmlgui"))
+    run("cp", "-R", "kxmlgui-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kxmlgui/"))
+  })
