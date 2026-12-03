@@ -1,0 +1,26 @@
+defpkgbuild(libxfce4util,
+  #:pkgname, "libxfce4util",
+  #:pkgver, "4.20.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Core non-graphical utilities for Xfce applications",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gitlab.xfce.org/xfce/libxfce4util",
+  #:license, "LGPL-2.0-or-later",
+  #:depends, ["glib"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"],
+  #:sha256sums, ["84bfc4daab9e466193540c3665eee42b2cf4d24e3f38fc3e8d1e0a2bebe3b8f1"],
+  #:build, fn() {
+    run("vinix-configure", "libxfce4util-4.20.1/configure", "--disable-static", "--disable-gtk-doc",
+        "--disable-introspection", "--disable-vala", "--disable-nls", "--localstatedir=/var")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "libxfce4util/.libs/libxfce4util.so.7")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("install", "-Dm644", "libxfce4util-4.20.1/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxfce4util/COPYING"))
+  })

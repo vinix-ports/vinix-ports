@@ -15,7 +15,7 @@ package_set="${1:-busybox}"
    "$package_set" == firefox || "$package_set" == browser-support || "$package_set" == archive-tools ||
    "$package_set" == gnu-tar || "$package_set" == mousepad || "$package_set" == icu ||
    "$package_set" == libjpeg-turbo || "$package_set" == libwebp || "$package_set" == javascriptcoreglib ||
-   "$package_set" == vox ]]
+   "$package_set" == vox || "$package_set" == libexif || "$package_set" == libxfce4util ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -466,7 +466,7 @@ elif [[ "$package_set" == vox ]]; then
   release_packages=(vox)
   build_package vox
 elif [[ "$package_set" == icu || "$package_set" == libjpeg-turbo || "$package_set" == libwebp ||
-        "$package_set" == javascriptcoreglib ]]; then
+        "$package_set" == javascriptcoreglib || "$package_set" == libexif || "$package_set" == libxfce4util ]]; then
   if [[ "$package_set" == icu && -d "$RUNNER_TEMP/browser-inputs/icu" ]]; then
     restore_browser_package icu
     collect_package icu
@@ -480,15 +480,16 @@ elif [[ "$package_set" == icu || "$package_set" == libjpeg-turbo || "$package_se
   client="$work/sdk-$package_set"
   sdk=(musl linux-headers)
   if [[ "$package_set" == icu || "$package_set" == javascriptcoreglib ]]; then sdk+=(gcc); fi
-  if [[ "$package_set" == javascriptcoreglib ]]; then sdk+=(libffi pcre2 zlib); fi
+  if [[ "$package_set" == javascriptcoreglib || "$package_set" == libxfce4util ]]; then sdk+=(libffi pcre2 zlib); fi
   feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot "${sdk[@]}"
   export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
-  if [[ "$package_set" == javascriptcoreglib ]]; then
+  if [[ "$package_set" == javascriptcoreglib || "$package_set" == libxfce4util ]]; then
     feed keys "$work/keys"
-    sdk=(glib icu)
+    sdk=(glib)
+    if [[ "$package_set" == javascriptcoreglib ]]; then sdk+=(icu); fi
     load_released_packages "${sdk[@]}"
     include_sdk_archives "$client/cache"
-    install_sdk javascriptcoreglib "${sdk[@]}"
+    install_sdk "$package_set" "${sdk[@]}"
   fi
   if [[ "$package_set" == icu || "$package_set" == javascriptcoreglib ]]; then
     export VINIX_REAL_CC=gcc-14 VINIX_REAL_CXX=g++-14
