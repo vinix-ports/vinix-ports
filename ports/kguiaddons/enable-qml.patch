@@ -1,0 +1,20 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -45,6 +45,7 @@
+ set(REQUIRED_QT_VERSION 6.10.0)
+ 
+ find_package(Qt6Gui ${REQUIRED_QT_VERSION} REQUIRED NO_MODULE)
++find_package(Qt6Qml ${REQUIRED_QT_VERSION} REQUIRED NO_MODULE)
+ 
+ if (WITH_WAYLAND)
+     # Qt6GuiPrivate  must be found before Qt6WaylandClient
+--- a/KF6GuiAddonsConfig.cmake.in
++++ b/KF6GuiAddonsConfig.cmake.in
+@@ -5,6 +5,7 @@
+ 
+ include(CMakeFindDependencyMacro)
+ find_dependency(Qt6Gui @REQUIRED_QT_VERSION@)
++find_dependency(Qt6Qml @REQUIRED_QT_VERSION@)
+ 
+ if (NOT @BUILD_SHARED_LIBS@)
+     if (@WITH_X11@)

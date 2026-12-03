@@ -151,7 +151,7 @@ load_released_packages() {
     [[ "$selected" == "$name" && "$repository" == "vinix-ports/$name" ]]
     arch="$VPAC_TARGET_ARCH"
     case "$name" in
-      ca-certificates-bundle|font-dejavu|hicolor-icon-theme|vinix-accounts|vinix-filesystem) arch=any ;;
+      ca-certificates-bundle|font-dejavu|hicolor-icon-theme|iso-codes|wayland-protocols|vinix-accounts|vinix-filesystem) arch=any ;;
     esac
     filename="$name-$version-$arch.pkg.tar.zst"
     base_url="https://github.com/$repository/releases/download/$version"

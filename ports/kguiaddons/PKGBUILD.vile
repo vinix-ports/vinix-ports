@@ -1,0 +1,40 @@
+defpkgbuild(kguiaddons,
+  #:pkgname, "kguiaddons",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE colors, fonts, clipboard, key state and QML GUI utilities",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://community.kde.org/Frameworks",
+  #:license, "LGPL-2.1-only OR LGPL-3.0-only",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "libx11", "libxcb", "wayland"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "wayland-protocols>=1.49-1", "plasma-wayland-protocols>=1.23.0-1"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kguiaddons-6.32.0.tar.xz", "enable-qml.patch"],
+  #:sha256sums, ["ea1bf879d181e498d1786451234a0e58827f35cfb4c667661412cd551741e81a", "d8fc8ae9250f7b74d0eeb8e0b6a0240e9b4eff75462b90a1dfef80a9954ce88a"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-d", "kguiaddons-6.32.0", "-p1", "-i", "../enable-qml.patch")
+  },
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("KGuiAddons requires matching Qt, QML and Wayland host tools") }
+    run("vinix-cmake", "kguiaddons-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DBUILD_PYTHON_BINDINGS=OFF", "-DWITH_X11=ON", "-DWITH_WAYLAND=ON", "-DUSE_DBUS=ON",
+        "-DBUILD_GEO_SCHEME_HANDLER=ON", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6GuiAddons.so")
+    run("readelf", "-d", "build/bin/kde-geo-uri-handler")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6GuiAddons.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/guiaddons/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kguiaddons"))
+    run("cp", "-R", "kguiaddons-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kguiaddons/"))
+  })
