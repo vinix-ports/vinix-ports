@@ -1,13 +1,13 @@
 defpkgbuild(qt6-qtshadertools,
   #:pkgname, "qt6-qtshadertools",
   #:pkgver, "6.12.1",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Qt shader processing library and shader baker",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.qt.io/",
   #:license, "LGPL-3.0-only AND LGPL-2.1-or-later AND GPL-3.0-only WITH Qt-GPL-exception-1.0",
-  #:depends, ["qt6-qtbase=6.12.1-1", "gcc-libs>=14.2.0-4"],
+  #:depends, ["qt6-qtbase>=6.12.1-1", "gcc-libs>=14.2.0-5"],
   #:makedepends, ["gcc", "linux-headers"],
   #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtshadertools-everywhere-src-6.12.1.tar.xz"],
   #:sha256sums, ["f8c5b9c91eca0927198918c537d1b4d515f96dc9a3b178a88a1ff1d2f85c7877"],
@@ -17,13 +17,17 @@ defpkgbuild(qt6-qtshadertools,
       error("Qt Shader Tools requires matching Qt host tools in QT_HOST_PATH")
     }
     run("vinix-cmake", "qtshadertools-everywhere-src-6.12.1", "build",
-        string-append("-DQT_HOST_PATH=", host), "-DQT_FORCE_BUILD_TOOLS=ON",
+        string-append("-DQT_HOST_PATH=", host),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DQT_FORCE_BUILD_TOOLS=ON",
         "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF", "-DBUILD_WITH_PCH=OFF",
         "-DINSTALL_BINDIR=lib/qt6/bin")
     run("cmake", "--build", "build", "--parallel", "2")
   },
   #:check, fn() {
     run("readelf", "-d", "build/lib/libQt6ShaderTools.so")
+    run("sh", "-ec", "LC_ALL=C readelf --program-headers --wide \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/lib/libQt6ShaderTools.so")
     run("vinix-run", "--library-path", "build/lib", "build/lib/qt6/bin/qsb", "--help")
   },
   #:package, fn() {

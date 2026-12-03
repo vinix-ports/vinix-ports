@@ -1,13 +1,13 @@
 defpkgbuild(kcodecs,
   #:pkgname, "kcodecs",
   #:pkgver, "6.32.0",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "KDE Frameworks character encoding and mail codec utilities",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://community.kde.org/Frameworks",
   #:license, "LGPL-2.1-only AND LGPL-2.1-or-later",
-  #:depends, ["qt6-qtbase=6.12.1-1"],
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-1"],
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
   #:source, ["https://download.kde.org/stable/frameworks/6.32/kcodecs-6.32.0.tar.xz"],
   #:sha256sums, ["2fc1ab6900df8488fe69811fde58ab37c7c6fdf6c1f1b32a01c20f3b3d9f6d9c"],
@@ -18,6 +18,9 @@ defpkgbuild(kcodecs,
     }
     run("vinix-cmake", "kcodecs-6.32.0", "build",
         string-append("-DQT_HOST_PATH=", host),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr",
         string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
         "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
         "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
@@ -25,6 +28,7 @@ defpkgbuild(kcodecs,
   },
   #:check, fn() {
     run("readelf", "-d", "build/bin/libKF6Codecs.so")
+    run("sh", "-ec", "LC_ALL=C readelf --program-headers --wide \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6Codecs.so")
   },
   #:package, fn() {
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")

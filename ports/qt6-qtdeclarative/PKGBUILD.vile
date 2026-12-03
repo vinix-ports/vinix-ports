@@ -7,7 +7,7 @@ defpkgbuild(qt6-qtdeclarative,
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.qt.io/",
   #:license, "LGPL-2.1-only AND LGPL-3.0-only AND GPL-3.0-only WITH Qt-GPL-exception-1.0",
-  #:depends, ["qt6-qtbase=6.12.1-1", "qt6-qtshadertools=6.12.1-1", "gcc-libs>=14.2.0-4"],
+  #:depends, ["qt6-qtbase>=6.12.1-1", "qt6-qtshadertools>=6.12.1-2", "gcc-libs>=14.2.0-5"],
   #:makedepends, ["gcc", "linux-headers"],
   #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtdeclarative-everywhere-src-6.12.1.tar.xz",
              "revert-dad91592e609364231decaba771418d2d48d4910.patch"],
@@ -23,7 +23,10 @@ defpkgbuild(qt6-qtdeclarative,
       error("Qt Declarative requires matching QML and shader host tools in QT_HOST_PATH")
     }
     run("vinix-cmake", "qtdeclarative-everywhere-src-6.12.1", "build",
-        string-append("-DQT_HOST_PATH=", host), "-DQT_FORCE_BUILD_TOOLS=ON",
+        string-append("-DQT_HOST_PATH=", host),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DQT_FORCE_BUILD_TOOLS=ON",
         "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF", "-DBUILD_WITH_PCH=OFF",
         "-DINSTALL_BINDIR=lib/qt6/bin", "-DINSTALL_QMLDIR=lib/qt6/qml",
         "-DINSTALL_PLUGINSDIR=lib/qt6/plugins")
@@ -31,6 +34,7 @@ defpkgbuild(qt6-qtdeclarative,
   },
   #:check, fn() {
     run("readelf", "-d", "build/lib/libQt6Qml.so")
+    run("sh", "-ec", "LC_ALL=C readelf --program-headers --wide \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/lib/libQt6Qml.so")
     run("readelf", "-d", "build/lib/libQt6Quick.so")
     run("readelf", "-d", "build/lib/libQt6QuickControls2.so")
     run("vinix-run", "--library-path", "build/lib", "build/lib/qt6/libexec/qmlcachegen", "--help")

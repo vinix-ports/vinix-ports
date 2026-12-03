@@ -3,14 +3,14 @@ qtbase-source := "qtbase-everywhere-src-6.12.1"
 defpkgbuild(qt6-qtbase,
   #:pkgname, "qt6-qtbase",
   #:pkgver, "6.12.1",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Qt 6 Core, GUI, Widgets, Network, SQL and the XCB platform plugin",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.qt.io/",
   #:license, "LGPL-3.0-only AND LGPL-2.1-or-later AND GPL-3.0-only WITH Qt-GPL-exception-1.0",
   #:depends, [
-    "at-spi2-core", "brotli", "dbus", "fontconfig", "freetype", "gcc-libs", "glib",
+    "at-spi2-core", "brotli", "dbus", "fontconfig", "freetype", "gcc-libs>=14.2.0-5", "glib",
     "harfbuzz", "hicolor-icon-theme", "icu", "libjpeg-turbo", "libpng", "libx11",
     "libxcb", "libxext", "libxkbcommon", "libxrender", "libsm", "libice", "mesa",
     "openssl", "pcre2", "shared-mime-info", "sqlite", "wayland", "xcb-util", "xcb-util-cursor",
@@ -49,6 +49,9 @@ defpkgbuild(qt6-qtbase,
     run("test", "-x", string-append(host, "/bin/qdbusxml2cpp"))
     run("test", "-x", string-append(host, "/libexec/qtwaylandscanner"))
     run("vinix-cmake", qtbase-source, "target-build", string-append("-DQT_HOST_PATH=", host),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr",
         "-DQT_FORCE_BUILD_TOOLS=ON", "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF",
         "-DBUILD_WITH_PCH=OFF", "-DINSTALL_ARCHDATADIR=lib/qt6", "-DINSTALL_BINDIR=lib/qt6/bin",
         "-DINSTALL_DATADIR=share/qt6", "-DINSTALL_INCLUDEDIR=include/qt6",
@@ -62,6 +65,7 @@ defpkgbuild(qt6-qtbase,
   },
   #:check, fn() {
     run("readelf", "-d", "target-build/lib/libQt6Core.so")
+    run("sh", "-ec", "LC_ALL=C readelf --program-headers --wide \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "target-build/lib/libQt6Core.so")
     run("readelf", "-d", "target-build/lib/qt6/plugins/platforms/libqxcb.so")
   },
   #:package, fn() {
