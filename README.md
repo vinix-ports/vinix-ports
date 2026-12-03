@@ -52,17 +52,25 @@ Xorg display and input devices need separate coverage.
 
 ## KDE progress
 
-Qt 6.12.1 Base, SVG and Shader Tools, plus KArchive, KCodecs, KDBusAddons,
-KItemViews and KWidgetsAddons 6.32.0 are available for both architectures.
+Qt 6.12.1 Base, SVG, Shader Tools, Declarative and Qt 5 Compatibility,
+plus KArchive, KCodecs, KDBusAddons, KItemViews, KWidgetsAddons, KConfig,
+KCoreAddons, KI18n, KGuiAddons and KCompletion 6.32.0 are signed, published
+and indexed for both architectures. Wayland protocols are updated to 1.49.
 Plasma, KDE Gear and a KDE ISO are still being prepared.
 
-The x86_64 build candidates include Qt Declarative and Qt 5 Compatibility,
-KConfig, KCoreAddons, KI18n and KCompletion. They still need their AArch64
-builds, release signatures and publication. The build box holds the archives
-under `/srv/vinix-build/kde-ports/artifacts/x86_64/`. An SDK containing
-KConfig, KCoreAddons and KI18n passed the ownership and ELF dependency checks
-for all 83 installed packages; its source receipts and logs are under
-`/srv/vinix-build/kde-ports/kf-next-sdk/`.
+Public-feed installs including Declarative, Compatibility, KConfig,
+KCoreAddons, KI18n and KGuiAddons passed strict ownership and ELF dependency
+checks: 87 signed package records on each architecture. Logs are under
+`/srv/vinix-build/kde-ports/public-kf-core/`.
+
+The x86_64 Qt Quick software fixture painted text, repainted at two sizes,
+animated and responded to an XTest click on Vinix framebuffer Xorg as an
+ordinary account, using the packaged DejaVu fonts. Fixture sources are at
+`db1e1ee`; the complete guest artifacts and checksums are under
+`/srv/vinix-build/kde-ports/qt-quick-guest/software-fonts/`. The OpenGL variant
+exited before mapping a window; its cause is not established. These fixtures
+do not qualify Plasma, physical input or AArch64 graphics. The Linux/Xvfb
+reference runner is a separate diagnostic.
 
 The x86_64 Qt Widgets fixture at source revision `baa382f` painted and repainted
 the upstream analog clock on framebuffer Xorg as an ordinary account. Fresh
@@ -78,6 +86,20 @@ x86_64 compiler passed the same checks. Receipts are under
 `/srv/vinix-build/kde-ports/runtime-abi-repack/`. The published Qt and Frameworks
 packages now include that header correction. Their public-feed installation
 receipts are under `/srv/vinix-build/kde-ports/public-qt-corrections/`.
+
+## LLVM suites and Firefox
+
+The `llvm17` through `llvm23` recipes build Clang, clang-tools-extra and LLD,
+with all stable target backends, under `/usr/lib/llvm-<major>`. Versioned
+commands allow the suites to coexist with each other and the existing Mesa
+LLVM runtime packages. Each suite checks target versions and compiles, links
+and runs C and C++ exception probes against the build SDK. These checks do
+not establish compiler operation inside Vinix.
+
+[The initial fourteen LLVM jobs](https://github.com/vinix-ports/vinix-ports/actions/runs/47203414132)
+and [Firefox's SDK-corrected build](https://github.com/vinix-ports/vinix-ports/actions/runs/47202228161)
+are running on hosted builders. They are not yet published packages. The
+LLVM source pins are maintained in `tools/generate-llvm-ports.v`.
 
 ## Build and publish a package
 
