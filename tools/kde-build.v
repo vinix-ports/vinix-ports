@@ -16,6 +16,9 @@ fn checked(args []string) ! {
 }
 
 fn build(recipe string, client string, work string) ! {
+	if C.getuid() == 0 {
+		return error('run kde-build as an unprivileged build user; the SDK may remain owned by root')
+	}
 	arch := os.uname().machine
 	root := client + '/root'
 	if arch !in ['x86_64', 'aarch64'] || os.exists(work)
