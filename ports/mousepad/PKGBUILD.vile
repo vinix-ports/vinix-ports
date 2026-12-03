@@ -1,0 +1,34 @@
+defpkgbuild(mousepad,
+  #:pkgname, "mousepad",
+  #:pkgver, "0.7.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xfce text editor with syntax highlighting",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/apps/mousepad/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["gtk3", "glib", "gtksourceview4", "hicolor-icon-theme", "font-dejavu", "vinix-release-x11"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://archive.xfce.org/src/apps/mousepad/0.7/mousepad-0.7.0.tar.xz",
+             "private-gsettings-schema.patch"],
+  #:sha256sums, ["e86c59feb08126d4cace368432c16b2dee8e519aaca8a9d2b409ae1cdd200802",
+                 "5076121809c0a25430baaae4136d512deb5319e377e2f8e655cddedec236e3be"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "mousepad-0.7.0", "-i", "../private-gsettings-schema.patch")
+  },
+  #:build, fn() {
+    run("vinix-meson", "mousepad-0.7.0", "build", "--wrap-mode=nodownload", "-Dgtksourceview4=enabled",
+        "-Dkeyfile-settings=true", "-Dpolkit=disabled", "-Dgspell-plugin=disabled", "-Dshortcuts-plugin=disabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("glib-compile-schemas", "--strict", "--dry-run", "mousepad-0.7.0/mousepad")
+    run("readelf", "-d", "build/mousepad/mousepad")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("glib-compile-schemas", "--strict", string-append(pkgdir(), "/usr/share/mousepad/schemas"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/mousepad/schemas/gschemas.compiled"))
+    run("install", "-Dm644", "mousepad-0.7.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/mousepad/COPYING"))
+  })

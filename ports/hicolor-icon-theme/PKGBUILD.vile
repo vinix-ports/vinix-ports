@@ -1,0 +1,20 @@
+defpkgbuild(hicolor-icon-theme,
+  #:pkgname, "hicolor-icon-theme",
+  #:pkgver, "0.18",
+  #:pkgrel, 1,
+  #:pkgdesc, "Freedesktop fallback theme for application icons",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:any],
+  #:url, "https://icon-theme.freedesktop.org/",
+  #:license, "GPL-2.0-or-later",
+  #:source, ["https://icon-theme.freedesktop.org/releases/hicolor-icon-theme-0.18.tar.xz"],
+  #:sha256sums, ["db0e50a80aa3bf64bb45cbca5cf9f75efd9348cf2ac690b907435238c3cf81d7"],
+  #:build, fn() {
+    run("meson", "setup", "--prefix=/usr", "--libdir=lib", "build", "hicolor-icon-theme-0.18")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("test", "-s", string-append(pkgdir(), "/usr/share/icons/hicolor/index.theme"))
+    run("install", "-Dm644", "hicolor-icon-theme-0.18/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/hicolor-icon-theme/COPYING"))
+  })

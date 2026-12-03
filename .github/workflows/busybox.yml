@@ -48,6 +48,9 @@ on:
       - ports/xarchiver/**
       - ports/gnu-tar/**
       - ports/7zip/**
+      - ports/mousepad/**
+      - ports/gtksourceview4/**
+      - ports/hicolor-icon-theme/**
       - ports/vinix-keyring/vinix-release.asc
       - tests/feed.v
       - tests/archive-pages.v
@@ -78,6 +81,7 @@ on:
           - firefox
           - archive-tools
           - gnu-tar
+          - mousepad
           - desktop-runtime
           - vinix-airdrop
           - desktop-init
@@ -269,8 +273,11 @@ jobs:
           if [[ "$PACKAGE_SET" == browser-core || "$PACKAGE_SET" == browser-gtk ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends bison gettext ninja-build pkg-config
           fi
-          if [[ "$PACKAGE_SET" == browser-gtk ]]; then
+          if [[ "$PACKAGE_SET" == browser-gtk || "$PACKAGE_SET" == mousepad ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends libglib2.0-dev-bin
+          fi
+          if [[ "$PACKAGE_SET" == mousepad ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends intltool libxml2-utils ninja-build
           fi
           if [[ "$PACKAGE_SET" == browser-support && "$VPAC_TARGET_ARCH" == x86_64 ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends fontconfig fontforge-nox libfont-ttf-perl
@@ -431,7 +438,7 @@ jobs:
           tar -xf "$RUNNER_TEMP/vendetta-source.tar" -C "$RUNNER_TEMP/vendetta-source"
 
       - name: Verify the previous browser dependency build
-        if: inputs.browser_reuse_run && (inputs.package_set == 'browser-gtk' || (inputs.package_set == 'browser-support' && matrix.arch == 'aarch64'))
+        if: inputs.browser_reuse_run && (inputs.package_set == 'browser-gtk' || inputs.package_set == 'mousepad' || (inputs.package_set == 'browser-support' && matrix.arch == 'aarch64'))
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_RUN: ${{ inputs.browser_reuse_run }}
@@ -444,7 +451,7 @@ jobs:
               .status == "completed"' >/dev/null
 
       - name: Restore checked browser dependencies
-        if: inputs.browser_reuse_run && (inputs.package_set == 'browser-gtk' || (inputs.package_set == 'browser-support' && matrix.arch == 'aarch64'))
+        if: inputs.browser_reuse_run && (inputs.package_set == 'browser-gtk' || inputs.package_set == 'mousepad' || (inputs.package_set == 'browser-support' && matrix.arch == 'aarch64'))
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ matrix.package_set }}-packages-${{ matrix.arch }}
@@ -488,7 +495,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Preserve checked native packages when a later build fails
-        if: failure() && (inputs.package_set == 'native-tools' || inputs.package_set == 'desktop-helpers' || inputs.package_set == 'release-network' || inputs.package_set == 'browser-core' || inputs.package_set == 'browser-gtk' || inputs.package_set == 'browser-support' || inputs.package_set == 'archive-tools')
+        if: failure() && (inputs.package_set == 'native-tools' || inputs.package_set == 'desktop-helpers' || inputs.package_set == 'release-network' || inputs.package_set == 'browser-core' || inputs.package_set == 'browser-gtk' || inputs.package_set == 'browser-support' || inputs.package_set == 'archive-tools' || inputs.package_set == 'mousepad')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.package_set }}-packages-${{ matrix.arch }}
@@ -527,6 +534,7 @@ jobs:
             inputs.package_set == 'firefox' && '["firefox"]' ||
             inputs.package_set == 'archive-tools' && '["gnu-tar","7zip","xarchiver"]' ||
             inputs.package_set == 'gnu-tar' && '["gnu-tar"]' ||
+            inputs.package_set == 'mousepad' && '["hicolor-icon-theme","gtksourceview4","mousepad"]' ||
             inputs.package_set == 'desktop-runtime' && '["vinix-desktop"]' ||
             inputs.package_set == 'vinix-airdrop' && '["vinix-airdrop"]' ||
             inputs.package_set == 'desktop-init' && '["vinix-desktop-init"]' ||
@@ -560,7 +568,7 @@ jobs:
         ${{ inputs.package_set == 'vinix-sync' &&
           fromJSON('{"vinix-kernel":"kernel-update","vinix-desktop":"desktop-runtime","witty":"witty","vinix-m1-wifi":"m1-wifi"}')[matrix.package] ||
           inputs.package_set || 'busybox' }}
-      PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' || matrix.package == 'font-dejavu' }}
+      PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' || matrix.package == 'font-dejavu' || matrix.package == 'hicolor-icon-theme' }}
       WIFI_ARTIFACT: ${{ matrix.package == 'vinix-m1-wifi' && 'm1-wifi-packages-aarch64' || 'optional-native-packages-x86_64' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

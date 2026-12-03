@@ -12,7 +12,8 @@ package_set="${1:-busybox}"
    "$package_set" == desktop-runtime || "$package_set" == desktop-init || "$package_set" == desktop-profile ||
    "$package_set" == native-tools || "$package_set" == optional-native || "$package_set" == m1-wifi ||
    "$package_set" == desktop-helpers || "$package_set" == browser-core || "$package_set" == browser-gtk ||
-   "$package_set" == firefox || "$package_set" == browser-support || "$package_set" == archive-tools || "$package_set" == gnu-tar ]]
+   "$package_set" == firefox || "$package_set" == browser-support || "$package_set" == archive-tools ||
+   "$package_set" == gnu-tar || "$package_set" == mousepad ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -50,7 +51,7 @@ install_sdk() {
   shift
   local -a packages=()
   local -a install_flags=(--fakeroot)
-  if [[ "$stage" == firefox || "$stage" == archive-tools ]]; then
+  if [[ "$stage" == firefox || "$stage" == archive-tools || "$stage" == mousepad-sdk || "$stage" == mousepad-app ]]; then
     install_flags+=(--build-sdk)
   fi
   for name in "$@"; do
@@ -168,6 +169,16 @@ include_sdk_archives() {
       sdk+=("$name")
     fi
   done
+}
+
+setup_meson() {
+  local meson=meson-1.8.5
+  curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 \
+    -o "$work/$meson.tar.gz" "https://github.com/mesonbuild/meson/releases/download/1.8.5/$meson.tar.gz"
+  printf '%s  %s\n' aa8082004d5a60568987efecc2fab0506bf2a15a23181fe57eb0699fac3275a4 \
+    "$work/$meson.tar.gz" | sha256sum --strict -c -
+  tar -xzf "$work/$meson.tar.gz" -C "$work"
+  ln -s "$work/$meson/meson.py" "$work/bin/meson"
 }
 
 if [[ "$package_set" == boot || "$package_set" == kernel-update ]]; then
@@ -411,6 +422,34 @@ elif [[ "$package_set" == archive-tools || "$package_set" == gnu-tar ]]; then
   build_package xarchiver
   collect_package xarchiver
   exit 0
+elif [[ "$package_set" == mousepad ]]; then
+  for tool in vinix-cc vinix-meson vinix-ninja vinix-run; do
+    v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
+  done
+  ln -s vinix-cc "$work/bin/vinix-c++"
+  setup_meson
+  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  client="$work/mousepad-build-base"
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot --build-sdk \
+    linux-headers vinix-release-x11 libffi libpng fribidi harfbuzz expat pcre2 pixman
+  feed keys "$work/keys"
+  sdk=(gtk3 at-spi2-core cairo dbus font-dejavu gdk-pixbuf glib libxcomposite libxcursor libxinerama pango)
+  load_released_packages "${sdk[@]}"
+  include_sdk_archives "$client/cache"
+  install_sdk mousepad-sdk "${sdk[@]}"
+  for name in hicolor-icon-theme gtksourceview4; do
+    if [[ -d "$RUNNER_TEMP/browser-inputs/$name" ]]; then
+      restore_browser_package "$name"
+    else
+      build_package "$name"
+    fi
+    collect_package "$name"
+    sdk+=("$name")
+  done
+  install_sdk mousepad-app "${sdk[@]}"
+  build_package mousepad
+  collect_package mousepad
+  exit 0
 elif [[ "$package_set" == browser-support ]]; then
   if [[ "$VPAC_TARGET_ARCH" == aarch64 && -d "$RUNNER_TEMP/browser-inputs/alsa-lib" ]]; then
     restore_browser_package alsa-lib
@@ -436,13 +475,7 @@ elif [[ "$package_set" == browser-core || "$package_set" == browser-gtk ]]; then
     v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
   done
   ln -s vinix-cc "$work/bin/vinix-c++"
-  meson=meson-1.8.5
-  curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 \
-    -o "$work/$meson.tar.gz" "https://github.com/mesonbuild/meson/releases/download/1.8.5/$meson.tar.gz"
-  printf '%s  %s\n' aa8082004d5a60568987efecc2fab0506bf2a15a23181fe57eb0699fac3275a4 \
-    "$work/$meson.tar.gz" | sha256sum --strict -c -
-  tar -xzf "$work/$meson.tar.gz" -C "$work"
-  ln -s "$work/$meson/meson.py" "$work/bin/meson"
+  setup_meson
 
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
   client="$work/sdk-$package_set"

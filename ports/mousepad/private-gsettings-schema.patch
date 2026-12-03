@@ -1,0 +1,16 @@
+Install the application schema in its own directory so its compiled cache can
+be owned by the package and the editor can use the built-in schema lookup.
+
+--- a/meson.build
++++ b/meson.build
+@@ -63,8 +63,5 @@
+
+-gio_schemasdir = gio.get_variable(
+-  pkgconfig: 'schemasdir',
+-  pkgconfig_define: ['datadir', get_option('prefix') / get_option('datadir')]
+-)
++gio_schemasdir = get_option('prefix') / get_option('datadir') / 'mousepad' / 'schemas'
+
+ feature_cflags = []
+
+ if cc.has_function('bind_textdomain_codeset')

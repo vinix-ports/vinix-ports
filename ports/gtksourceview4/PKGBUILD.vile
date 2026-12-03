@@ -1,0 +1,26 @@
+defpkgbuild(gtksourceview4,
+  #:pkgname, "gtksourceview4",
+  #:pkgver, "4.8.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "GTK 3 text editing and syntax highlighting widget",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gitlab.gnome.org/GNOME/gtksourceview",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["gtk3", "glib", "libxml2", "fribidi"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://download.gnome.org/sources/gtksourceview/4.8/gtksourceview-4.8.4.tar.xz"],
+  #:sha256sums, ["7ec9d18fb283d1f84a3a3eff3b7a72b09a10c9c006597b3fbabbb5958420a87d"],
+  #:build, fn() {
+    run("vinix-meson", "gtksourceview-4.8.4", "build", "--wrap-mode=nodownload",
+        "-Dgir=false", "-Dvapi=false", "-Dgtk_doc=false")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("sh", "-ec", "readelf -d build/gtksourceview/libgtksourceview-4.so.0 | grep -F '[libgtk-3.so.0]'")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "gtksourceview-4.8.4/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/gtksourceview4/COPYING"))
+  })
