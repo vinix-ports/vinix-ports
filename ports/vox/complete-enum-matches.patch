@@ -1,0 +1,98 @@
+diff --git a/css/cssom_rules.v b/css/cssom_rules.v
+index f07b078c7..df1d80fc6 100644
+--- a/css/cssom_rules.v
++++ b/css/cssom_rules.v
+@@ -467,7 +467,7 @@ pub fn (rule_list &CSSRuleList) for_each_effective_rule(order TraversalOrder, ca
+ 			.container_rule, .function_rule, .layer_block, .media, .page, .scope, .style, .supports {
+ 				rule.for_each_effective_rule(order, callback)
+ 			}
+-			.counter_style, .font_face, .font_feature_values, .function_declarations, .keyframe, .keyframes, .layer_statement, .margin, .namespace_rule, .nested_declarations, .property {
++			.counter_style, .font_face, .font_feature_values, .function_declarations, .keyframe, .keyframes, .layer_statement, .margin, .namespace_rule, .nested_declarations, .position_try, .property {
+ 			}
+ 		}
+ 
+@@ -492,7 +492,7 @@ pub fn (rule_list &CSSRuleList) for_each_effective_rule_with_context(order Trave
+ 			.container_rule, .function_rule, .layer_block, .media, .page, .scope, .style, .supports {
+ 				rule.for_each_effective_rule_with_context(order, context, callback)
+ 			}
+-			.counter_style, .font_face, .font_feature_values, .function_declarations, .keyframe, .keyframes, .layer_statement, .margin, .namespace_rule, .nested_declarations, .property {
++			.counter_style, .font_face, .font_feature_values, .function_declarations, .keyframe, .keyframes, .layer_statement, .margin, .namespace_rule, .nested_declarations, .position_try, .property {
+ 			}
+ 		}
+ 
+@@ -576,7 +576,7 @@ pub fn (mut rule_list CSSRuleList) evaluate_media_queries(document &dom.Document
+ 					}
+ 				}
+ 			}
+-			.counter_style, .font_face, .font_feature_values, .function_declarations, .keyframe, .keyframes, .layer_statement, .margin, .namespace_rule, .nested_declarations, .property, .page {
++			.counter_style, .font_face, .font_feature_values, .function_declarations, .keyframe, .keyframes, .layer_statement, .margin, .namespace_rule, .nested_declarations, .position_try, .property, .page {
+ 			}
+ 		}
+ 	}
+diff --git a/css/selectors.v b/css/selectors.v
+index 36510233b..101a36e6a 100644
+--- a/css/selectors.v
++++ b/css/selectors.v
+@@ -1865,7 +1865,7 @@ fn note_structural_pseudo_class_match_attempt(context &MatchContext, target &dom
+ fn matches_pseudo_class(pseudo_class PseudoClassSelector, element &dom.Element, shadow_host ?&dom.Element, mut context MatchContext, scope ?&dom.ParentNode, selector_kind SelectorKind) bool {
+ 	context.attempted_pseudo_class_matches.set(pseudo_class.type_, true)
+ 	match pseudo_class.type_ {
+-		.invalid {
++		.invalid, .current_ {
+ 			return false
+ 		}
+ 		.link, .any_link {
+diff --git a/dom/document.v b/dom/document.v
+index e38d943c7..68e546b28 100644
+--- a/dom/document.v
++++ b/dom/document.v
+@@ -13488,6 +13488,7 @@ pub fn (d &Document) root_element() ?&SVGSVGElement {
+ // --- Enum to_string helpers ---
+ pub fn invalidate_layout_tree_reason_to_string(reason InvalidateLayoutTreeReason) string {
+ 	return match reason {
++		.navigable_active_document_changed { 'NavigableActiveDocumentChanged' }
+ 		.document_add_an_element_to_the_top_layer {
+ 			'DocumentAddAnElementToTheTopLayer'
+ 		}
+diff --git a/dom/shadow_mutation_misc.v b/dom/shadow_mutation_misc.v
+index ca4da0faf..210fa0928 100644
+--- a/dom/shadow_mutation_misc.v
++++ b/dom/shadow_mutation_misc.v
+@@ -4617,6 +4617,10 @@ pub fn pseudo_element_name(pseudo PseudoElement) string {
+ 		.view_transition_new { 'view-transition-new' }
+ 		.view_transition_old { 'view-transition-old' }
+ 		.highlight { 'highlight' }
++		.target_text { 'target-text' }
++		.spelling_error { 'spelling-error' }
++		.grammar_error { 'grammar-error' }
++		.search_text { 'search-text' }
+ 		.color_swatch { 'color-swatch' }
+ 		.webkit_color_swatch_wrapper { '-webkit-color-swatch-wrapper' }
+ 		.known_pseudo_element_count, .unknown_webkit { '' }
+diff --git a/html/window.v b/html/window.v
+index 46d2d0f02..951faed1e 100644
+--- a/html/window.v
++++ b/html/window.v
+@@ -382,6 +382,7 @@ pub fn (window &WindowModel) query_media_feature(media_feature css.MediaFeatureI
+ 	inner_height := window.inner_height()
+ 	configuration := window.host_configuration_
+ 	return match media_feature {
++		.webkit_transform_3d { css.MediaFeatureValue.from_integer(1) }
+ 		.any_hover, .hover { css.MediaFeatureValue.from_ident('hover') }
+ 		.any_pointer, .pointer { css.MediaFeatureValue.from_ident('fine') }
+ 		.aspect_ratio {
+diff --git a/indexeddb/inspection.v b/indexeddb/inspection.v
+index 939253498..fcfdb3e22 100644
+--- a/indexeddb/inspection.v
++++ b/indexeddb/inspection.v
+@@ -93,6 +93,10 @@ fn serialize_value_to_json(value Value) !string {
+ 		}
+ 		.string_ { json2.encode(value.text) }
+ 		.binary { json2.encode(value.bytes) }
++		.array_buffer_view {
++			start := int(value.view_offset)
++			json2.encode(value.bytes[start .. start + int(value.view_byte_length)])
++		}
+ 		.array {
+ 			mut items := []string{cap: value.items.len}
+ 			for item in value.items {
