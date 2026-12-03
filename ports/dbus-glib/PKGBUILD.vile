@@ -1,0 +1,28 @@
+defpkgbuild(dbus-glib,
+  #:pkgname, "dbus-glib",
+  #:pkgver, "0.116",
+  #:pkgrel, 1,
+  #:pkgdesc, "GLib bindings and code generator for D-Bus",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://dbus.freedesktop.org/doc/dbus-glib/",
+  #:license, "AFL-2.1 OR GPL-2.0-or-later",
+  #:depends, ["dbus", "glib"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://dbus.freedesktop.org/releases/dbus-glib/dbus-glib-0.116.tar.gz"],
+  #:sha256sums, ["e3f3d4487e2883800770ed5899ed111bdc4ba7056af34a255c4c46ad8a2486f3"],
+  #:build, fn() {
+    run("vinix-configure", "dbus-glib-0.116/configure", "--disable-static",
+        "--disable-tests", "--disable-gtk-doc", "--disable-bash-completion",
+        "--with-dbus-binding-tool=/usr/bin/dbus-binding-tool")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "dbus/.libs/libdbus-glib-1.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libdbus-glib-1.la"))
+    run("install", "-Dm644", "dbus-glib-0.116/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/dbus-glib/COPYING"))
+  })

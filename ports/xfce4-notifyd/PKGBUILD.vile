@@ -1,0 +1,26 @@
+defpkgbuild(xfce4-notifyd,
+  #:pkgname, "xfce4-notifyd",
+  #:pkgver, "0.9.7",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xfce desktop notification service and panel plugin",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/apps/notifyd/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["dbus", "glib", "gtk3", "hicolor-icon-theme", "libnotify", "libx11", "libxfce4ui", "libxfce4util", "sqlite", "xfce4-panel", "xfconf"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://archive.xfce.org/src/apps/xfce4-notifyd/0.9/xfce4-notifyd-0.9.7.tar.bz2"],
+  #:sha256sums, ["170d18fd5f40cce823ffc7ae3d7e21644007c3f45808ab4835f0401d21b3516a"],
+  #:build, fn() {
+    run("vinix-meson", "xfce4-notifyd-0.9.7", "build", "--wrap-mode=nodownload",
+        "-Dx11=enabled", "-Dwayland=disabled", "-Dsystemd=disabled", "-Dsound=disabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/xfce4-notifyd/xfce4-notifyd")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "xfce4-notifyd-0.9.7/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-notifyd/COPYING"))
+  })

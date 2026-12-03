@@ -1,0 +1,26 @@
+defpkgbuild(xfce4-terminal,
+  #:pkgname, "xfce4-terminal",
+  #:pkgver, "1.2.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Tabbed GTK terminal emulator for Xfce",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/apps/xfce4-terminal/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["glib", "gtk3", "hicolor-icon-theme", "libx11", "libxfce4ui", "libxfce4util", "pcre2", "vte3", "xfconf"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://archive.xfce.org/src/apps/xfce4-terminal/1.2/xfce4-terminal-1.2.0.tar.xz"],
+  #:sha256sums, ["6874c7b975cc3dc3bd636d57ffec723de7458202defe65377593d3a7e0734b94"],
+  #:build, fn() {
+    run("vinix-meson", "xfce4-terminal-1.2.0", "build", "--wrap-mode=nodownload",
+        "-Dx11=enabled", "-Dwayland=disabled", "-Ddoc=false", "-Dlibutempter=disabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/terminal/xfce4-terminal")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "xfce4-terminal-1.2.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-terminal/COPYING"))
+  })

@@ -1,0 +1,26 @@
+defpkgbuild(xfce4-screenshooter,
+  #:pkgname, "xfce4-screenshooter",
+  #:pkgver, "1.11.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "Capture X11 screens, windows and selected regions",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://docs.xfce.org/apps/xfce4-screenshooter/start",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["exo", "glib", "gtk3", "hicolor-icon-theme", "libx11", "libxext", "libxfce4ui", "libxfce4util", "libxfixes", "libxi", "xfce4-panel", "xfconf"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://archive.xfce.org/src/apps/xfce4-screenshooter/1.11/xfce4-screenshooter-1.11.3.tar.xz"],
+  #:sha256sums, ["1f6a14f7d1b0c440f31e24a8cc4fe2996185357fa786f0c2cdfe564ef673a710"],
+  #:build, fn() {
+    run("vinix-meson", "xfce4-screenshooter-1.11.3", "build", "--wrap-mode=nodownload",
+        "-Dx11=enabled", "-Dwayland=disabled", "-Dxfixes=enabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/src/xfce4-screenshooter")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "xfce4-screenshooter-1.11.3/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xfce4-screenshooter/COPYING"))
+  })

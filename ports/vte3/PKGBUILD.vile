@@ -14,6 +14,8 @@ defpkgbuild(vte3,
   #:sha256sums, ["58a4e00ab5d4a95b4be4dc57b48308deafd72d6839dbbd076648fa353321cc41",
     "4458aae4b0eb55717968edda42987cabf5f7fc737aee8fede87a70035dba9ab0"],
   #:build, fn() {
+    ; A signal-only wait status is the signal number. musl has no W_EXITCODE.
+    run("sed", "-i", "s/W_EXITCODE(0, SIGKILL)/SIGKILL/", "vte-0.80.5/src/widget.cc")
     run("cp", "-R", "fast_float-6.1.6", "vte-0.80.5/subprojects/fast_float")
     run("cp", "vte-0.80.5/subprojects/packagefiles/fast_float/meson.build",
         "vte-0.80.5/subprojects/fast_float/meson.build")

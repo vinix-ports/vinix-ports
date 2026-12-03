@@ -21,8 +21,8 @@ defpkgbuild(shared-mime-info,
   },
   #:package, fn() {
     run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
-    run("vinix-run", string-append(pkgdir(), "/usr/bin/update-mime-database"),
-        string-append(pkgdir(), "/usr/share/mime"))
+    run("/usr/bin/update-mime-database", string-append(pkgdir(), "/usr/share/mime"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/mime/mime.cache"))
     run("install", "-Dm644", "shared-mime-info-2.4/COPYING",
         string-append(pkgdir(), "/usr/share/licenses/shared-mime-info/COPYING"))
   })

@@ -1,0 +1,27 @@
+defpkgbuild(gstreamer,
+  #:pkgname, "gstreamer",
+  #:pkgver, "1.28.9",
+  #:pkgrel, 1,
+  #:pkgdesc, "GStreamer multimedia framework core and pipeline tools",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gstreamer.freedesktop.org/",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["glib"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://gstreamer.freedesktop.org/src/gstreamer/gstreamer-1.28.9.tar.xz"],
+  #:sha256sums, ["6dbf744f583131a34845cc641e803843766a9ba80ce00378a9043fd6d8d5fb38"],
+  #:build, fn() {
+    run("vinix-meson", "gstreamer-1.28.9", "build", "--wrap-mode=nodownload",
+        "-Dauto-features=disabled", "-Dtools=enabled", "-Dpackage-name=Vinix GStreamer",
+        "-Dpackage-origin=https://vinix.divio.city/")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/gst/libgstreamer-1.0.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "gstreamer-1.28.9/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/gstreamer/COPYING"))
+  })

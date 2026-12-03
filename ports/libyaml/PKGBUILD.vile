@@ -21,6 +21,6 @@ defpkgbuild(libyaml,
   #:package, fn() {
     run("make", string-append("DESTDIR=", pkgdir()), "install")
     run("rm", "-f", string-append(pkgdir(), "/usr/lib/libyaml.la"))
-    run("install", "-Dm644", "yaml-0.2.7/LICENSE",
+    run("install", "-Dm644", "yaml-0.2.7/License",
         string-append(pkgdir(), "/usr/share/licenses/libyaml/LICENSE"))
   })
