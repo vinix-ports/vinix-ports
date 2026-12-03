@@ -38,7 +38,7 @@ defpkgbuild(vox,
                  "35dd6832f795dfc625b81c66a6a7725797661ef6480b6a7cd6b418cc378b35bc",
                  "f53bb0f7345a562ef35732afe27cad48ddc1e3af7d3aec4a27038892e13ea196"],
   #:prepare, fn() {
-    run("git", "-C", vox, "apply", string-append(srcdir(), "/complete-enum-matches.patch"))
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", vox, "-i", string-append(srcdir(), "/complete-enum-matches.patch"))
   },
   #:build, fn() {
     run("v", "-cc", "gcc", "-gc", "none", "-path", string-append(srcdir(), "/", vinix, "/build-support|@vlib|@vmodules"),
