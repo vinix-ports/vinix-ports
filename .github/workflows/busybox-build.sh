@@ -530,6 +530,9 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     v -cc gcc -gc none -o "$work/bin/vinix-cmake" tools/vinix-cmake.v
     setup_kde_cmake
   fi
+  if [[ "$package_set" == gcc-libs ]]; then
+    v -cc gcc -gc none -o "$work/bin/vinix-elf-pages" tools/vinix-elf-pages.v
+  fi
   ln -s vinix-cc "$work/bin/vinix-c++"
   setup_meson
   VINIX_RECIPE="$PWD/ports/$package_set/PKGBUILD.vile" \
