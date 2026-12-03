@@ -14,6 +14,26 @@ fn checked(args []string) ! {
 	if child.code != 0 { return error('${args[0]} exited ${child.code}') }
 }
 
+fn prepare(source string) ! {
+	// Chimera's musl thread-stack fix, also carried by Alpine llvm19:
+	// https://github.com/chimera-linux/cports/blob/8c0359f31b9d888e59ced0320e93ca8ad79ba1f9/main/llvm/patches/0010-always-set-a-larger-stack-size-explicitly.patch
+	// Alpine's AArch64 executable-page fix, at a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa.
+	// Guard the exact edited lines so upstream changes cannot silently lose a fix.
+	files := ['llvm/lib/Support/Threading.cpp', 'llvm/lib/Support/Unix/Memory.inc']
+	before := ["#if defined(__APPLE__)\n  // Darwin's default stack size",
+		'#if defined(__FreeBSD__) || defined(__powerpc__)\n']
+	after := ["#if 1\n  // Darwin's default stack size",
+		'#if defined(__FreeBSD__) || defined(__powerpc__) || (defined(__linux__) && defined(__aarch64__))\n']
+	for i, relative in files {
+		path := source + '/' + relative
+		text := os.read_file(path)!
+		if text.count(before[i]) != 1 {
+			return error('LLVM musl patch context changed: ' + relative)
+		}
+		os.write_file(path, text.replace_once(before[i], after[i]))!
+	}
+}
+
 fn jobs() int {
 	mut available := u64(0)
 	for line in os.read_lines('/proc/meminfo') or { []string{} } {
@@ -220,18 +240,28 @@ fn main() {
 	base := os.getenv_opt('VINIX_LLVM_SUITE_STATE') or { os.abs_path('llvm-state') }
 	state := base + '/' + version + '/' + os.getenv('VPAC_TARGET_ARCH')
 	match os.args[1] {
-		'build' { build(version, os.real_path(os.args[3]), state) or {
+		'prepare' { prepare(os.args[3]) or {
 			eprintln(err)
 			exit(1)
 		} }
-		'check' { check_suite(version, state) or {
-			eprintln(err)
-			exit(1)
-		} }
-		'install' { install(version, state, os.abs_path(os.args[3])) or {
-			eprintln(err)
-			exit(1)
-		} }
+		'build' {
+			build(version, os.real_path(os.args[3]), state) or {
+				eprintln(err)
+				exit(1)
+			}
+		}
+		'check' {
+			check_suite(version, state) or {
+				eprintln(err)
+				exit(1)
+			}
+		}
+		'install' {
+			install(version, state, os.abs_path(os.args[3])) or {
+				eprintln(err)
+				exit(1)
+			}
+		}
 		else {
 			eprintln('unknown action')
 			exit(2)
