@@ -28,6 +28,7 @@ if [[ ! -e "$source_dir/.vinix-cmake-patched" ]]; then
   touch "$source_dir/.vinix-cmake-patched"
 fi
 test -x "$host/bin/qsb"
+cmake --build "$host" --target Network Widgets Concurrent --parallel 2
 env -u CFLAGS -u CXXFLAGS -u LDFLAGS -u CC -u CXX -u QT_HOST_PATH \
   cmake -S "$source_dir" -B "$state/build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release "-DQt6_DIR=$host/lib/cmake/Qt6" \
