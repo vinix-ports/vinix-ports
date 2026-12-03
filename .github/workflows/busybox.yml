@@ -626,6 +626,32 @@ jobs:
           run-id: ${{ inputs.package_set == 'kde' && inputs.kde_reuse_run || inputs.xfce_reuse_run }}
           digest-mismatch: error
 
+      - name: Restore the Qt host tools
+        if: matrix.package_set == 'qt6-qtbase'
+        id: qt-host-tools
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/qt-host/
+          key: ubuntu-24.04-qt6-host-${{ matrix.arch }}-${{ hashFiles('.github/workflows/qt-host-tools.sh') }}
+
+      - name: Build Qt host tools on a cache miss
+        if: matrix.package_set == 'qt6-qtbase' && steps.qt-host-tools.outputs.cache-hit != 'true'
+        run: bash .github/workflows/qt-host-tools.sh
+
+      - name: Save the Qt host tools before building target packages
+        if: matrix.package_set == 'qt6-qtbase' && steps.qt-host-tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/qt-host/
+          key: ${{ steps.qt-host-tools.outputs.cache-primary-key }}
+
+      - name: Select the checked Qt host tools
+        if: matrix.package_set == 'qt6-qtbase'
+        run: |
+          host="$RUNNER_TEMP/qt-host/build"
+          [[ "$("$host/libexec/moc" --version)" == 'moc 6.12.1' ]]
+          printf 'QT_HOST_PATH=%s\n' "$host" >> "$GITHUB_ENV"
+
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'
         env:
