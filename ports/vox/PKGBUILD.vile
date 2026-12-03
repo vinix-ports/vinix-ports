@@ -1,5 +1,5 @@
 revision := "68efd064372f906a6c580fd3ca4e34f1ed792d51"
-vinix-revision := "c6859444723838830c921769e7d1505eb7ed03de"
+vinix-revision := "7037c94f9d036dbffa62854850911b98c15d66ed"
 ui2-revision := "f18e784d96a27991974ef8cfdd25b33830a9f067"
 vox := string-append("vox-", revision)
 vinix := string-append("vinix-", vinix-revision)
@@ -34,7 +34,7 @@ defpkgbuild(vox,
                  string-append(ui2, ".tar.gz::https://codeload.github.com/vlang/ui2/tar.gz/", ui2-revision),
                  "complete-enum-matches.patch"),
   #:sha256sums, ["0a605420a3f6c844c6433c885c7f32eeb156fef457f7be6812b886b40a2a3024",
-                 "41b08676b389fd387497e677ac487f98ee6018899c721c99b1eb5f13c5583f8a",
+                 "6fd3042152b57eccf9b1a7f72d25f783aac12c8680534179081e755ca7353999",
                  "35dd6832f795dfc625b81c66a6a7725797661ef6480b6a7cd6b418cc378b35bc",
                  "f53bb0f7345a562ef35732afe27cad48ddc1e3af7d3aec4a27038892e13ea196"],
   #:prepare, fn() {
