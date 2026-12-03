@@ -19,6 +19,7 @@ defpkgbuild(xfconf,
   },
   #:package, fn() {
     run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libxfconf-0.la"))
     run("readelf", "-d", string-append(pkgdir(), "/usr/lib/xfce4/xfconf/xfconfd"))
     run("grep", "-Fx", "Exec=/usr/lib/xfce4/xfconf/xfconfd",
         string-append(pkgdir(), "/usr/share/dbus-1/services/org.xfce.Xfconf.service"))

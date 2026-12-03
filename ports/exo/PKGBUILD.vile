@@ -21,6 +21,7 @@ defpkgbuild(exo,
   },
   #:package, fn() {
     run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libexo-2.la"))
     for-each(fn(file) {
       run("install", "-Dm644", string-append("exo-4.20.0/", file), string-append(pkgdir(), "/usr/share/licenses/exo/", file))
     }, list("COPYING", "COPYING.LIB"))

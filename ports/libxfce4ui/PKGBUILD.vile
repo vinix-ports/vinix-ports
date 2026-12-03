@@ -23,6 +23,7 @@ defpkgbuild(libxfce4ui,
   },
   #:package, fn() {
     run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libxfce4ui-2.la"))
     run("install", "-Dm644", "libxfce4ui-4.20.2/COPYING",
         string-append(pkgdir(), "/usr/share/licenses/libxfce4ui/COPYING"))
   })
