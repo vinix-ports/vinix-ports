@@ -593,6 +593,12 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     # version/architecture gets its own hosted runner and a single link job.
     export VINIX_LLVM_SUITE_STATE="$RUNNER_TEMP/llvm-suite-state"
     export VINIX_REAL_CC=gcc-14
+    if [[ "$package_set" == llvm17 && "$VPAC_TARGET_ARCH" == aarch64 ]]; then
+      # GCC 14 predefines this ACLE spelling as an attribute macro. LLVM 17
+      # expands it while constructing its token enum (LLVM issue #78691).
+      # Keep the source and x86_64 recipe inputs unchanged for archive reuse.
+      CXXFLAGS+=" -U__arm_streaming"
+    fi
   fi
   if [[ "$package_set" == gcc-libs ]]; then
     # The Ubuntu builder and the musl target share an architecture, but their
