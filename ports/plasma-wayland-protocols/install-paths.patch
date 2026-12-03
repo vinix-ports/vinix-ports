@@ -1,0 +1,12 @@
+Use standard CMake data paths for protocol XML. This data-only package
+does not install Qt plugins and needs no target Qt executable.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,2 +17,4 @@
+-include(KDEInstallDirs)
+-include(KDECMakeSettings)
++include(GNUInstallDirs)
++set(KDE_INSTALL_DATAROOTDIR "${CMAKE_INSTALL_DATAROOTDIR}")
++set(KDE_INSTALL_DATADIR "${CMAKE_INSTALL_DATADIR}")
++option(BUILD_TESTING "Build protocol tests" OFF)

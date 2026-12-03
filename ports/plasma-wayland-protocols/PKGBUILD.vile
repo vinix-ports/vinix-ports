@@ -1,0 +1,30 @@
+defpkgbuild(plasma-wayland-protocols,
+  #:pkgname, "plasma-wayland-protocols",
+  #:pkgver, "1.23.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Wayland protocol definitions used by KDE Plasma",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/libraries/plasma-wayland-protocols",
+  #:license, "MIT AND (LGPL-2.1-only OR LGPL-3.0-only)",
+  #:makedepends, ["extra-cmake-modules"],
+  #:source, ["https://download.kde.org/stable/plasma-wayland-protocols/plasma-wayland-protocols-1.23.0.tar.xz", "install-paths.patch"],
+  #:sha256sums, ["16c5ad917bde2ed795942dacba76654819ddc6a1566842325ef34e0b553ef138", "2ce4d42e30ab299d3a60e5745b64fcb37aa2c74c43c875bcaabc139c06ed5bfa"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-d", "plasma-wayland-protocols-1.23.0",
+        "-p1", "-i", "../install-paths.patch")
+  },
+  #:build, fn() {
+    ecm := string-append(get-environment-variable("VPAC_MAKEPKG_ROOT"), "/usr/share/ECM/cmake")
+    run("cmake", "-S", "plasma-wayland-protocols-1.23.0", "-B", "build", "-G", "Ninja",
+        string-append("-DECM_DIR=", ecm), "-DCMAKE_INSTALL_PREFIX=/usr", "-DBUILD_TESTING=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-f",
+        string-append(pkgdir(), "/usr/share/cmake/PlasmaWaylandProtocols/PlasmaWaylandProtocolsConfig.cmake"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/plasma-wayland-protocols"))
+    run("cp", "-R", "plasma-wayland-protocols-1.23.0/LICENSES/.",
+        string-append(pkgdir(), "/usr/share/licenses/plasma-wayland-protocols/"))
+  })

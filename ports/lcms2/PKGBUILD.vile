@@ -1,0 +1,26 @@
+defpkgbuild(lcms2,
+  #:pkgname, "lcms2",
+  #:pkgver, "2.19.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Little CMS color management library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://littlecms.com/",
+  #:license, "MIT",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://github.com/mm2/Little-CMS/releases/download/lcms2.19.1/lcms2-2.19.1.tar.gz"],
+  #:sha256sums, ["bfc54f7bab59fbc921012014a8032e4cba4abd46db47d46b76416a8c0b2815c8"],
+  #:build, fn() {
+    run("vinix-meson", "lcms2-2.19.1", "build", "--wrap-mode=nodownload",
+        "-Dutils=false", "-Djpeg=disabled", "-Dtiff=disabled", "-Dtests=enabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("meson", "test", "--no-rebuild", "-C", "build", "--print-errorlogs", "testcms")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "lcms2-2.19.1/LICENSE",
+        string-append(pkgdir(), "/usr/share/licenses/lcms2/LICENSE"))
+  })

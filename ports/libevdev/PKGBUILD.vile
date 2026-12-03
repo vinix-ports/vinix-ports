@@ -1,0 +1,26 @@
+defpkgbuild(libevdev,
+  #:pkgname, "libevdev",
+  #:pkgver, "1.13.7",
+  #:pkgrel, 1,
+  #:pkgdesc, "Library for Linux-compatible evdev input devices",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.freedesktop.org/wiki/Software/libevdev/",
+  #:license, "MIT",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://www.freedesktop.org/software/libevdev/libevdev-1.13.7.tar.xz"],
+  #:sha256sums, ["0caf824971108f15bb2ad356433bae198d7d3bf1e82d43f63626e069e060bfa6"],
+  #:build, fn() {
+    run("vinix-configure", "libevdev-1.13.7/configure", "--disable-static", "--disable-gcov")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "libevdev/.libs/libevdev.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libevdev.la"))
+    run("install", "-Dm644", "libevdev-1.13.7/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libevdev/COPYING"))
+  })
