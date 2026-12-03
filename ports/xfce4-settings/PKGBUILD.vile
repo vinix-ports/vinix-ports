@@ -1,16 +1,21 @@
 defpkgbuild(xfce4-settings,
   #:pkgname, "xfce4-settings",
   #:pkgver, "4.20.5",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Xfce settings manager and X11 settings daemon",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://docs.xfce.org/xfce/xfce4-settings/start",
   #:license, "GPL-2.0-or-later",
-  #:depends, ["exo", "garcon", "glib", "gtk3", "libnotify", "libx11", "libxcursor", "libxfce4ui", "libxfce4util", "libxi", "libxrandr", "xfconf"],
+  #:depends, ["elementary-xfce-icon-theme", "exo", "garcon", "glib", "gtk3", "libnotify",
+    "libx11", "libxcursor", "libxfce4ui", "libxfce4util", "libxi", "libxrandr", "xfconf"],
   #:makedepends, ["linux-headers", "xorgproto"],
   #:source, ["https://archive.xfce.org/src/xfce/xfce4-settings/4.20/xfce4-settings-4.20.5.tar.bz2"],
   #:sha256sums, ["a5fbe0e511cce29d603320ade575ad4001bd570e60f37760233237ba478affe8"],
+  #:prepare, fn() {
+    run("sed", "-i", "/name=\"IconThemeName\"/s/value=\"Adwaita\"/value=\"elementary-xfce\"/",
+        "xfce4-settings-4.20.5/xfsettingsd/xsettings.xml")
+  },
   #:build, fn() {
     run("vinix-configure", "xfce4-settings-4.20.5/configure", "--enable-x11",
         "--disable-wayland", "--enable-xrandr", "--enable-xcursor", "--enable-libnotify",
