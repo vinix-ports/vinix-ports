@@ -42,6 +42,11 @@ archive extension. Volume discovery through GUDev and GVfs backends are
 outside the current package set. Parole uses GStreamer and the Vinix FFmpeg
 libraries for local playback.
 
+The x86_64 and AArch64 Vinix guests ran the Xfce session on Xvfb, opened a
+folder in Thunar, ran a shell from Terminal, captured a screenshot, delivered
+the notification service over D-Bus, opened Task Manager, and generated a
+JPEG thumbnail. Physical Xorg display and input devices need separate coverage.
+
 ## Build and publish a package
 
 1. Edit `ports/<package>/PKGBUILD.vile`. Pin the sources and their checksums,
