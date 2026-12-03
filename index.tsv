@@ -23,6 +23,7 @@ curl	vinix-ports/curl	8.14.1-1
 dbus	vinix-ports/dbus	1.16.4-1
 dbus-glib	vinix-ports/dbus-glib	0.116-1
 desktop-file-utils	vinix-ports/desktop-file-utils	0.28-1
+duktape	vinix-ports/duktape	2.7.0-1
 elementary-xfce-icon-theme	vinix-ports/elementary-xfce-icon-theme	0.23-1
 elfutils	vinix-ports/elfutils	0.191-1
 encodings	vinix-ports/encodings	1.0.7-1
@@ -67,6 +68,7 @@ iceauth	vinix-ports/iceauth	1.0.11-1
 icu	vinix-ports/icu	79.1-1
 iputils-ping	vinix-ports/iputils-ping	20250605-1
 isl25	vinix-ports/isl25	0.25-3
+iso-codes	vinix-ports/iso-codes	4.20.1-2
 jansson	vinix-ports/jansson	2.14-1
 javascriptcoreglib	vinix-ports/javascriptcoreglib	2.54.4-1
 karchive	vinix-ports/karchive	6.32.0-1
