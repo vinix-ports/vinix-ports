@@ -480,6 +480,17 @@ elif [[ "$package_set" == icu || "$package_set" == libjpeg-turbo || "$package_se
     export VINIX_REAL_CC=gcc-14 VINIX_REAL_CXX=g++-14
     setup_sdk_cxx
     export CXXFLAGS="$CXXFLAGS -L$VPAC_MAKEPKG_ROOT/usr/lib"
+    if [[ "$VPAC_TARGET_ARCH" == x86_64 ]]; then
+      # The x86_64 SDK headers advertise GNU symbol versions that the
+      # released musl libstdc++ does not export. Match its unversioned ABI.
+      cat > "$work/unversioned-libstdcxx.h" <<'EOF'
+#include <bits/c++config.h>
+#undef _GLIBCXX_HAVE_SYMVER_SYMBOL_RENAMING_RUNTIME_SUPPORT
+#undef _GLIBCXX_SYMVER
+#undef _GLIBCXX_SYMVER_GNU
+EOF
+      export CXXFLAGS="$CXXFLAGS -include $work/unversioned-libstdcxx.h"
+    fi
   fi
   build_package "$package_set"
   collect_package "$package_set"
