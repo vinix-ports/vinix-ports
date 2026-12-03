@@ -477,7 +477,7 @@ elif [[ "$package_set" == icu || "$package_set" == libjpeg-turbo || "$package_se
   done
   ln -s vinix-cc "$work/bin/vinix-c++"
   feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
-  client="$work/sdk-$package_set"
+  client="$work/released-sdk-$package_set"
   sdk=(musl linux-headers)
   if [[ "$package_set" == icu || "$package_set" == javascriptcoreglib ]]; then sdk+=(gcc); fi
   if [[ "$package_set" == javascriptcoreglib || "$package_set" == libxfce4util ]]; then sdk+=(libffi pcre2 zlib); fi
