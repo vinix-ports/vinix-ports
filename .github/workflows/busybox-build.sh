@@ -576,6 +576,12 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
   if [[ " ${sdk[*]} " == *" gcc "* ]]; then
     export VINIX_REAL_CXX=g++-14
     setup_sdk_cxx
+    if [[ "${REQUESTED_PACKAGE_SET:-}" == kde ]]; then
+      # Use the SDK archives before CMake's implicit host library directories.
+      # Keep the executable and libstdc++ on the same shared C++ unwinder.
+      CXXFLAGS+=" -L$work/cxx-link -L$VPAC_MAKEPKG_ROOT/usr/lib"
+      CXXFLAGS+=" -Wl,--push-state,--no-as-needed,-lgcc_s,--pop-state"
+    fi
   fi
   release_packages=("$package_set")
   build_package "$package_set"
