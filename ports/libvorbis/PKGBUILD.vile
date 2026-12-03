@@ -1,0 +1,26 @@
+defpkgbuild(libvorbis,
+  #:pkgname, "libvorbis",
+  #:pkgver, "1.3.7",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vorbis audio encoding and decoding libraries",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://xiph.org/vorbis/",
+  #:license, "BSD-3-Clause",
+  #:depends, ["libogg", "musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.xz"],
+  #:sha256sums, ["b33cc4934322bcbf6efcbacf49e3ca01aadbea4114ec9589d1b1e9d20f72954b"],
+  #:build, fn() {
+    run("vinix-configure", "libvorbis-1.3.7/configure", "--disable-static", "--disable-oggtest")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "lib/.libs/libvorbisfile.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-type", "f", "-delete")
+    run("install", "-Dm644", "libvorbis-1.3.7/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libvorbis/COPYING"))
+  })

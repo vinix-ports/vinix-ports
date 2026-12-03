@@ -1,0 +1,26 @@
+defpkgbuild(libltdl,
+  #:pkgname, "libltdl",
+  #:pkgver, "2.5.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "GNU Libtool dynamic module loader library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.gnu.org/software/libtool/",
+  #:license, "LGPL-2.0-or-later",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://ftp.gnu.org/gnu/libtool/libtool-2.5.4.tar.gz"],
+  #:sha256sums, ["da8ebb2ce4dcf46b90098daf962cffa68f4b4f62ea60f798d0ef12929ede6adf"],
+  #:build, fn() {
+    run("vinix-configure", "libtool-2.5.4/libltdl/configure", "--enable-ltdl-install", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", ".libs/libltdl.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libltdl.la"))
+    run("install", "-Dm644", "libtool-2.5.4/libltdl/COPYING.LIB",
+        string-append(pkgdir(), "/usr/share/licenses/libltdl/COPYING.LIB"))
+  })
