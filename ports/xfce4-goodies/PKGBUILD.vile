@@ -8,7 +8,7 @@ defpkgbuild(xfce4-goodies,
   #:url, "https://www.xfce.org/projects/",
   #:license, "0BSD",
   #:depends, [
-    "mousepad", "parole", "ristretto", "xarchiver", "xfce4", "xfce4-clipman-plugin",
+    "mousepad", "parole", "ristretto", "thunar-archive-plugin", "xarchiver", "xfce4", "xfce4-clipman-plugin",
     "xfce4-cpugraph-plugin", "xfce4-dict", "xfce4-eyes-plugin", "xfce4-genmon-plugin",
     "xfce4-places-plugin", "xfce4-screenshooter", "xfce4-taskmanager", "xfce4-timer-plugin",
     "xfce4-whiskermenu-plugin"],
