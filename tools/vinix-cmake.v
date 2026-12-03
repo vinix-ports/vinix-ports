@@ -67,6 +67,13 @@ fn setup(args []string) ! {
 		os.join_path(root, 'usr/share/pkgconfig'), true)
 	mut options := ['-S', source, '-B', build, '-G', 'Ninja', '-DCMAKE_TOOLCHAIN_FILE=' + path,
 		'-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_INSTALL_PREFIX=/usr', '-DCMAKE_INSTALL_LIBDIR=lib']
+	if tooling := os.getenv_opt('KF6_HOST_TOOLING') {
+		if !os.is_abs_path(tooling)
+			|| !os.is_file(os.join_path(tooling, 'KF6Config/KF6ConfigCompilerTargets.cmake')) {
+			return error('KF6_HOST_TOOLING must name the checked native KConfig CMake exports')
+		}
+		options << '-DKF6_HOST_TOOLING=' + tooling
+	}
 	if log := os.getenv_opt('VINIX_LINK_LOG') {
 		if !os.is_abs_path(log) {
 			return error('VINIX_LINK_LOG must be an absolute path')

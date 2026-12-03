@@ -593,6 +593,12 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     export VINIX_GCC_BUILD_TRIPLET="$VPAC_TARGET_ARCH-linux-gnu"
     export VINIX_REAL_CC=gcc-14
   fi
+  if [[ "$package_set" == kconfig ]]; then
+    v -cc gcc -gc none -o "$work/bin/kconfig-host-check" tests/kde/kconfig-host.v
+    "$work/bin/kconfig-host-check" "$VPAC_TARGET_ARCH" "$VPAC_MAKEPKG_ROOT" \
+      "$KF6_HOST_TOOLING" "$RUNNER_TEMP/kconfig-host/kconfig-6.32.0" \
+      "$work/kconfig-cross-check"
+  fi
   build_package "$package_set"
 elif [[ "$package_set" == vox ]]; then
   export VINIX_VOX_LLVM_BIN=/usr/lib/llvm-20/bin
