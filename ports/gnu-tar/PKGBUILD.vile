@@ -12,13 +12,16 @@ defpkgbuild(gnu-tar,
   #:depends, ["musl"],
   #:makedepends, ["linux-headers"],
   #:source, ["https://archive.ubuntu.com/ubuntu/pool/main/t/tar/tar_1.35+dfsg.orig.tar.xz",
-             "https://archive.ubuntu.com/ubuntu/pool/main/t/tar/tar_1.35+dfsg-5ubuntu1.debian.tar.xz"],
+             "https://archive.ubuntu.com/ubuntu/pool/main/t/tar/tar_1.35+dfsg-5ubuntu1.debian.tar.xz",
+             "gnulib-openat2-declaration.patch"],
   #:sha256sums, ["9ae57e981c1e73c0eebc2b26c9b0c4497fe310ef1d516ea430efb5470b71f7a8",
-                 "37714914f8f65d52813f6d1d4114051d1ba38704e7a8ec8af91fe2c1ea5cfd9e"],
+                 "37714914f8f65d52813f6d1d4114051d1ba38704e7a8ec8af91fe2c1ea5cfd9e",
+                 "2e04d06cd760db886f504fa50d8847cc2d691cce5f64a2ce0f1e1f80d30b1ba7"],
   #:prepare, fn() {
     run("sh", "-ec",
         "while IFS= read -r name; do [ -z \"$name\" ] || patch --batch --fuzz=0 -p1 -d \"$1\" -i \"$PWD/debian/patches/$name\"; done < debian/patches/series",
         "apply-tar-backports", source-tree)
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", source-tree, "-i", "../gnulib-openat2-declaration.patch")
     run("env", "-C", source-tree, "autoreconf", "-fi")
   },
   #:build, fn() {
