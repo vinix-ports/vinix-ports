@@ -187,6 +187,7 @@ vinix-release-x11	vinix-ports/vinix-release-x11	20261128-1
 vinix-security-tools	vinix-ports/vinix-security-tools	20261202.2+2316a0c4-1
 vinix-volume	vinix-ports/vinix-volume	20261202.2+2316a0c4-1
 vinix-x11	vinix-ports/vinix-x11	0.1.0-2
+vox	vinix-ports/vox	0.1.5+68efd064-1
 vpac	vinix-ports/vpac	1.0.0-3
 wayland	vinix-ports/wayland	1.23.1-1
 wayland-protocols	vinix-ports/wayland-protocols	1.38-1
