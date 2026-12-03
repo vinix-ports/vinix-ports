@@ -187,6 +187,7 @@ vpac	vinix-ports/vpac	1.0.0-3
 wayland	vinix-ports/wayland	1.23.1-1
 wayland-protocols	vinix-ports/wayland-protocols	1.38-1
 witty	vinix-ports/witty	0.0.3+20261202.a5f12f24-2
+xarchiver	vinix-ports/xarchiver	0.5.4.27-1
 xauth	vinix-ports/xauth	1.1.3-1
 xbps	vinix-ports/xbps	0.59.2-1
 xcb-proto	vinix-ports/xcb-proto	1.17.0-1
