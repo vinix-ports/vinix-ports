@@ -21,6 +21,7 @@ ca-certificates-bundle	vinix-ports/ca-certificates-bundle	20261020-3
 cairo	vinix-ports/cairo	1.18.4-1
 curl	vinix-ports/curl	8.14.1-1
 dbus	vinix-ports/dbus	1.16.4-1
+desktop-file-utils	vinix-ports/desktop-file-utils	0.28-1
 elfutils	vinix-ports/elfutils	0.191-1
 encodings	vinix-ports/encodings	1.0.7-1
 exo	vinix-ports/exo	4.20.0-1
@@ -37,6 +38,7 @@ fortify-headers	vinix-ports/fortify-headers	1.1-1
 freeglut	vinix-ports/freeglut	3.4.0-2
 freetype	vinix-ports/freetype	2.13.3-1
 fribidi	vinix-ports/fribidi	1.0.16-1
+garcon	vinix-ports/garcon	4.20.0-1
 gc	vinix-ports/gc	8.2.8-1
 gcc	vinix-ports/gcc	14.2.0-4
 gcc-libs	vinix-ports/gcc-libs	14.2.0-3
@@ -79,6 +81,7 @@ libjpeg-turbo	vinix-ports/libjpeg-turbo	3.2.1-1
 libksba	vinix-ports/libksba	1.6.7-1
 libmd	vinix-ports/libmd	1.1.0-1
 libmpv	vinix-ports/libmpv	0.39.0-1
+libnotify	vinix-ports/libnotify	0.8.9-1
 libpciaccess	vinix-ports/libpciaccess	0.18.1-1
 libplacebo	vinix-ports/libplacebo	6.338.2-1
 libpng	vinix-ports/libpng	1.6.59-2
@@ -112,6 +115,7 @@ libxpm	vinix-ports/libxpm	3.5.19-1
 libxpresent	vinix-ports/libxpresent	1.0.2-1
 libxrandr	vinix-ports/libxrandr	1.5.4-1
 libxrender	vinix-ports/libxrender	0.9.11-1
+libxres	vinix-ports/libxres	1.2.3-1
 libxscrnsaver	vinix-ports/libxscrnsaver	1.2.5-1
 libxshmfence	vinix-ports/libxshmfence	1.3.2-2
 libxt	vinix-ports/libxt	1.3.1-1
@@ -164,6 +168,7 @@ spirv-headers	vinix-ports/spirv-headers	1.3.296.0-1
 spirv-tools	vinix-ports/spirv-tools	1.3.296.0-1
 sqlite	vinix-ports/sqlite	3.48.0-1
 ssl-client	vinix-ports/ssl-client	1.37.0-1
+tumbler	vinix-ports/tumbler	4.20.2-1
 util-macros	vinix-ports/util-macros	1.20.1-1
 v-dev	vinix-ports/v-dev	0.5.2+20261124.98b382c-1
 vendetta	vinix-ports/vendetta	0.0.0-1
@@ -196,8 +201,10 @@ xarchiver	vinix-ports/xarchiver	0.5.4.27-1
 xauth	vinix-ports/xauth	1.1.3-1
 xbps	vinix-ports/xbps	0.59.2-1
 xcb-proto	vinix-ports/xcb-proto	1.17.0-1
+xcb-util	vinix-ports/xcb-util	0.4.1-1
 xclock	vinix-ports/xclock	1.1.1-1
 xf86-video-fbdev	vinix-ports/xf86-video-fbdev	0.5.1-2
+xfce4-taskmanager	vinix-ports/xfce4-taskmanager	1.6.0-1
 xfconf	vinix-ports/xfconf	4.20.0-1
 xinit	vinix-ports/xinit	1.4.2-2
 xkbcomp	vinix-ports/xkbcomp	1.5.0-1
