@@ -1,0 +1,33 @@
+defpkgbuild(qt6-qtsvg,
+  #:pkgname, "qt6-qtsvg",
+  #:pkgver, "6.12.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt SVG rendering library and image plugins",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.qt.io/",
+  #:license, "LGPL-3.0-only AND LGPL-2.1-or-later AND GPL-3.0-only WITH Qt-GPL-exception-1.0",
+  #:depends, ["qt6-qtbase=6.12.1-1", "zlib"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtsvg-everywhere-src-6.12.1.tar.xz"],
+  #:sha256sums, ["6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1"],
+  #:build, fn() {
+    configured-host := get-environment-variable("QT_HOST_PATH")
+    host := if string?(configured-host) { configured-host } else {
+      error("Qt SVG requires a matching Qt host tools directory in QT_HOST_PATH")
+    }
+    run("vinix-cmake", "qtsvg-everywhere-src-6.12.1", "build",
+        string-append("-DQT_HOST_PATH=", host), "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF",
+        "-DBUILD_WITH_PCH=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/lib/libQt6Svg.so")
+    run("readelf", "-d", "build/plugins/imageformats/libqsvg.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/qt6-qtsvg"))
+    run("cp", "-R", "qtsvg-everywhere-src-6.12.1/LICENSES/.",
+        string-append(pkgdir(), "/usr/share/licenses/qt6-qtsvg/"))
+  })
