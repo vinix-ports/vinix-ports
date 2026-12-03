@@ -325,8 +325,8 @@ jobs:
       VPAC_TARGET_ARCH: ${{ matrix.arch }}
       MAKEFLAGS: -j2
       LC_ALL: C.UTF-8
-      NEEDS_QT_HOST: ${{ startsWith(matrix.package_set, 'qt6-') || contains(fromJSON('["karchive","kdbusaddons","kitemviews"]'), matrix.package_set) }}
-      NEEDS_QT_LINGUIST: ${{ contains(fromJSON('["karchive","kdbusaddons","kitemviews"]'), matrix.package_set) }}
+      NEEDS_QT_HOST: ${{ startsWith(matrix.package_set, 'qt6-') || contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons"]'), matrix.package_set) }}
+      NEEDS_QT_LINGUIST: ${{ contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons"]'), matrix.package_set) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

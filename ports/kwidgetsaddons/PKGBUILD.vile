@@ -1,0 +1,35 @@
+defpkgbuild(kwidgetsaddons,
+  #:pkgname, "kwidgetsaddons",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE Frameworks additional widgets for Qt applications",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://community.kde.org/Frameworks",
+  #:license, "GPL-2.0-only AND LGPL-2.1-only AND Unicode-DFS-2016",
+  #:depends, ["qt6-qtbase=6.12.1-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kwidgetsaddons-6.32.0.tar.xz"],
+  #:sha256sums, ["53b2f5a65df51be4c15ed14c936aad480ab3e3425a4ea6ed95897ee48e173de9"],
+  #:build, fn() {
+    configured-host := get-environment-variable("QT_HOST_PATH")
+    host := if string?(configured-host) { configured-host } else {
+      error("KWidgetsAddons requires matching Qt host tools in QT_HOST_PATH")
+    }
+    run("vinix-cmake", "kwidgetsaddons-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF", "-DBUILD_PYTHON_BINDINGS=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6WidgetsAddons.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kwidgetsaddons"))
+    run("cp", "-R", "kwidgetsaddons-6.32.0/LICENSES/.",
+        string-append(pkgdir(), "/usr/share/licenses/kwidgetsaddons/"))
+  })
