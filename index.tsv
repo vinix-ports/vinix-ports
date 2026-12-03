@@ -23,6 +23,7 @@ curl	vinix-ports/curl	8.14.1-1
 dbus	vinix-ports/dbus	1.16.4-1
 dbus-glib	vinix-ports/dbus-glib	0.116-1
 desktop-file-utils	vinix-ports/desktop-file-utils	0.28-1
+elementary-xfce-icon-theme	vinix-ports/elementary-xfce-icon-theme	0.23-1
 elfutils	vinix-ports/elfutils	0.191-1
 encodings	vinix-ports/encodings	1.0.7-1
 exo	vinix-ports/exo	4.20.0-1
@@ -175,6 +176,7 @@ spirv-tools	vinix-ports/spirv-tools	1.3.296.0-1
 sqlite	vinix-ports/sqlite	3.48.0-1
 ssl-client	vinix-ports/ssl-client	1.37.0-1
 startup-notification	vinix-ports/startup-notification	0.12-1
+thunar	vinix-ports/thunar	4.20.10-1
 tumbler	vinix-ports/tumbler	4.20.2-1
 util-macros	vinix-ports/util-macros	1.20.1-1
 v-dev	vinix-ports/v-dev	0.5.2+20261124.98b382c-1
@@ -216,6 +218,7 @@ xfce4-appfinder	vinix-ports/xfce4-appfinder	4.20.0-1
 xfce4-settings	vinix-ports/xfce4-settings	4.20.5-1
 xfce4-taskmanager	vinix-ports/xfce4-taskmanager	1.6.0-1
 xfconf	vinix-ports/xfconf	4.20.0-1
+xfwm4	vinix-ports/xfwm4	4.20.0-1
 xinit	vinix-ports/xinit	1.4.2-2
 xkbcomp	vinix-ports/xkbcomp	1.5.0-1
 xkeyboard-config	vinix-ports/xkeyboard-config	2.43-2
