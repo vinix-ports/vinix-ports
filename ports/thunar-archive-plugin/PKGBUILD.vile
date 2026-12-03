@@ -1,20 +1,16 @@
 defpkgbuild(thunar-archive-plugin,
   #:pkgname, "thunar-archive-plugin",
   #:pkgver, "0.6.0",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Create and extract archives from Thunar with Xarchiver",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://docs.xfce.org/xfce/thunar/archive",
-  #:license, "LGPL-2.0-only AND GPL-2.0-or-later",
+  #:license, "LGPL-2.0-only",
   #:depends, ["glib", "gtk3", "libxfce4util", "thunar", "xarchiver"],
   #:makedepends, ["linux-headers"],
-  #:source, [
-    "https://archive.xfce.org/src/thunar-plugins/thunar-archive-plugin/0.6/thunar-archive-plugin-0.6.0.tar.xz",
-    "xarchiver-0.5.4.27.tar.gz::https://codeload.github.com/ib/xarchiver/tar.gz/refs/tags/0.5.4.27"],
-  #:sha256sums, [
-    "692708cd047c7a552f2f85fe2ee32f19c7d5be5bf695d0288e8cadf50289db06",
-    "a52db2697f433621346dc4af59952728192878471e29f46b4b4221b7d5623a86"],
+  #:source, ["https://archive.xfce.org/src/thunar-plugins/thunar-archive-plugin/0.6/thunar-archive-plugin-0.6.0.tar.xz"],
+  #:sha256sums, ["692708cd047c7a552f2f85fe2ee32f19c7d5be5bf695d0288e8cadf50289db06"],
   #:build, fn() {
     run("vinix-meson", "thunar-archive-plugin-0.6.0", "build", "--wrap-mode=nodownload")
     run("vinix-ninja", "build", "all")
@@ -24,8 +20,6 @@ defpkgbuild(thunar-archive-plugin,
   },
   #:package, fn() {
     run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
-    run("install", "-Dm755", "xarchiver-0.5.4.27/xarchiver.tap",
-        string-append(pkgdir(), "/usr/libexec/thunar-archive-plugin/xarchiver.tap"))
     run("install", "-Dm644", "thunar-archive-plugin-0.6.0/COPYING",
         string-append(pkgdir(), "/usr/share/licenses/thunar-archive-plugin/COPYING"))
   })
