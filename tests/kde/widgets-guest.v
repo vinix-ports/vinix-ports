@@ -1,5 +1,6 @@
-// Run in a disposable Vinix guest with the packaged Qt libraries and the
-// unmodified Qt analogclock example at /qt-analogclock.
+// Run in a disposable Vinix guest with the packaged Qt libraries. The default
+// uses the upstream /qt-analogclock. Quick modes load the scene under
+// /usr/share/vinix-kde-test and require the packaged DejaVu fonts.
 module main
 
 import os
@@ -7,7 +8,9 @@ import time
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
+#include <X11/extensions/XTest.h>
 #flag -lX11
+#flag -lXtst
 
 @[typedef]
 struct C.XImage {}
@@ -41,6 +44,14 @@ fn C.XGetPixel(&C.XImage, int, int) u64
 fn C.XDestroyImage(&C.XImage) int
 fn C.XFree(voidptr) int
 fn C.XCloseDisplay(voidptr) int
+fn C.XTestFakeMotionEvent(voidptr, int, int, int, u64) int
+fn C.XTestFakeButtonEvent(voidptr, u32, int, u64) int
+
+enum Demo {
+	widgets
+	quick_software
+	quick_opengl
+}
 
 fn require(ok bool, message string) ! {
 	if !ok { return error(message) }
@@ -67,7 +78,7 @@ fn server_ready() bool {
 	return ok
 }
 
-fn clock_window(display voidptr) !u64 {
+fn demo_window(display voidptr, title_fragment string) !u64 {
 	mut root, mut parent := u64(0), u64(0)
 	mut children := &u64(unsafe { nil })
 	mut count := u32(0)
@@ -87,11 +98,11 @@ fn clock_window(display voidptr) !u64 {
 			continue
 		}
 		name := unsafe { cstring_to_vstring(title) }
-		found := name.to_lower().contains('analog')
+		found := name.to_lower().contains(title_fragment)
 		C.XFree(title)
 		if found { return window }
 	}
-	return error('the Qt analog clock has not mapped a window')
+	return error('the Qt ${title_fragment} example has not mapped a window')
 }
 
 fn painted(display voidptr, window u64, width u32, height u32) ! {
@@ -103,7 +114,8 @@ fn painted(display voidptr, window u64, width u32, height u32) ! {
 	mut w, mut h, mut border, mut depth := u32(0), u32(0), u32(0), u32(0)
 	require(C.XGetGeometry(display, window, &root, &x, &y, &w, &h, &border, &depth) != 0,
 		'XGetGeometry failed')!
-	require(w == width && h == height && depth >= 16, 'unexpected Qt window geometry')!
+	require(w == width && h == height && depth >= 16,
+		'Qt window geometry is ${w}x${h} depth ${depth}; expected ${width}x${height}')!
 	image := C.XGetImage(display, window, 0, 0, w, h, ~u64(0), C.ZPixmap)
 	require(image != unsafe { nil }, 'XGetImage failed')!
 	defer { C.XDestroyImage(image) }
@@ -113,11 +125,50 @@ fn painted(display voidptr, window u64, width u32, height u32) ! {
 			colors[C.XGetPixel(image, px, py)] = true
 		}
 	}
-	require(colors.len > 8, 'Qt window is blank or has not painted the clock')!
-	println('VINIX QT WIDGETS PAINT ${w}x${h}: ${colors.len} colors')
+	require(colors.len > 8, 'Qt window has only ${colors.len} colors at ${w}x${h}')!
+	println('VINIX QT PAINT ${w}x${h}: ${colors.len} colors')
 }
 
-fn check_widgets() ! {
+fn pixel(display voidptr, window u64, x int, y int) !u64 {
+	image := C.XGetImage(display, window, x, y, 1, 1, ~u64(0), C.ZPixmap)
+	require(image != unsafe { nil }, 'cannot read Qt Quick pixel')!
+	defer { C.XDestroyImage(image) }
+	return C.XGetPixel(image, 0, 0) & 0xffffff
+}
+
+fn check_quick_input(display voidptr, window u64) ! {
+	// The QML animation changes this square independently of window exposure.
+	first := pixel(display, window, 25, 25)!
+	require(first in [u64(0x2040f0), 0xf0c020], 'Qt Quick animation square is missing')!
+	mut animated := false
+	for _ in 0 .. 20 {
+		time.sleep(100 * time.millisecond)
+		next := pixel(display, window, 25, 25)!
+		if next != first && next in [u64(0x2040f0), 0xf0c020] {
+			animated = true
+			break
+		}
+	}
+	require(animated, 'Qt Quick timer did not animate the scene')!
+	require(pixel(display, window, 10, 250)! == 0xc83040, 'Qt Quick initial background is wrong')!
+	// XTest exercises Qt's X11 event path; it does not qualify physical input.
+	require(C.XTestFakeMotionEvent(display, -1, 220, 270, 0) != 0, 'cannot move XTest pointer')!
+	require(C.XTestFakeButtonEvent(display, 1, 1, 0) != 0, 'cannot press XTest button')!
+	require(C.XTestFakeButtonEvent(display, 1, 0, 0) != 0, 'cannot release XTest button')!
+	C.XSync(display, 0)
+	mut clicked := false
+	for _ in 0 .. 20 {
+		time.sleep(100 * time.millisecond)
+		if pixel(display, window, 10, 250)! == 0x20b050 {
+			clicked = true
+			break
+		}
+	}
+	require(clicked, 'Qt Quick did not react to an X11 click')!
+	println('VINIX QT QUICK ANIMATION AND XTEST CLICK PASS')
+}
+
+fn check_demo(demo Demo) ! {
 	C.XSetErrorHandler(x_error)
 	os.mkdir_all('/tmp/.X11-unix')!
 	os.chmod('/tmp/.X11-unix', 0o1777)!
@@ -130,11 +181,20 @@ fn check_widgets() ! {
 	}
 	os.setenv('DISPLAY', ':72', true)
 	os.setenv('HOME', '/tmp/qt-home', true)
+	os.setenv('XDG_CACHE_HOME', '/tmp/qt-home/.cache', true)
 	os.setenv('XDG_RUNTIME_DIR', '/tmp/qt-runtime', true)
 	os.setenv('QT_QPA_PLATFORM', 'xcb', true)
-	os.setenv('QT_XCB_GL_INTEGRATION', 'none', true)
 	os.setenv('VINIX_FORCE_SOFTWARE_GL', '1', true)
-	os.setenv('QT_DEBUG_PLUGINS', '1', true)
+	if demo == .quick_opengl {
+		os.unsetenv('QT_XCB_GL_INTEGRATION')
+		os.unsetenv('QT_QUICK_BACKEND')
+		os.setenv('QSG_RHI_BACKEND', 'opengl', true)
+	} else {
+		os.setenv('QT_XCB_GL_INTEGRATION', 'none', true)
+		if demo == .quick_software { os.setenv('QT_QUICK_BACKEND', 'software', true) }
+	}
+	os.setenv('QSG_INFO', '1', true)
+	os.setenv('QT_QUICK_CONTROLS_STYLE', 'Basic', true)
 	mut server := os.new_process('/usr/bin/Xorg')
 	server.set_args([':72', '-config', '/qt-xorg.conf', '-logfile', '/tmp/qt-xorg.log', '-nolisten',
 		'tcp', '-noreset', '-dumbSched', '-ac'])
@@ -156,11 +216,15 @@ fn check_widgets() ! {
 	}
 	require(ready, 'Xorg did not answer a bounded xset probe')!
 	mut app := os.new_process('/bin/busybox')
-	app.set_args(['su', '-s', '/bin/sh', '-c',
-		'exec /usr/bin/dbus-run-session -- /qt-analogclock -platform xcb', 'nobody'])
-	println('VINIX QT STARTING WIDGETS AS NOBODY')
+	command := if demo == .widgets {
+		'exec /usr/bin/dbus-run-session -- /qt-analogclock -platform xcb'
+	} else {
+		'exec /usr/bin/dbus-run-session -- /usr/lib/qt6/bin/qml -platform xcb /usr/share/vinix-kde-test/Quick.qml'
+	}
+	app.set_args(['su', '-m', '-s', '/bin/sh', '-c', command, 'nobody'])
+	println('VINIX QT STARTING ${demo} AS NOBODY')
 	app.run()
-	println('VINIX QT WIDGETS PROCESS ${app.pid}')
+	println('VINIX QT PROCESS ${app.pid}')
 	defer {
 		app.signal_kill()
 		app.wait()
@@ -174,13 +238,30 @@ fn check_widgets() ! {
 	println('VINIX QT CHECKING WINDOW TREE')
 	mut window := u64(0)
 	for _ in 0 .. 120 {
-		require(app.is_alive(), 'the Qt Widgets application exited before mapping a window')!
-		window = clock_window(display) or { 0 }
+		require(app.is_alive(), 'the Qt application exited before mapping a window')!
+		window = demo_window(display, if demo == .widgets { 'analog' } else { 'vinix quick' }) or { 0 }
 		if window != 0 { break }
 		time.sleep(500 * time.millisecond)
 	}
 	require(window != 0, 'Qt did not map an Xorg window within 60 seconds')!
-	println('VINIX QT MAPPED WIDGET WINDOW ${window}')
+	println('VINIX QT MAPPED WINDOW ${window}')
+	// Mapping can precede the first scene-graph frame. Qualify that frame
+	// before requesting an expose, so initialization cannot race the check.
+	mut paint_error := ''
+	if demo != .widgets {
+		mut first_frame := false
+		for _ in 0 .. 120 {
+			require(app.is_alive(), 'Qt exited before its first painted frame')!
+			painted(display, window, 320, 260) or {
+				paint_error = err.msg()
+				time.sleep(500 * time.millisecond)
+				continue
+			}
+			first_frame = true
+			break
+		}
+		require(first_frame, 'Qt did not paint its first frame: ${paint_error}')!
+	}
 	for dimensions in [[320, 260]!, [400, 300]!] {
 		C.XMoveResizeWindow(display, window, 20, 20, u32(dimensions[0]), u32(dimensions[1]))
 		// Clear the old contents and request Expose so a stale image cannot pass.
@@ -189,16 +270,21 @@ fn check_widgets() ! {
 		mut success := false
 		for _ in 0 .. 20 {
 			time.sleep(250 * time.millisecond)
-			painted(display, window, u32(dimensions[0]), u32(dimensions[1])) or { continue }
+			painted(display, window, u32(dimensions[0]), u32(dimensions[1])) or {
+				paint_error = err.msg()
+				continue
+			}
 			success = true
 			break
 		}
-		require(success && app.is_alive(), 'Qt did not repaint after resizing')!
+		require(success && app.is_alive(), 'Qt did not repaint after resizing: ${paint_error}')!
 	}
+	if demo != .widgets { check_quick_input(display, window)! }
 	xorg_log := os.read_file('/tmp/qt-xorg.log')!
 	require(xorg_log.contains('fbdev_drv.so') && xorg_log.contains('FBDEV(0)'),
 		'Xorg did not use the packaged framebuffer driver')!
-	println('VINIX QT WIDGETS XORG FRAMEBUFFER PASS')
+	label := if demo == .widgets { 'WIDGETS' } else { 'QUICK ${demo}' }
+	println('VINIX QT ${label} XORG FRAMEBUFFER PASS')
 }
 
 fn main() {
@@ -206,8 +292,22 @@ fn main() {
 		eprintln('run this fixture as root inside a disposable Vinix guest')
 		exit(2)
 	}
+	if os.args.len > 2 {
+		eprintln('usage: qt-widgets-guest [--quick-software|--quick-opengl]')
+		exit(2)
+	}
+	mode := if os.args.len == 1 { '' } else { os.args[1] }
+	demo := match mode {
+		'' { Demo.widgets }
+		'--quick-software' { Demo.quick_software }
+		'--quick-opengl' { Demo.quick_opengl }
+		else {
+			eprintln('usage: qt-widgets-guest [--quick-software|--quick-opengl]')
+			exit(2)
+		}
+	}
 	defer { os.exec(['/bin/busybox', 'poweroff', '-f']) }
-	check_widgets() or {
+	check_demo(demo) or {
 		eprintln(err)
 		if log := os.read_file('/tmp/qt-xorg.log') { eprintln(log) }
 		return
