@@ -42,8 +42,7 @@ defpkgbuild(gcc-libs,
     build-option := if string?(configured-build) { list(string-append("--build=", configured-build)) }
       else if native { list(string-append("--build=", triplet)) } else { list() }
     target-flags := if arm { "-O2 -g0 -mno-outline-atomics" } else { "-O2 -g0" }
-    target-tools := if native { list() } else {
-      list("CC_FOR_BUILD=gcc", "CXX_FOR_BUILD=g++", "CFLAGS_FOR_BUILD=-O2 -g0", "CXXFLAGS_FOR_BUILD=-O2 -g0", "LDFLAGS_FOR_BUILD=",
+    target-tools := list("CC_FOR_BUILD=gcc", "CXX_FOR_BUILD=g++", "CFLAGS_FOR_BUILD=-O2 -g0", "CXXFLAGS_FOR_BUILD=-O2 -g0", "LDFLAGS_FOR_BUILD=",
            "AR_FOR_BUILD=ar", "RANLIB_FOR_BUILD=ranlib",
            string-append("AR=", prefix, "ar"), string-append("AS=", prefix, "as"),
            string-append("LD=", prefix, "ld"), string-append("NM=", prefix, "nm"),
@@ -51,7 +50,6 @@ defpkgbuild(gcc-libs,
            string-append("AR_FOR_TARGET=", prefix, "ar"), string-append("AS_FOR_TARGET=", prefix, "as"),
            string-append("LD_FOR_TARGET=", prefix, "ld"), string-append("NM_FOR_TARGET=", prefix, "nm"),
            string-append("RANLIB_FOR_TARGET=", prefix, "ranlib"), string-append("STRIP_FOR_TARGET=", prefix, "strip"))
-    }
     apply(run, append(list("env", "CC=vinix-cc", "CXX=vinix-c++", "CC_FOR_BUILD=gcc", "CXX_FOR_BUILD=g++",
         "CFLAGS=-O1 -g0", string-append("CFLAGS_FOR_TARGET=", target-flags), string-append("CXXFLAGS_FOR_TARGET=", target-flags)), target-tools,
         list("gcc-14.2.0/configure", "--prefix=/usr", "--libdir=/usr/lib"), build-option,
