@@ -1,0 +1,72 @@
+qtbase-source := "qtbase-everywhere-src-6.12.1"
+
+defpkgbuild(qt6-qtbase,
+  #:pkgname, "qt6-qtbase",
+  #:pkgver, "6.12.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt 6 Core, GUI, Widgets, Network, SQL and the XCB platform plugin",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.qt.io/",
+  #:license, "LGPL-3.0-only AND LGPL-2.1-or-later AND GPL-3.0-only WITH Qt-GPL-exception-1.0",
+  #:depends, [
+    "at-spi2-core", "brotli", "dbus", "fontconfig", "freetype", "gcc-libs", "glib",
+    "harfbuzz", "hicolor-icon-theme", "icu", "libjpeg-turbo", "libpng", "libx11",
+    "libxcb", "libxext", "libxkbcommon", "libxrender", "libsm", "libice", "mesa",
+    "openssl", "pcre2", "shared-mime-info", "sqlite", "wayland", "xcb-util", "xcb-util-cursor",
+    "xcb-util-image", "xcb-util-keysyms", "xcb-util-renderutil", "xcb-util-wm", "zlib", "zstd"],
+  #:makedepends, ["gcc", "linux-headers", "xorgproto"],
+  #:source, [
+    "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz",
+    "lfs64.patch", "musl-usr-path-hack.patch"],
+  #:sha256sums, [
+    "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53",
+    "af03039ef75feece18e0d384a07d8fd45509107df953e255bd2521febf784d8d",
+    "423b2bc7616a963b7aefe06d824b93f7d9216a2f57f59da02c46fa7084664652"],
+  #:prepare, fn() {
+    ; These musl compatibility patches come from Chimera cports 0dd822b9578df46365339a3aedc867634f74caac.
+    for-each(fn(patch) {
+      run("patch", "--batch", "--fuzz=0", "-d", qtbase-source, "-p1",
+          "-i", string-append("../", patch))
+    }, list("lfs64.patch", "musl-usr-path-hack.patch"))
+  },
+  #:build, fn() {
+    configured-host := get-environment-variable("QT_HOST_PATH")
+    host := if string?(configured-host) { configured-host } else {
+      run("env", "-u", "CFLAGS", "-u", "CXXFLAGS", "-u", "LDFLAGS", "-u", "CC", "-u", "CXX",
+          "cmake", "-S", qtbase-source, "-B", "host-build", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
+          "-DFEATURE_developer_build=ON", "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF",
+          "-DBUILD_WITH_PCH=OFF", "-DINPUT_opengl=no", "-DQT_FEATURE_xcb=OFF",
+          "-DFEATURE_qtwaylandscanner=ON",
+          "-DQT_FEATURE_vulkan=OFF", "-DQT_FEATURE_dbus=ON", "-DQT_FEATURE_icu=OFF",
+          "-DQT_FEATURE_printsupport=OFF", "-DQT_FEATURE_sql=OFF", "-DQT_FEATURE_glib=OFF",
+          "-DQT_FEATURE_gtk3=OFF", "-DQT_FEATURE_wayland_client=OFF", "-DQT_FEATURE_wayland_server=OFF")
+      run("cmake", "--build", "host-build", "--target", "host_tools", "--parallel", "2")
+      string-append(srcdir(), "/host-build")
+    }
+    run("sh", "-ec", "test \"$(\"$1/libexec/moc\" --version)\" = 'moc 6.12.1'", "check-qt-host", host)
+    run("test", "-x", string-append(host, "/bin/qdbuscpp2xml"))
+    run("test", "-x", string-append(host, "/bin/qdbusxml2cpp"))
+    run("test", "-x", string-append(host, "/libexec/qtwaylandscanner"))
+    run("vinix-cmake", qtbase-source, "target-build", string-append("-DQT_HOST_PATH=", host),
+        "-DQT_FORCE_BUILD_TOOLS=ON", "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF",
+        "-DBUILD_WITH_PCH=OFF", "-DINSTALL_ARCHDATADIR=lib/qt6", "-DINSTALL_BINDIR=lib/qt6/bin",
+        "-DINSTALL_DATADIR=share/qt6", "-DINSTALL_INCLUDEDIR=include/qt6",
+        "-DINSTALL_MKSPECSDIR=lib/qt6/mkspecs", "-DINSTALL_PUBLICBINDIR=bin", "-DINSTALL_SYSCONFDIR=/etc/xdg",
+        "-DQT_FEATURE_journald=OFF", "-DQT_FEATURE_forkfd_pidfd=OFF", "-DQT_FEATURE_vulkan=OFF",
+        "-DQT_FEATURE_wayland_client=ON", "-DQT_FEATURE_wayland_server=ON",
+        "-DQT_FEATURE_openssl_linked=ON", "-DQT_FEATURE_system_sqlite=ON",
+        "-DQT_FEATURE_system_harfbuzz=ON", "-DQT_FEATURE_system_pcre2=ON",
+        "-DQT_FEATURE_fontconfig=ON", "-DQT_FEATURE_dbus=ON", "-DQT_FEATURE_xcb=ON")
+    run("cmake", "--build", "target-build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "target-build/lib/libQt6Core.so")
+    run("readelf", "-d", "target-build/plugins/platforms/libqxcb.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "target-build")
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/qt6-qtbase"))
+    run("cp", "-R", string-append(qtbase-source, "/LICENSES/."),
+        string-append(pkgdir(), "/usr/share/licenses/qt6-qtbase/"))
+  })
