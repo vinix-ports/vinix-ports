@@ -16,7 +16,8 @@ defpkgbuild(elementary-xfce-icon-theme,
     run("make", "-j2", "-C", "elementary-xfce-0.23", "CC=/usr/bin/cc", "all")
   },
   #:package, fn() {
-    run("make", "-C", "elementary-xfce-0.23", string-append("DESTDIR=", pkgdir()), "install", "icon-caches")
+    run("make", "-C", "elementary-xfce-0.23", string-append("DESTDIR=", pkgdir()), "install")
+    run("make", "-C", "elementary-xfce-0.23", string-append("DESTDIR=", pkgdir()), "icon-caches")
     run("test", "-s", string-append(pkgdir(), "/usr/share/icons/elementary-xfce/icon-theme.cache"))
     run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/elementary-xfce-icon-theme"))
     run("cp", "-R", "elementary-xfce-0.23/licenses/.",
