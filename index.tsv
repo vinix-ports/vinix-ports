@@ -128,6 +128,7 @@ mesa-gallium-sdk	vinix-ports/mesa-gallium-sdk	24.2.8-1
 mesa-glx-legacy	vinix-ports/mesa-glx-legacy	24.0.9-1
 mesa-platform-headers	vinix-ports/mesa-platform-headers	24.2.8-1
 mkfontscale	vinix-ports/mkfontscale	1.2.3-2
+mousepad	vinix-ports/mousepad	0.7.0-1
 mpc	vinix-ports/mpc	1.3.1-4
 mpfr	vinix-ports/mpfr	4.2.1-6
 mpv	vinix-ports/mpv	0.39.0-1
