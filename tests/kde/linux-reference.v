@@ -23,11 +23,13 @@ fn stop(mut process os.Process) {
 	process.wait()
 }
 
-fn reference(root string, probe string, output string) ! {
-	if os.exists(output) || os.uname().sysname != 'Linux' || C.getuid() != 0 {
-		return error('run on a Linux builder as root with a new output directory')
+fn reference(root string, probe string, output string, backend string) ! {
+	if os.exists(output) || os.uname().sysname != 'Linux' || C.getuid() != 0
+		|| backend !in ['software', 'opengl'] {
+		return error('run on a Linux builder as root with a new output directory and software or opengl backend')
 	}
 	os.mkdir(output)!
+	os.write_file(os.join_path(output, 'backend.txt'), backend + '\n')!
 	mut nodes := []string{}
 	defer {
 		for path in nodes { os.rm(path) or {} }
@@ -59,8 +61,9 @@ fn reference(root string, probe string, output string) ! {
 	defer { os.rm(target_probe) or {} }
 	chroot := os.find_abs_path_of_executable('chroot')!
 	mut server := os.new_process(chroot)
-	server.set_args([root, '/usr/bin/Xvfb', ':174', '-screen', '0', '1024x768x24', '-nolisten',
-		'tcp', '-noreset', '-ac'])
+	xserver := if backend == 'opengl' { '/usr/bin/Xvfb-glx' } else { '/usr/bin/Xvfb' }
+	server.set_args([root, xserver, ':174', '-screen', '0', '1024x768x24', '-nolisten', 'tcp',
+		'-noreset', '-ac'])
 	server.set_redirect_stdio()
 	server.run()
 	defer {
@@ -78,8 +81,25 @@ fn reference(root string, probe string, output string) ! {
 	os.setenv('XDG_CACHE_HOME', '/tmp/qt-linux-home/.cache', true)
 	os.setenv('XDG_RUNTIME_DIR', '/tmp/qt-linux-runtime', true)
 	os.setenv('QT_QPA_PLATFORM', 'xcb', true)
-	os.setenv('QT_XCB_GL_INTEGRATION', 'none', true)
-	os.setenv('QT_QUICK_BACKEND', 'software', true)
+	if backend == 'opengl' {
+		os.unsetenv('QT_XCB_GL_INTEGRATION')
+		os.unsetenv('QT_QUICK_BACKEND')
+		os.setenv('QSG_RHI_BACKEND', 'opengl', true)
+		os.setenv('LIBGL_ALWAYS_SOFTWARE', 'true', true)
+		os.setenv('LIBGL_DEBUG', 'verbose', true)
+		os.setenv('QT_LOGGING_RULES', 'qt.qpa.gl=true;qt.rhi.general=true', true)
+		result := os.exec([chroot, '--userspec=65534:65534', root, '/usr/bin/glxinfo', '-B'])
+		os.write_file(os.join_path(output, 'glxinfo.log'), result.output)!
+		os.write_file(os.join_path(output, 'glxinfo.exit'), result.exit_code.str() + '\n')!
+		if result.exit_code != 0 {
+			return error('reference GLX query exited ${result.exit_code}; see glxinfo.log')
+		}
+	} else {
+		os.setenv('QT_XCB_GL_INTEGRATION', 'none', true)
+		os.setenv('QT_QUICK_BACKEND', 'software', true)
+		os.unsetenv('QSG_RHI_BACKEND')
+		os.unsetenv('QT_LOGGING_RULES')
+	}
 	os.setenv('QT_QUICK_CONTROLS_STYLE', 'Basic', true)
 	os.setenv('QSG_INFO', '1', true)
 	mut app := os.new_process(chroot)
@@ -96,17 +116,47 @@ fn reference(root string, probe string, output string) ! {
 	if !app.is_alive() { return error('reference application exited ${app.code}') }
 	os.write_file(os.join_path(output, 'processes.txt'), checked(['ps', '-L', '-p', app.pid.str(),
 		'--ppid', app.pid.str(), '-o', 'pid,ppid,uid,gid,stat,comm,wchan:32'])!)!
+	target_result := '/tmp/linux-reference-paint-' + os.getpid().str() + '.tsv'
+	result_path := root + target_result
+	if os.exists(result_path) { return error('reference result already exists: ' + result_path) }
+	defer { os.rm(result_path) or {} }
 	print(checked(['timeout', '15s', chroot, root, '/qt-linux-paint-probe', ':174', 'Vinix Quick',
-		'/tmp/linux-reference-paint.tsv'])!)
-	os.cp(os.join_path(root, 'tmp/linux-reference-paint.tsv'), os.join_path(output, 'paint.tsv'))!
+		target_result])!)
+	os.cp(result_path, os.join_path(output, 'paint.tsv'))!
+	rows := os.read_lines(result_path)!
+	if rows.len < 4 || rows[0] != 'width\theight\tdepth\tcolors'
+		|| rows[2] != 'pixel_rgb\tcount' {
+		return error('invalid reference pixel report')
+	}
+	geometry := rows[1].split('\t')
+	mut palette := map[u64]int{}
+	for row in rows[3..] {
+		fields := row.split('\t')
+		if fields.len != 2 { return error('invalid reference pixel histogram') }
+		palette[fields[0].u64()] = fields[1].int()
+	}
+	mut bright_pixels := 0
+	for color, count in palette {
+		if (color >> 16) & 255 >= 192 && (color >> 8) & 255 >= 192 && color & 255 >= 192 {
+			bright_pixels += count
+		}
+	}
+	if geometry.len != 4 || geometry[0] != '320' || geometry[1] != '260'
+		|| geometry[2] != '24' || palette.len < 20 || palette[0xc83040] < 40000
+		|| (palette[0x2040f0] < 1000 && palette[0xf0c020] < 1000)
+		|| bright_pixels < 50 {
+		return error('reference did not paint the expected background, animation square and text; see paint.tsv')
+	}
+	println('Linux reference painted the expected Qt Quick scene using ' + backend)
 }
 
 fn main() {
-	if os.args.len != 4 {
-		eprintln('usage: linux-reference GUEST_ROOT TARGET_PAINT_PROBE NEW_OUTPUT')
+	if os.args.len !in [4, 5] {
+		eprintln('usage: linux-reference GUEST_ROOT TARGET_PAINT_PROBE NEW_OUTPUT [software|opengl]')
 		exit(2)
 	}
-	reference(os.real_path(os.args[1]), os.real_path(os.args[2]), os.abs_path(os.args[3])) or {
+	backend := if os.args.len == 5 { os.args[4] } else { 'software' }
+	reference(os.real_path(os.args[1]), os.real_path(os.args[2]), os.abs_path(os.args[3]), backend) or {
 		eprintln(err)
 		exit(1)
 	}
