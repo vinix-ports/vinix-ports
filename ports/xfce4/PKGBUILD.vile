@@ -9,7 +9,7 @@ defpkgbuild(xfce4,
   #:license, "0BSD",
   #:depends, [
     "dbus", "elementary-xfce-icon-theme", "font-dejavu", "thunar", "tumbler",
-    "vinix-release-x11", "xfce4-appfinder", "xfce4-notifyd", "xfce4-panel",
+    "vinix-release-x11", "vte3>=0.80.5-2", "xfce4-appfinder", "xfce4-notifyd", "xfce4-panel",
     "xfce4-session", "xfce4-settings", "xfce4-terminal", "xfdesktop", "xfwm4"],
   #:package, fn() {
     run("mkdir", "-p", string-append(pkgdir(), "/usr/share/doc/xfce4"))
