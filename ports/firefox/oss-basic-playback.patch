@@ -1,0 +1,198 @@
+--- a/media/libcubeb/src/cubeb_oss.c
++++ b/media/libcubeb/src/cubeb_oss.c
+@@ -55,6 +55,15 @@
+
+ #define ENV_AUDIO_DEVICE "AUDIO_DEVICE"
+
++#if defined(__linux__) && !defined(SNDCTL_SYSINFO)
++/* Vinix uses Linux soundcard.h and a playback-only OSS device. */
++#define CUBEB_OSS_BASIC 1
++typedef char oss_devnode_t[PATH_MAX];
++#ifndef AFMT_S32_NE
++#define AFMT_S32_NE 0x1000 /* AFMT_S32_LE on Vinix's little-endian targets. */
++#endif
++#endif
++
+ #ifndef OSS_MAX_CHANNELS
+ #if defined(__FreeBSD__) || defined(__DragonFly__)
+ /*
+@@ -458,6 +467,45 @@
+   return CUBEB_ERROR;
+ }
+
++#elif defined(CUBEB_OSS_BASIC)
++
++static int
++oss_enumerate_devices(cubeb * context, cubeb_device_type type,
++                      cubeb_device_collection * collection)
++{
++  const char * path = getenv(ENV_AUDIO_DEVICE);
++  collection->count = 0;
++  collection->device = NULL;
++  if (!path || !*path)
++    path = OSS_DEFAULT_DEVICE;
++  if (!(type & CUBEB_DEVICE_TYPE_OUTPUT) || access(path, W_OK) != 0)
++    return CUBEB_OK;
++
++  cubeb_device_info * device = calloc(1, sizeof(*device));
++  if (!device)
++    return CUBEB_ERROR;
++
++  device->devid = oss_cubeb_devid_intern(context, path);
++  device->device_id = strdup(path);
++  device->friendly_name = strdup("OSS audio output");
++  device->group_id = strdup(path);
++  if (!device->devid || !device->device_id || !device->friendly_name ||
++      !device->group_id) {
++    oss_free_cubeb_device_info_strings(device);
++    free(device);
++    return CUBEB_ERROR;
++  }
++  device->type = CUBEB_DEVICE_TYPE_OUTPUT;
++  device->state = CUBEB_DEVICE_STATE_ENABLED;
++  device->preferred = CUBEB_DEVICE_PREF_ALL;
++  device->format = device->default_format = CUBEB_DEVICE_FMT_S16NE;
++  device->max_channels = OSS_MAX_CHANNELS;
++  device->default_rate = device->min_rate = device->max_rate = OSS_PREFER_RATE;
++  collection->count = 1;
++  collection->device = device;
++  return CUBEB_OK;
++}
++
+ #else
+
+ static int
+@@ -573,6 +621,7 @@
+   return 0;
+ }
+
++#ifndef CUBEB_OSS_BASIC
+ static unsigned int
+ oss_chn_from_cubeb(cubeb_channel chn)
+ {
+@@ -615,12 +664,15 @@
+
+   return chnorder;
+ }
++#endif
+
+ static int
+ oss_copy_params(int fd, cubeb_stream * stream, cubeb_stream_params * params,
+                 struct stream_info * sinfo)
+ {
++#ifndef CUBEB_OSS_BASIC
+   unsigned long long chnorder;
++#endif
+
+   sinfo->channels = params->channels;
+   sinfo->sample_rate = params->rate;
+@@ -650,6 +702,7 @@
+   if (ioctl(fd, SNDCTL_DSP_SPEED, &sinfo->sample_rate) == -1) {
+     return CUBEB_ERROR;
+   }
++#ifndef CUBEB_OSS_BASIC
+   /* Mono layout is an exception */
+   if (params->layout != CUBEB_LAYOUT_UNDEFINED &&
+       params->layout != CUBEB_LAYOUT_MONO) {
+@@ -657,6 +710,7 @@
+     if (ioctl(fd, SNDCTL_DSP_SET_CHNORDER, &chnorder) == -1)
+       LOG("Non-fatal error %d occured when setting channel order.", errno);
+   }
++#endif
+   return CUBEB_OK;
+ }
+
+@@ -804,7 +858,8 @@
+ retry:
+   nfr = LONG_MAX;
+
+-  if (poll(pfds, 2, 1000) == -1) {
++  const int ready = poll(pfds, 2, 1000);
++  if (ready == -1) {
+     return CUBEB_ERROR;
+   }
+
+@@ -816,7 +871,20 @@
+
+   if (s->play.fd != -1) {
+     if (ioctl(s->play.fd, SNDCTL_DSP_GETOSPACE, &bi) == -1) {
++#ifdef CUBEB_OSS_BASIC
++      if (errno != ENOTTY)
++        return CUBEB_STATE_ERROR;
++      if (!(pfds[0].revents & POLLOUT)) {
++        *nfrp = 0;
++        return CUBEB_OK;
++      }
++      /* A writable basic device has no queue-size ioctl. The stream
++         writes from a bounded buffer and the device handles backpressure. */
++      *nfrp = s->play.maxframes;
++      return CUBEB_OK;
++#else
+       return CUBEB_STATE_ERROR;
++#endif
+     }
+     tnfr = bi.bytes / s->play.frame_size;
+     if (tnfr <= 0) {
+@@ -987,8 +1055,10 @@
+     pthread_mutex_unlock(&s->mtx);
+
+     stopped = oss_audio_loop(s, &new_state);
++#ifndef CUBEB_OSS_BASIC
+     if (s->record.fd != -1)
+       ioctl(s->record.fd, SNDCTL_DSP_HALT_INPUT, NULL);
++#endif
+     if (!stopped)
+       s->state_cb(s, s->user_ptr, new_state);
+
+@@ -1044,6 +1114,11 @@
+   cubeb_stream * s = NULL;
+   const char * defdsp;
+
++#ifdef CUBEB_OSS_BASIC
++  if (input_stream_params != NULL)
++    return CUBEB_ERROR_DEVICE_UNAVAILABLE;
++#endif
++
+   if (!(defdsp = getenv(ENV_AUDIO_DEVICE)) || *defdsp == '\0')
+     defdsp = OSS_DEFAULT_DEVICE;
+
+@@ -1147,12 +1222,14 @@
+     if (ioctl(s->play.fd, SNDCTL_DSP_SETFRAGMENT, &frag))
+       LOG("Failed to set play fd with SNDCTL_DSP_SETFRAGMENT. frag: 0x%x",
+           frag);
++#ifndef CUBEB_OSS_BASIC
+     audio_buf_info bi;
+     if (ioctl(s->play.fd, SNDCTL_DSP_GETOSPACE, &bi))
+       LOG("Failed to get play fd's buffer info.");
+     else {
+       s->play.bufframes = (bi.fragsize * bi.fragstotal) / s->play.frame_size;
+     }
++#endif
+     int lw;
+
+     /*
+@@ -1166,9 +1243,12 @@
+     } else {
+       lw = (s->play.bufframes - s->play.maxframes) * s->play.frame_size;
+     }
++    (void)lw;
++#ifndef CUBEB_OSS_BASIC
+     if (ioctl(s->play.fd, SNDCTL_DSP_LOW_WATER, &lw))
+       LOG("Audio device \"%s\" (play) could not set trigger threshold",
+           s->play.name);
++#endif
+   }
+   if (s->record.fd != -1) {
+     int frag = oss_get_frag_params(
+@@ -1186,9 +1266,11 @@
+
+     s->record.maxframes = s->record.bufframes;
+     int lw = s->record.frame_size;
++#ifndef CUBEB_OSS_BASIC
+     if (ioctl(s->record.fd, SNDCTL_DSP_LOW_WATER, &lw))
+       LOG("Audio device \"%s\" (record) could not set trigger threshold",
+           s->record.name);
++#endif
+   }
+   s->context = context;
+   s->volume = 1.0;
