@@ -7,6 +7,7 @@ at-spi2-core	vinix-ports/at-spi2-core	2.58.3-1
 attr	vinix-ports/attr	2.5.2-3
 bdftopcf	vinix-ports/bdftopcf	1.1.2-2
 binutils	vinix-ports/binutils	2.43.1-5
+breeze-icons	vinix-ports/breeze-icons	6.32.0-1
 brotli	vinix-ports/brotli	1.1.1-2
 bsd-compat-headers	vinix-ports/bsd-compat-headers	0.7.2-1
 btop	vinix-ports/btop	1.4.0-1
