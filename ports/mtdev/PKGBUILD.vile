@@ -1,0 +1,26 @@
+defpkgbuild(mtdev,
+  #:pkgname, "mtdev",
+  #:pkgver, "1.1.7",
+  #:pkgrel, 1,
+  #:pkgdesc, "Multitouch protocol translation library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://bitmath.org/code/mtdev/",
+  #:license, "MIT",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://bitmath.org/code/mtdev/mtdev-1.1.7.tar.bz2"],
+  #:sha256sums, ["a107adad2101fecac54ac7f9f0e0a0dd155d954193da55c2340c97f2ff1d814e"],
+  #:build, fn() {
+    run("vinix-configure", "mtdev-1.1.7/configure", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "src/.libs/libmtdev.so")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-type", "f", "-delete")
+    run("install", "-Dm644", "mtdev-1.1.7/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/mtdev/COPYING"))
+  })

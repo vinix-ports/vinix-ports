@@ -1,0 +1,31 @@
+defpkgbuild(libgudev,
+  #:pkgname, "libgudev",
+  #:pkgver, "238",
+  #:pkgrel, 1,
+  #:pkgdesc, "GObject bindings for libudev",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://wiki.gnome.org/Projects/libgudev",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["glib", "libudev-zero"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://download.gnome.org/sources/libgudev/238/libgudev-238.tar.xz", "export-dynamic.patch"],
+  #:sha256sums, ["61266ab1afc9d73dbc60a8b2af73e99d2fdff47d99544d085760e4fa667b5dd1",
+    "f35fadfc4347ef29b0465ae70aded7bb4f486b27d61eeb94660de4c916f859ec"],
+  #:prepare, fn() {
+    ; Chimera cports 0dd822b9578df46365339a3aedc867634f74caac.
+    run("patch", "--batch", "--fuzz=0", "-d", "libgudev-238", "-p1", "-i", "../export-dynamic.patch")
+  },
+  #:build, fn() {
+    run("vinix-meson", "libgudev-238", "build", "--wrap-mode=nodownload",
+        "-Dtests=disabled", "-Dintrospection=disabled", "-Dvapi=disabled", "-Dgtk_doc=false")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/gudev/libgudev-1.0.so.0.3.0")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "libgudev-238/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libgudev/COPYING"))
+  })
