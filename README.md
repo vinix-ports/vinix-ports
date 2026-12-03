@@ -21,6 +21,27 @@ The `vinix-release-desktop` metapackage selects the kernel, desktop, and base
 tools. Install `vinix-release-x11` for X11, `build-base` for GCC and build tools,
 or `v-dev` for the V compiler. Package downloads require network access.
 
+## Xfce on Vinix
+
+Install `xfce4` for the X11 desktop. It includes Xfwm, the panel, desktop and
+session managers, Settings, Thunar, Terminal, Appfinder, notifications and
+thumbnailing. Install `xfce4-goodies` for the desktop plus Mousepad, Ristretto,
+Xarchiver and its Thunar integration, Parole, Screenshooter, Task Manager,
+Dictionary, and the Whisker Menu, Clipman, Places, CPU Graph, System Load,
+Netload, Generic Monitor, Timer, and Eyes panel plugins.
+
+```sh
+sudo pkg update
+sudo pkg install xfce4-goodies
+dbus-run-session -- startxfce4
+```
+
+Run the session command as your desktop user. The port uses the X11 backend
+and has no logind or UPower integration. Thunar supports local files and its
+archive extension. Volume discovery through GUDev and GVfs backends are
+outside the current package set. Parole uses GStreamer and the Vinix FFmpeg
+libraries for local playback.
+
 ## Build and publish a package
 
 1. Edit `ports/<package>/PKGBUILD.vile`. Pin the sources and their checksums,
