@@ -584,6 +584,11 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     fi
   fi
   release_packages=("$package_set")
+  if [[ "$package_set" == gcc-libs ]]; then
+    # The Ubuntu builder and the musl target share an architecture, but their
+    # executable formats require different loaders and configure must cross-build.
+    export VINIX_GCC_BUILD_TRIPLET="$VPAC_TARGET_ARCH-linux-gnu"
+  fi
   build_package "$package_set"
 elif [[ "$package_set" == vox ]]; then
   export VINIX_VOX_LLVM_BIN=/usr/lib/llvm-20/bin

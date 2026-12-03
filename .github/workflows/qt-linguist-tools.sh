@@ -13,11 +13,11 @@ curl --fail --location --retry 3 \
   -o "$state/$archive"
 printf '%s  %s\n' "$checksum" "$state/$archive" | sha256sum --strict -c -
 tar -xf "$state/$archive" -C "$state"
-env -u CFLAGS -u CXXFLAGS -u LDFLAGS -u CC -u CXX \
+env -u CFLAGS -u CXXFLAGS -u LDFLAGS -u CC -u CXX -u QT_HOST_PATH \
   cmake -S "$state/qttools-everywhere-src-$version" -B "$state/build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release "-DQt6_DIR=$host/lib/cmake/Qt6" \
     "-DCMAKE_INSTALL_PREFIX=$host" -DQT_BUILD_TESTS=OFF -DQT_BUILD_EXAMPLES=OFF \
-    -DBUILD_WITH_PCH=OFF -DQT_FEATURE_linguist=ON
+    -DBUILD_WITH_PCH=OFF -DQT_FEATURE_linguist=ON -DQT_FORCE_BUILD_TOOLS=ON
 cmake --build "$state/build" --target \
   lcheck lconvert lrelease lrelease-pro lupdate lupdate-pro ltext2id --parallel 2
 for tool in lcheck lconvert lrelease lrelease-pro lupdate lupdate-pro ltext2id; do

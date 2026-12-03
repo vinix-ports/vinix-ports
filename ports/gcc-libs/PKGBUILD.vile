@@ -38,7 +38,9 @@ defpkgbuild(gcc-libs,
       run(string-append(prefix, "ar"), "rcs", string-append(driver, "/libssp_nonshared.a"), object)
       string-append("-L", driver)
     }
-    build-option := if native { list(string-append("--build=", triplet)) } else { list() }
+    configured-build := get-environment-variable("VINIX_GCC_BUILD_TRIPLET")
+    build-option := if string?(configured-build) { list(string-append("--build=", configured-build)) }
+      else if native { list(string-append("--build=", triplet)) } else { list() }
     target-flags := if arm { "-O2 -g0 -mno-outline-atomics" } else { "-O2 -g0" }
     target-tools := if native { list() } else {
       list("CC_FOR_BUILD=gcc", "CXX_FOR_BUILD=g++", "CFLAGS_FOR_BUILD=-O2 -g0", "CXXFLAGS_FOR_BUILD=-O2 -g0", "LDFLAGS_FOR_BUILD=",
