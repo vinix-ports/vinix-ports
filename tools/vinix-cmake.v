@@ -8,6 +8,33 @@ fn cmake_value(value string) string {
 	return '"' + value.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$') + '"'
 }
 
+// Reuse a completed build only after comparing its patched source with the
+// newly checksum-verified source and checking the original target toolchain.
+fn checkpoint_paths(source string, build string, root string, arch string) !(string, string) {
+	checkpoint := os.getenv('VINIX_CMAKE_CHECKPOINT')
+	if checkpoint == '' { return source, build }
+	if !os.is_abs_path(checkpoint) || os.exists(build) || os.is_link(build) {
+		return error('CMake checkpoint requires an absolute saved source root and a new build path')
+	}
+	saved_source := os.join_path(checkpoint, os.base(os.real_path(source)))
+	saved_build := os.join_path(checkpoint, os.base(build))
+	toolchain := os.read_file(saved_build + '.vinix-toolchain.cmake')!
+	if !toolchain.contains('set(CMAKE_SYSTEM_PROCESSOR ' + arch + ')\n')
+		|| !toolchain.contains('set(CMAKE_SYSROOT ' + cmake_value(root) + ')\n')
+		|| !os.is_file(os.join_path(saved_build, 'CMakeCache.txt')) {
+		return error('checkpoint target architecture or SDK differs from this build')
+	}
+	comparison := os.exec(['diff', '-qr', os.real_path(source), saved_source])
+	if comparison.exit_code != 0 {
+		return error('checkpoint sources differ from the verified recipe inputs: ${comparison.output}')
+	}
+	// Configure at the original absolute path; downstream recipe commands can
+	// build, check and install through the new workspace's directory link.
+	os.symlink(saved_build, build)!
+	println('Reusing verified CMake source and objects from ${checkpoint}')
+	return saved_source, saved_build
+}
+
 fn setup(args []string) ! {
 	if args.len < 2 {
 		return error('usage: vinix-cmake SOURCE_DIR BUILD_DIR [CMAKE_OPTION ...]')
@@ -18,9 +45,10 @@ fn setup(args []string) ! {
 		|| !os.is_file(os.join_path(root, 'lib', 'ld-musl-' + arch + '.so.1')) {
 		return error('vinix-cmake requires a matching ${arch} musl SDK in VPAC_MAKEPKG_ROOT')
 	}
+	source, build := checkpoint_paths(args[0], args[1], root, arch)!
 	mut lines := ['set(CMAKE_SYSTEM_NAME Linux)', 'set(CMAKE_SYSTEM_PROCESSOR ' + arch + ')',
 		'set(CMAKE_SYSROOT ' + cmake_value(root) + ')', 'set(CMAKE_FIND_ROOT_PATH ' +
-		cmake_value(root) + ')', 'set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)',
+			cmake_value(root) + ')', 'set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)',
 		'set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)', 'set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)',
 		'set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)', 'set(CMAKE_C_COMPILER vinix-cc)',
 		'set(CMAKE_CXX_COMPILER vinix-c++)', 'set(CMAKE_CROSSCOMPILING_EMULATOR vinix-run)']
@@ -29,7 +57,7 @@ fn setup(args []string) ! {
 		path := os.find_abs_path_of_executable(prefix + name)!
 		lines << 'set(CMAKE_' + name.to_upper() + ' ' + cmake_value(path) + ')'
 	}
-	path := os.abs_path(args[1]) + '.vinix-toolchain.cmake'
+	path := os.abs_path(build) + '.vinix-toolchain.cmake'
 	os.write_file(path, lines.join('\n') + '\n')!
 	for name in ['CPATH', 'C_INCLUDE_PATH', 'CPLUS_INCLUDE_PATH', 'LIBRARY_PATH', 'PKG_CONFIG_PATH'] {
 		os.unsetenv(name)
@@ -37,7 +65,7 @@ fn setup(args []string) ! {
 	os.setenv('PKG_CONFIG_SYSROOT_DIR', root, true)
 	os.setenv('PKG_CONFIG_LIBDIR', os.join_path(root, 'usr/lib/pkgconfig') + ':' +
 		os.join_path(root, 'usr/share/pkgconfig'), true)
-	mut options := ['-S', args[0], '-B', args[1], '-G', 'Ninja', '-DCMAKE_TOOLCHAIN_FILE=' + path,
+	mut options := ['-S', source, '-B', build, '-G', 'Ninja', '-DCMAKE_TOOLCHAIN_FILE=' + path,
 		'-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_INSTALL_PREFIX=/usr', '-DCMAKE_INSTALL_LIBDIR=lib']
 	if log := os.getenv_opt('VINIX_LINK_LOG') {
 		if !os.is_abs_path(log) {
