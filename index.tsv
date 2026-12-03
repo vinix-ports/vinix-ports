@@ -221,6 +221,7 @@ xcb-proto	vinix-ports/xcb-proto	1.17.0-1
 xcb-util	vinix-ports/xcb-util	0.4.1-1
 xclock	vinix-ports/xclock	1.1.1-1
 xf86-video-fbdev	vinix-ports/xf86-video-fbdev	0.5.1-2
+xfce4	vinix-ports/xfce4	4.20-1
 xfce4-appfinder	vinix-ports/xfce4-appfinder	4.20.0-1
 xfce4-clipman-plugin	vinix-ports/xfce4-clipman-plugin	1.7.0-1
 xfce4-cpugraph-plugin	vinix-ports/xfce4-cpugraph-plugin	1.3.0-1
