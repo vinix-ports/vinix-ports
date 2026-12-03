@@ -15,6 +15,7 @@ fn fixture(root string, changed bool) ! {
 		'cmake_minimum_required(VERSION 3.20)\nproject(checkpoint C)\nadd_library(probe SHARED probe.c)\n')!
 	value := if changed { 43 } else { 42 }
 	os.write_file(os.join_path(root, 'source/probe.c'), 'int probe(void) { return ${value}; }\n')!
+	os.symlink('does-not-exist', os.join_path(root, 'source/fixture-link'))!
 }
 
 fn check(arch string, sdk string, work string) ! {

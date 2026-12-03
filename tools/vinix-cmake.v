@@ -24,7 +24,7 @@ fn checkpoint_paths(source string, build string, root string, arch string) !(str
 		|| !os.is_file(os.join_path(saved_build, 'CMakeCache.txt')) {
 		return error('checkpoint target architecture or SDK differs from this build')
 	}
-	comparison := os.exec(['diff', '-qr', os.real_path(source), saved_source])
+	comparison := os.exec(['diff', '-qr', '--no-dereference', os.real_path(source), saved_source])
 	if comparison.exit_code != 0 {
 		return error('checkpoint sources differ from the verified recipe inputs: ${comparison.output}')
 	}
