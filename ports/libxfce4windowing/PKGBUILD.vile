@@ -13,7 +13,8 @@ defpkgbuild(libxfce4windowing,
   #:sha256sums, ["01320b279648ab5b13263f8d260bc5958be599e1eaac77c4503598dfcf96c8bb"],
   #:build, fn() {
     run("vinix-configure", "libxfce4windowing-4.20.7/configure", "--enable-x11",
-        "--disable-wayland", "--disable-static", "--disable-introspection", "--disable-gtk-doc")
+        "--disable-wayland", "--disable-static", "--disable-introspection", "--disable-gtk-doc",
+        string-append("XDT_GEN_VISIBILITY=", srcdir(), "/libxfce4windowing-4.20.7/xdt-gen-visibility"))
     run("make", "-j2")
   },
   #:check, fn() {

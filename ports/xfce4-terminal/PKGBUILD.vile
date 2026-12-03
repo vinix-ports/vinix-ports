@@ -9,8 +9,14 @@ defpkgbuild(xfce4-terminal,
   #:license, "GPL-2.0-or-later",
   #:depends, ["glib", "gtk3", "hicolor-icon-theme", "libx11", "libxfce4ui", "libxfce4util", "pcre2", "vte3", "xfconf"],
   #:makedepends, ["linux-headers"],
-  #:source, ["https://archive.xfce.org/src/apps/xfce4-terminal/1.2/xfce4-terminal-1.2.0.tar.xz"],
-  #:sha256sums, ["6874c7b975cc3dc3bd636d57ffec723de7458202defe65377593d3a7e0734b94"],
+  #:source, ["https://archive.xfce.org/src/apps/xfce4-terminal/1.2/xfce4-terminal-1.2.0.tar.xz",
+    "x11-only-dropdown.patch"],
+  #:sha256sums, ["6874c7b975cc3dc3bd636d57ffec723de7458202defe65377593d3a7e0734b94",
+    "8cadc375d27c837a7ef692d4e785ee7473c52e3b7f2a27251151f33fe9bd8e3e"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-d", "xfce4-terminal-1.2.0", "-p1",
+        "-i", string-append(srcdir(), "/x11-only-dropdown.patch"))
+  },
   #:build, fn() {
     run("vinix-meson", "xfce4-terminal-1.2.0", "build", "--wrap-mode=nodownload",
         "-Dx11=enabled", "-Dwayland=disabled", "-Ddoc=false", "-Dlibutempter=disabled")
