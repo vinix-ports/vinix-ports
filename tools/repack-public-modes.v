@@ -116,17 +116,31 @@ fn main() {
 }
 
 fn run() ! {
-	options := portlib.args(os.args[1..], 'repack-public-modes.v ARCH PACKAGE COVERAGE OLD_RECIPE RECIPE OUTPUT [--packager-only|--desktop-compiler|--x11-reuse]', 6, 6, ['packager-only', 'desktop-compiler', 'x11-reuse'], [])!
+	options := portlib.args(os.args[1..], 'repack-public-modes.v ARCH PACKAGE COVERAGE OLD_RECIPE RECIPE OUTPUT [--packager-only|--desktop-compiler|--x11-reuse|--compiler-runtime-abi]', 6, 6, [
+		'packager-only',
+		'desktop-compiler',
+		'x11-reuse',
+		'compiler-runtime-abi',
+	], [])!
 	packager_only := options.has('packager-only')
 	desktop_compiler := options.has('desktop-compiler')
 	x11_reuse := options.has('x11-reuse')
-	preserve_payload := packager_only || desktop_compiler || x11_reuse
-	arch := if packager_only && options.pos[0] == 'any' { 'any' } else { portlib.architecture(options.pos[0])! }
+	runtime_abi := options.has('compiler-runtime-abi')
+	preserve_payload := packager_only || desktop_compiler || x11_reuse || runtime_abi
+	arch := if packager_only && options.pos[0] == 'any' {
+		'any'
+	} else {
+		portlib.architecture(options.pos[0])!
+	}
 	name := options.pos[1]
 	source := if name == 'mesa-gallium-sdk' { 'mesa' } else { name }
-	portlib.require(['packager-only', 'desktop-compiler', 'x11-reuse'].filter(options.has(it)).len <= 1,
+	portlib.require(['packager-only', 'desktop-compiler', 'x11-reuse', 'compiler-runtime-abi'].filter(options.has(it)).len <= 1,
 		'choose one metadata update')!
-	portlib.require(if desktop_compiler { name in ['gcc', 'gcc-libs'] } else { preserve_payload || name in revisions },
+	portlib.require(if desktop_compiler {
+		name in ['gcc', 'gcc-libs']
+	} else {
+		preserve_payload || name in revisions
+	},
 		'unsupported package: ${name}')!
 	coverage, old_recipe, recipe, out := os.real_path(options.pos[2]), os.real_path(options.pos[3]), os.real_path(options.pos[4]), os.real_path(options.pos[5])
 	rows := portlib.tsv(coverage)!.filter(it['package'] == name)
@@ -137,8 +151,29 @@ fn run() ! {
 	portlib.require(portlib.sha(original)! == row['archive_sha256'] && portlib.sha(old_recipe)! == row['recipe_sha256'],
 		'${name}: original archive or recipe checksum changed')!
 	old_version := row['version']
-	new_version := if desktop_compiler {
-		previous := if name == 'gcc' { '14.2.0-3' } else if arch == 'aarch64' { '14.2.0-2' } else { '14.2.0-1' }
+	new_version := if runtime_abi {
+		portlib.require(name == 'gcc' && old_version == '14.2.0-4',
+			'the runtime ABI update requires the released GCC 14.2.0-4 archive')!
+		original_recipe := os.read_file(old_recipe)!
+		old_release := '  #:pkgrel, 4,'
+		old_dependency := '  #:depends, list(libc, "gcc-libs=14.2.0-3",'
+		lines := original_recipe.split_into_lines()
+		portlib.require(lines.filter(it == old_release).len == 1
+			&& lines.filter(it == old_dependency).len == 1 && packager_field in lines,
+			'unexpected released GCC recipe')!
+		expected_recipe := original_recipe.replace(old_release, '  #:pkgrel, 5,')
+			.replace(old_dependency, '  #:depends, list(libc, "gcc-libs>=14.2.0-4",')
+		portlib.require(os.read_file(recipe)! == expected_recipe,
+			'GCC reuse permits only the package release and runtime dependency update')!
+		'14.2.0-5'
+	} else if desktop_compiler {
+		previous := if name == 'gcc' {
+			'14.2.0-3'
+		} else if arch == 'aarch64' {
+			'14.2.0-2'
+		} else {
+			'14.2.0-1'
+		}
 		portlib.require(old_version == previous, '${name}: expected audited desktop version ${previous}')!
 		release := if name == 'gcc' { 4 } else { 3 }
 		recipe_lines := os.read_file(recipe)!.split_into_lines()
@@ -150,7 +185,8 @@ fn run() ! {
 		}
 		'14.2.0-${release}'
 	} else if x11_reuse {
-		portlib.require(name in ['bdftopcf', 'freeglut', 'libfontenc', 'libpng', 'libxau', 'libxcvt', 'libxshmfence', 'nettle'],
+		portlib.require(name in ['bdftopcf', 'freeglut', 'libfontenc', 'libpng', 'libxau', 'libxcvt',
+			'libxshmfence', 'nettle'],
 			'${name}: no approved X11 recipe variant')!
 		version := row['release_version']
 		at := old_version.last_index('-') or { return error('missing package release') }
@@ -198,7 +234,14 @@ fn run() ! {
 	info = replace_field(info, 'pkgver', old_version, new_version)!
 	build = replace_field(build, 'pkgver', old_version, new_version)!
 	build = replace_field(build, 'pkgbuild_sha256sum', row['recipe_sha256'], portlib.sha(recipe)!)!
-	if preserve_payload {
+	if runtime_abi {
+		replace_field(info, 'packager', release_packager, release_packager)!
+		replace_field(build, 'packager', release_packager, release_packager)!
+		dependencies := portlib.metadata(info)['depend'].filter(it.starts_with('gcc-libs'))
+		portlib.require(dependencies == ['gcc-libs=14.2.0-3'],
+			'the compiler archive has an unexpected runtime dependency')!
+		info = info.replace('\ndepend = gcc-libs=14.2.0-3\n', '\ndepend = gcc-libs>=14.2.0-4\n')
+	} else if preserve_payload {
 		packagers := portlib.metadata(info)['packager']
 		portlib.require(packagers.len == 1 && packagers[0] in ['Vinix bootstrap', 'vpac'],
 			'${name}: expected an original bootstrap packager')!
@@ -248,7 +291,8 @@ fn run() ! {
 	// Writing in the original order preserves the archive's hard-link targets.
 	names := if preserve_payload { order } else { portlib.keys(top) }
 	os.write_file(member_list, ['.PKGINFO', '.BUILDINFO', ...names].join('\x00') + '\x00')!
-	mut flags := ['--uid', '0', '--gid', '0', '--uname', 'root', '--gname', 'root', '-C', root, '--null']
+	mut flags := ['--uid', '0', '--gid', '0', '--uname', 'root', '--gname', 'root', '-C', root,
+		'--null']
 	if preserve_payload {
 		flags << '--no-recursion'
 	}
