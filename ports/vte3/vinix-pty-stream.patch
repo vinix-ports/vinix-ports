@@ -1,0 +1,17 @@
+--- a/meson.build
++++ b/meson.build
+@@ -721 +721,3 @@
+-# Write config.h
++# Write config.h
++# Vinix PTYs use byte streams without the TIOCPKT status header.
++config_h.set('VINIX_PTY_NO_PACKET_MODE', 1)
+--- a/src/pty.cc
++++ b/src/pty.cc
+@@ -347 +347 @@
+-#if defined(TIOCPKT)
++#if defined(TIOCPKT) && !defined(VINIX_PTY_NO_PACKET_MODE)
+--- a/src/vte.cc
++++ b/src/vte.cc
+@@ -4446 +4446 @@
+-#if defined(TIOCPKT)
++#if defined(TIOCPKT) && !defined(VINIX_PTY_NO_PACKET_MODE)

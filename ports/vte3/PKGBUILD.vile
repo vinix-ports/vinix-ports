@@ -1,7 +1,7 @@
 defpkgbuild(vte3,
   #:pkgname, "vte3",
   #:pkgver, "0.80.5",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "VTE terminal widget for GTK 3",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -10,9 +10,14 @@ defpkgbuild(vte3,
   #:depends, ["cairo", "fribidi", "gcc-libs", "glib", "gtk3", "lz4", "pango", "pcre2"],
   #:makedepends, ["gcc", "linux-headers", "xorgproto"],
   #:source, ["https://download.gnome.org/sources/vte/0.80/vte-0.80.5.tar.xz",
-    "https://github.com/fastfloat/fast_float/archive/refs/tags/v6.1.6.tar.gz"],
+    "https://github.com/fastfloat/fast_float/archive/refs/tags/v6.1.6.tar.gz", "vinix-pty-stream.patch"],
   #:sha256sums, ["58a4e00ab5d4a95b4be4dc57b48308deafd72d6839dbbd076648fa353321cc41",
-    "4458aae4b0eb55717968edda42987cabf5f7fc737aee8fede87a70035dba9ab0"],
+    "4458aae4b0eb55717968edda42987cabf5f7fc737aee8fede87a70035dba9ab0",
+    "897f1a298a13d76af4008072c6f8a03384e75b29fc86fb30e1fc7c7075b04855"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-d", "vte-0.80.5", "-p1",
+        "-i", string-append(srcdir(), "/vinix-pty-stream.patch"))
+  },
   #:build, fn() {
     ; A signal-only wait status is the signal number. musl has no W_EXITCODE.
     run("sed", "-i", "s/W_EXITCODE(0, SIGKILL)/SIGKILL/", "vte-0.80.5/src/widget.cc")
