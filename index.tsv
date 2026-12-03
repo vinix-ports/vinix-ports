@@ -73,14 +73,18 @@ jansson	vinix-ports/jansson	2.14-1
 javascriptcoreglib	vinix-ports/javascriptcoreglib	2.54.4-1
 karchive	vinix-ports/karchive	6.32.0-2
 kcodecs	vinix-ports/kcodecs	6.32.0-2
+kcolorscheme	vinix-ports/kcolorscheme	6.32.0-1
 kcompletion	vinix-ports/kcompletion	6.32.0-1
 kconfig	vinix-ports/kconfig	6.32.0-1
 kcoreaddons	vinix-ports/kcoreaddons	6.32.0-1
+kcrash	vinix-ports/kcrash	6.32.0-1
 kdbusaddons	vinix-ports/kdbusaddons	6.32.0-2
 kguiaddons	vinix-ports/kguiaddons	6.32.0-1
 ki18n	vinix-ports/ki18n	6.32.0-1
+kitemmodels	vinix-ports/kitemmodels	6.32.0-1
 kitemviews	vinix-ports/kitemviews	6.32.0-2
 kwidgetsaddons	vinix-ports/kwidgetsaddons	6.32.0-2
+kwindowsystem	vinix-ports/kwindowsystem	6.32.0-1
 lcms2	vinix-ports/lcms2	2.19.1-1
 libarchive	vinix-ports/libarchive	3.8.11-1
 libass	vinix-ports/libass	0.17.5-1
@@ -213,6 +217,7 @@ spirv-tools	vinix-ports/spirv-tools	1.3.296.0-1
 sqlite	vinix-ports/sqlite	3.48.0-1
 ssl-client	vinix-ports/ssl-client	1.37.0-1
 startup-notification	vinix-ports/startup-notification	0.12-1
+threadweaver	vinix-ports/threadweaver	6.32.0-1
 thunar	vinix-ports/thunar	4.20.10-1
 thunar-archive-plugin	vinix-ports/thunar-archive-plugin	0.6.0-2
 tumbler	vinix-ports/tumbler	4.20.2-1
