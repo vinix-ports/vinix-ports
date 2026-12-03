@@ -1,0 +1,34 @@
+defpkgbuild(kitemviews,
+  #:pkgname, "kitemviews",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE Frameworks extensions for Qt item views",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://community.kde.org/Frameworks",
+  #:license, "GPL-2.0-only AND LGPL-2.1-only",
+  #:depends, ["qt6-qtbase=6.12.1-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kitemviews-6.32.0.tar.xz"],
+  #:sha256sums, ["fcd869d9e7cea6e296ae0240a6fab07f31762afcc3f427381db703f9fddaef28"],
+  #:build, fn() {
+    configured-host := get-environment-variable("QT_HOST_PATH")
+    host := if string?(configured-host) { configured-host } else {
+      error("KItemViews requires matching Qt host tools in QT_HOST_PATH")
+    }
+    run("vinix-cmake", "kitemviews-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6ItemViews.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kitemviews"))
+    run("cp", "-R", "kitemviews-6.32.0/LICENSES/.",
+        string-append(pkgdir(), "/usr/share/licenses/kitemviews/"))
+  })
