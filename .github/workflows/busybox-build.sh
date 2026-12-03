@@ -13,7 +13,8 @@ package_set="${1:-busybox}"
    "$package_set" == native-tools || "$package_set" == optional-native || "$package_set" == m1-wifi ||
    "$package_set" == desktop-helpers || "$package_set" == browser-core || "$package_set" == browser-gtk ||
    "$package_set" == firefox || "$package_set" == browser-support || "$package_set" == archive-tools ||
-   "$package_set" == gnu-tar || "$package_set" == mousepad ]]
+   "$package_set" == gnu-tar || "$package_set" == mousepad || "$package_set" == icu ||
+   "$package_set" == libjpeg-turbo || "$package_set" == libwebp ]]
 cd "$GITHUB_WORKSPACE"
 work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/manifests"
@@ -449,6 +450,21 @@ elif [[ "$package_set" == mousepad ]]; then
   install_sdk mousepad-app "${sdk[@]}"
   build_package mousepad
   collect_package mousepad
+  exit 0
+elif [[ "$package_set" == icu || "$package_set" == libjpeg-turbo || "$package_set" == libwebp ]]; then
+  for tool in vinix-cc vinix-configure vinix-cmake vinix-ninja vinix-run; do
+    v -cc gcc -gc none -o "$work/bin/$tool" "tools/$tool.v"
+  done
+  ln -s vinix-cc "$work/bin/vinix-c++"
+  feed trust "$work/public-key" ports/vinix-keyring/vinix-release.asc 43AAC57E329A02F244CCF5183EA5049413CA8DCE
+  client="$work/sdk-$package_set"
+  sdk=(musl linux-headers)
+  if [[ "$package_set" == icu ]]; then sdk+=(gcc); fi
+  feed install-https "$work/public-key" https://vinix.divio.city "$VPAC_TARGET_ARCH" "$client" --fakeroot "${sdk[@]}"
+  export VPAC_MAKEPKG_ROOT="$client/root" VPAC_MAKEPKG_DB="$client/db"
+  if [[ "$package_set" == icu ]]; then setup_sdk_cxx; fi
+  build_package "$package_set"
+  collect_package "$package_set"
   exit 0
 elif [[ "$package_set" == browser-support ]]; then
   if [[ "$VPAC_TARGET_ARCH" == aarch64 && -d "$RUNNER_TEMP/browser-inputs/alsa-lib" ]]; then

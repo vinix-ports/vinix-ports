@@ -1,0 +1,27 @@
+defpkgbuild(libjpeg-turbo,
+  #:pkgname, "libjpeg-turbo",
+  #:pkgver, "3.2.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "SIMD-accelerated JPEG codec and command-line utilities",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://libjpeg-turbo.org/",
+  #:license, "BSD-3-Clause AND IJG AND Zlib",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.1/libjpeg-turbo-3.2.1.tar.gz"],
+  #:sha256sums, ["c27ad72a68da151177929aa969ae773a2da5ac2af9ce946079314fdac8cece7f"],
+  #:build, fn() {
+    run("vinix-cmake", "libjpeg-turbo-3.2.1", "build", "-DWITH_JPEG8=ON", "-DWITH_SIMD=ON",
+        "-DENABLE_SHARED=ON", "-DENABLE_STATIC=OFF")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/libjpeg.so.8")
+    run("vinix-run", "--library-path", "build", "build/djpeg", "-version")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-Dm644", "libjpeg-turbo-3.2.1/LICENSE.md",
+        string-append(pkgdir(), "/usr/share/licenses/libjpeg-turbo/LICENSE.md"))
+  })

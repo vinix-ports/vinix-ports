@@ -1,0 +1,35 @@
+defpkgbuild(icu,
+  #:pkgname, "icu",
+  #:pkgver, "79.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "International Components for Unicode libraries and data",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://icu.unicode.org/",
+  #:license, "Unicode-3.0",
+  #:depends, ["musl", "gcc-libs"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/unicode-org/icu/releases/download/release-79.1/icu4c-79.1-sources.tgz"],
+  #:sha256sums, ["06fa63ecb521048f8082f12ad988f6b678d90cbd88aafce24cbc94902b191d99"],
+  #:build, fn() {
+    configure := string-append(srcdir(), "/icu/source/configure")
+    host := string-append(srcdir(), "/icu-host")
+    target := string-append(srcdir(), "/icu-target")
+    run("mkdir", "-p", host, target)
+    ; ICU runs host-built tools to generate the target's Unicode data.
+    run("env", "-C", host, "CC=gcc", "CXX=g++", "CFLAGS=-O2", "CXXFLAGS=-O2", "CPPFLAGS=", "LDFLAGS=",
+        configure, "--disable-tests", "--disable-samples", "--with-data-packaging=library")
+    run("make", "-C", host, "-j2")
+    run("env", "-C", target, "vinix-configure", configure, string-append("--with-cross-build=", host),
+        "--disable-tests", "--disable-samples", "--with-data-packaging=library")
+    run("make", "-C", target, "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "icu-target/lib/libicuuc.so.79", "icu-target/lib/libicui18n.so.79",
+        "icu-target/lib/libicudata.so.79")
+    run("vinix-run", "--library-path", "icu-target/lib", "icu-target/bin/uconv", "-V")
+  },
+  #:package, fn() {
+    run("make", "-C", "icu-target", string-append("DESTDIR=", pkgdir()), "install")
+    run("install", "-Dm644", "icu/LICENSE", string-append(pkgdir(), "/usr/share/licenses/icu/LICENSE"))
+  })
