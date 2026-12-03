@@ -1,0 +1,35 @@
+defpkgbuild(ki18n,
+  #:pkgname, "ki18n",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE application translations and QML localization",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://community.kde.org/Frameworks",
+  #:license, "LGPL-2.0-or-later AND (LGPL-2.1-only OR LGPL-3.0-or-later)",
+  #:depends, ["gcc-libs>=14.2.0-5", "iso-codes>=4.20.1-1", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/ki18n-6.32.0.tar.xz"],
+  #:sha256sums, ["b574b381e7510cf3b14d6a16f6ed5670220f10df7f2494c21a579d20ca1d017f"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("KI18n requires matching Qt and QML host tools") }
+    run("vinix-cmake", "ki18n-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DBUILD_WITH_QML=ON", "-DFALLBACK_KI18N_PYTHON_EXECUTABLE=/usr/bin/python3",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6I18n.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6I18n.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/ki18n"))
+    run("cp", "-R", "ki18n-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/ki18n/"))
+  })

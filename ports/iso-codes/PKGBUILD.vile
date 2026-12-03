@@ -1,0 +1,24 @@
+defpkgbuild(iso-codes,
+  #:pkgname, "iso-codes",
+  #:pkgver, "4.20.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "ISO country, language, currency and script names with translations",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:any],
+  #:url, "https://salsa.debian.org/iso-codes-team/iso-codes",
+  #:license, "LGPL-2.1-or-later",
+  #:source, ["https://deb.debian.org/debian/pool/main/i/iso-codes/iso-codes_4.20.1.orig.tar.xz"],
+  #:sha256sums, ["5d551f3ddb32548c4321e9011720fd97751af0107592f79ebffc939bd32f2268"],
+  #:build, fn() {
+    run("meson", "setup", "build", "iso-codes-4.20.1", "--prefix=/usr", "--buildtype=plain")
+    run("meson", "compile", "-C", "build", "-j", "2")
+  },
+  #:check, fn() {
+    run("meson", "test", "-C", "build", "--print-errorlogs")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "meson", "install", "-C", "build", "--no-rebuild")
+    run("test", "-s", string-append(pkgdir(), "/usr/share/iso-codes/json/iso_3166-1.json"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/locale/ru/LC_MESSAGES/iso_3166-1.mo"))
+    run("install", "-Dm644", "iso-codes-4.20.1/COPYING", string-append(pkgdir(), "/usr/share/licenses/iso-codes/COPYING"))
+  })

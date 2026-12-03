@@ -319,16 +319,19 @@ jobs:
         exclude:
           - package_set: m1-wifi
             arch: x86_64
+          - package_set: iso-codes
+            arch: aarch64
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: ${{ matrix.package_set == 'firefox' && 350 || startsWith(matrix.package_set, 'qt6-') && 350 || matrix.package_set == 'javascriptcoreglib' && 240 || matrix.package_set == 'vox' && 120 || 90 }}
     env:
       VPAC_TARGET_ARCH: ${{ matrix.arch }}
       MAKEFLAGS: -j2
       LC_ALL: C.UTF-8
-      NEEDS_QT_HOST: ${{ startsWith(matrix.package_set, 'qt6-') || contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons"]'), matrix.package_set) }}
-      NEEDS_QT_LINGUIST: ${{ contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons"]'), matrix.package_set) }}
-      NEEDS_QT_SHADERS: ${{ contains(fromJSON('["qt6-qtshadertools","qt6-qtdeclarative"]'), matrix.package_set) }}
-      NEEDS_QT_QML: ${{ matrix.package_set == 'qt6-qtdeclarative' }}
+      NEEDS_QT_HOST: ${{ startsWith(matrix.package_set, 'qt6-') || contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons","kconfig","kcoreaddons","ki18n"]'), matrix.package_set) }}
+      NEEDS_QT_LINGUIST: ${{ contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons","kconfig","kcoreaddons","ki18n"]'), matrix.package_set) }}
+      NEEDS_QT_SHADERS: ${{ contains(fromJSON('["qt6-qtshadertools","qt6-qtdeclarative","kconfig","kcoreaddons","ki18n"]'), matrix.package_set) }}
+      NEEDS_QT_QML: ${{ contains(fromJSON('["qt6-qtdeclarative","kconfig","kcoreaddons","ki18n"]'), matrix.package_set) }}
+      NEEDS_KCONFIG_HOST: ${{ matrix.package_set == 'kconfig' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -739,6 +742,39 @@ jobs:
             ${{ runner.temp }}/qt-host/build/lib/cmake/Qt6LinguistTools/
           key: ${{ steps.qt-linguist.outputs.cache-primary-key }}
 
+      - name: Restore the native KConfig compiler
+        if: env.NEEDS_KCONFIG_HOST == 'true'
+        id: kconfig-host
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/kconfig-host/
+            ${{ runner.temp }}/qt-host/build/lib/libQt6Xml.so*
+            ${{ runner.temp }}/qt-host/build/lib/cmake/Qt6Xml/
+          key: ubuntu-24.04-kconfig-host-${{ matrix.arch }}-${{ hashFiles('.github/workflows/qt-host-tools.sh', '.github/workflows/kconfig-host.sh', 'ports/kconfig/PKGBUILD.vile') }}
+
+      - name: Build the native KConfig compiler on a cache miss
+        if: env.NEEDS_KCONFIG_HOST == 'true' && steps.kconfig-host.outputs.cache-hit != 'true'
+        run: bash .github/workflows/kconfig-host.sh
+
+      - name: Save the native KConfig compiler
+        if: env.NEEDS_KCONFIG_HOST == 'true' && steps.kconfig-host.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/kconfig-host/
+            ${{ runner.temp }}/qt-host/build/lib/libQt6Xml.so*
+            ${{ runner.temp }}/qt-host/build/lib/cmake/Qt6Xml/
+          key: ${{ steps.kconfig-host.outputs.cache-primary-key }}
+
+      - name: Select the checked native KConfig compiler
+        if: env.NEEDS_KCONFIG_HOST == 'true'
+        run: |
+          state="$RUNNER_TEMP/kconfig-host"
+          [[ "$("$state/build/bin/kconfig_compiler_kf6" --version)" == 'kconfig_compiler 6.32.0' ]]
+          test -s "$state/lib/cmake/KF6Config/KF6ConfigCompilerTargets.cmake"
+          printf 'KF6_HOST_TOOLING=%s/lib/cmake\n' "$state" >> "$GITHUB_ENV"
+
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'
         env:
@@ -854,7 +890,7 @@ jobs:
           fromJSON('{"vinix-kernel":"kernel-update","vinix-desktop":"desktop-runtime","witty":"witty","vinix-m1-wifi":"m1-wifi"}')[matrix.package] ||
           (inputs.package_set == 'xfce-foundations' || inputs.package_set == 'xfce' || inputs.package_set == 'kde') && matrix.package ||
           inputs.package_set || 'busybox' }}
-      PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' || matrix.package == 'font-dejavu' || matrix.package == 'hicolor-icon-theme' }}
+      PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' || matrix.package == 'font-dejavu' || matrix.package == 'hicolor-icon-theme' || matrix.package == 'iso-codes' }}
       WIFI_ARTIFACT: ${{ matrix.package == 'vinix-m1-wifi' && 'm1-wifi-packages-aarch64' || 'optional-native-packages-x86_64' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
