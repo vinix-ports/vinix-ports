@@ -88,6 +88,11 @@ fn reference(root string, probe string, output string, backend string, debugger 
 		os.setenv('LIBGL_ALWAYS_SOFTWARE', 'true', true)
 		os.setenv('LIBGL_DEBUG', 'verbose', true)
 		os.setenv('QT_LOGGING_RULES', 'qt.qpa.gl=true;qt.rhi.general=true', true)
+		if driver_path := os.getenv_opt('VINIX_QT_GL_DRIVER_PATH') {
+			if !os.is_abs_path(driver_path) { return error('client driver path must be absolute') }
+			os.setenv('LIBGL_DRIVERS_PATH', driver_path, true)
+			os.write_file(os.join_path(output, 'client-driver-path.txt'), driver_path + '\n')!
+		}
 		result := os.exec([chroot, '--userspec=65534:65534', root, '/usr/bin/glxinfo', '-B'])
 		os.write_file(os.join_path(output, 'glxinfo.log'), result.output)!
 		os.write_file(os.join_path(output, 'glxinfo.exit'), result.exit_code.str() + '\n')!
