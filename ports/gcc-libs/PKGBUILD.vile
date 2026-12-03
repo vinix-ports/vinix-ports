@@ -99,7 +99,8 @@ defpkgbuild(gcc-libs,
     }, list(string-append(triplet, "/libgcc/libgcc_s.so.1"), string-append(triplet, "/libstdc++-v3/src/.libs/libstdc++.so.6")))
     ; Exercise an exception thrown inside libstdc++ as well as a local throw.
     ; Checking exported symbols alone cannot prove that unwinding works.
-    run("sh", "-ec", "exec vinix-c++ ${CXXFLAGS:-} -std=c++17 -O2 -Wl,--eh-frame-hdr \"$@\"", "check-runtime-compiler",
+    run("sh", "-ec", "std=$1; unwind=$2; shift 2; exec vinix-c++ -L\"$std\" -L\"$unwind\" ${CXXFLAGS:-} -std=c++17 -O2 -Wl,--eh-frame-hdr \"$@\"", "check-runtime-compiler",
+        string-append(triplet, "/libstdc++-v3/src/.libs"), string-append(triplet, "/libgcc"),
         "runtime-exceptions.cc", "-o", "runtime-exceptions")
     run("vinix-run", "--library-path", string-append(triplet, "/libstdc++-v3/src/.libs:", triplet, "/libgcc"), "./runtime-exceptions")
   },
