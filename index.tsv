@@ -93,6 +93,7 @@ libjpeg-turbo	vinix-ports/libjpeg-turbo	3.2.1-1
 libksba	vinix-ports/libksba	1.6.7-1
 libltdl	vinix-ports/libltdl	2.5.4-1
 libmd	vinix-ports/libmd	1.1.0-1
+libmount	vinix-ports/libmount	2.40.4-1
 libmpv	vinix-ports/libmpv	0.39.0-1
 libnotify	vinix-ports/libnotify	0.8.9-1
 libogg	vinix-ports/libogg	1.3.6-1
