@@ -1,7 +1,7 @@
 defpkgbuild(qt6-qtdeclarative,
   #:pkgname, "qt6-qtdeclarative",
   #:pkgver, "6.12.1",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Qt QML, Qt Quick, controls, layouts and declarative development tools",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -18,6 +18,11 @@ defpkgbuild(qt6-qtdeclarative,
         string-append(srcdir(), "/revert-dad91592e609364231decaba771418d2d48d4910.patch"))
   },
   #:build, fn() {
+    requested := get-environment-variable("VINIX_BUILD_JOBS")
+    jobs := if string?(requested) {
+      if member(requested, list("1", "2", "3", "4")) { requested }
+      else { error("VINIX_BUILD_JOBS must be between 1 and 4") }
+    } else { "2" }
     configured-host := get-environment-variable("QT_HOST_PATH")
     host := if string?(configured-host) { configured-host } else {
       error("Qt Declarative requires matching QML and shader host tools in QT_HOST_PATH")
@@ -30,7 +35,7 @@ defpkgbuild(qt6-qtdeclarative,
         "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF", "-DBUILD_WITH_PCH=OFF",
         "-DINSTALL_BINDIR=lib/qt6/bin", "-DINSTALL_QMLDIR=lib/qt6/qml",
         "-DINSTALL_PLUGINSDIR=lib/qt6/plugins")
-    run("cmake", "--build", "build", "--parallel", "2")
+    run("cmake", "--build", "build", "--parallel", jobs)
   },
   #:check, fn() {
     run("readelf", "-d", "build/lib/libQt6Qml.so")
