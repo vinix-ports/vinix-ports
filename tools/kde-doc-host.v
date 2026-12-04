@@ -55,7 +55,11 @@ fn configure(source_dir string, build string, prefix string, qt string, args []s
 
 fn probe(state string) ! {
 	version := os.exec(['env', '-u', 'LD_LIBRARY_PATH', state + '/tools/bin/meinproc6', '--version'])
-	if version.exit_code != 0 || version.output.trim_space() != 'meinproc6 6.32.0' {
+	// Upstream 6.32 still prints its historical application version, "meinproc 5.0".
+	// Check the installed framework header as well as running a real transformation.
+	header := os.read_file(state + '/tools/include/KF6/KDocTools/kdoctools_version.h')!
+	if version.exit_code != 0 || version.output.trim_space() != 'meinproc 5.0'
+		|| !header.contains('#define KDOCTOOLS_VERSION_STRING "6.32.0"') {
 		return error('native meinproc6 version check failed: ' + version.output)
 	}
 	cache := state + '/probe/index.cache.bz2'

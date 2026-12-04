@@ -602,6 +602,7 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
   if [[ "${NEEDS_DOC_HOST:-false}" == true ]]; then
     v -cc gcc -gc none -o "$work/bin/kde-doc-host" tools/kde-doc-host.v
     kde-doc-host "$RUNNER_TEMP/kdoctools-host" "$QT_HOST_PATH" "$VPAC_MAKEPKG_ROOT" "$KF6_HOST_TOOLING"
+    printf 'doc_host_ready=true\n' >> "$GITHUB_OUTPUT"
     export KDOCTOOLS_HOST_PATH="$RUNNER_TEMP/kdoctools-host/tools"
   fi
   release_packages=("$package_set")

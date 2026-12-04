@@ -833,6 +833,7 @@ jobs:
           key: ubuntu-24.04-kdoctools-host-${{ matrix.arch }}-${{ hashFiles('tools/kde-doc-host.v', '.github/workflows/qt-host-tools.sh', '.github/workflows/qt-linguist-tools.sh', 'ports/karchive/PKGBUILD.vile', 'ports/kdoctools/PKGBUILD.vile', 'ports/docbook-xml/*', 'ports/docbook-xsl-nons/*') }}
 
       - name: Build the selected packages
+        id: package-build
         if: inputs.package_set != 'host-tools'
         env:
           PACKAGE_SET: ${{ matrix.package_set }}
@@ -842,7 +843,7 @@ jobs:
         run: bash .github/workflows/busybox-build.sh "$PACKAGE_SET"
 
       - name: Save verified native documentation generators
-        if: env.NEEDS_DOC_HOST == 'true' && steps.doc-host.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && env.NEEDS_DOC_HOST == 'true' && steps.doc-host.outputs.cache-hit != 'true' && steps.package-build.outputs.doc_host_ready == 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/kdoctools-host/
