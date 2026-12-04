@@ -187,6 +187,40 @@ fn displayed_pixel(x int, y int) !u32 {
 		((value >> info.blue.offset) & 255)
 }
 
+fn proc_excerpt(path string, limit int) {
+	if body := os.read_file(path) {
+		println('VINIX QT TASK FILE ${path}\n' + body[..if body.len < limit {
+			body.len
+		} else {
+			limit
+		}])
+	} else {
+		eprintln('VINIX QT TASK FILE ${path}: ${err}')
+	}
+}
+
+fn dump_qt_tasks() {
+	processes := os.ls('/proc') or { return }
+	for pid in processes {
+		if pid == '' || pid.bytes().any(it < `0` || it > `9`) { continue }
+		base := '/proc/' + pid
+		name := os.read_file(base + '/comm') or { continue }
+		if name.trim_space() !in ['qml', 'qml6', 'Xorg'] { continue }
+		println('VINIX QT TASK SNAPSHOT BEGIN ${pid} ${name.trim_space()}')
+		proc_excerpt(base + '/maps', 131072)
+		mut tasks := os.ls(base + '/task') or { []string{} }
+		tasks.sort()
+		for i, tid in tasks {
+			if i >= 64 { break }
+			if tid == '' || tid.bytes().any(it < `0` || it > `9`) { continue }
+			for entry in ['comm', 'status', 'syscall', 'user_stack'] {
+				proc_excerpt(base + '/task/' + tid + '/' + entry, 8192)
+			}
+		}
+		println('VINIX QT TASK SNAPSHOT END ${pid}')
+	}
+}
+
 fn check_quick_input(display voidptr, window u64) ! {
 	mut geometry_root := u64(0)
 	mut x, mut y := 0, 0
@@ -231,6 +265,9 @@ fn check_quick_input(display voidptr, window u64) ! {
 		} else {
 			eprintln('VINIX QT FRAMEBUFFER DIAGNOSTIC: ${err}')
 		}
+		// Sample only after the original repaint deadline has failed. These
+		// diagnostics cannot turn a late frame into a passing assertion.
+		dump_qt_tasks()
 	}
 	require(clicked, 'Qt Quick did not react to an X11 click; last background ${observed:x}, animation ${square:x}')!
 	println('VINIX QT QUICK ANIMATION AND XTEST CLICK PASS')
