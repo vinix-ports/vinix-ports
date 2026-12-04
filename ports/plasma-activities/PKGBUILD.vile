@@ -1,0 +1,37 @@
+defpkgbuild(plasma-activities,
+  #:pkgname, "plasma-activities",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma activity manager client library, QML integration and command-line tool",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/plasma-activities",
+  #:license, "GPL-2.0-or-later AND LGPL-2.1-or-later AND (LGPL-2.1-only OR LGPL-3.0-only)",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "kconfig>=6.32.0-1", "kcoreaddons>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/plasma-activities-6.7.6.tar.xz"],
+  #:sha256sums, ["93f7706843a164ab52eaf3f0c01c49186ed33cada3a8aac65676815b6ceca350"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("Plasma Activities requires matching Qt and QML host tools") }
+    run("vinix-cmake", "plasma-activities-6.7.6", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DPLASMA_ACTIVITIES_LIBRARY_ONLY=OFF", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libPlasmaActivities.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libPlasmaActivities.so")
+    ; The CLI waits for kactivitymanagerd before parsing even --help.
+    ; Its session behavior is checked together with the desktop daemon.
+    run("readelf", "-d", "build/bin/plasma-activities-cli6")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/activities/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/plasma-activities"))
+    run("cp", "-R", "plasma-activities-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/plasma-activities/"))
+  })
