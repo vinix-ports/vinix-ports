@@ -1,0 +1,62 @@
+defpkgbuild(kwin-x11,
+  #:pkgname, "kwin-x11",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma X11 window manager, effects, decorations and configuration modules",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/kwin-x11",
+  #:license, "GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2",
+              "qt6-qt5compat>=6.12.1-1", "qt6-qttools>=6.12.1-1", "qt6-qtwayland>=6.12.1-1",
+              "qt6-qtsensors>=6.12.1-1", "qt6-qtsvg>=6.12.1-2", "kauth>=6.32.0-1",
+              "kcolorscheme>=6.32.0-1", "kconfig>=6.32.0-1", "kconfigwidgets>=6.32.0-1",
+              "kcoreaddons>=6.32.0-1", "kcrash>=6.32.0-1", "kdbusaddons>=6.32.0-2",
+              "kglobalaccel>=6.32.0-1", "kguiaddons>=6.32.0-1", "ki18n>=6.32.0-1",
+              "kidletime>=6.32.0-1", "kpackage>=6.32.0-1", "kservice>=6.32.0-1",
+              "ksvg>=6.32.0-1", "kwidgetsaddons>=6.32.0-2", "kwindowsystem>=6.32.0-2",
+              "kdeclarative>=6.32.0-1", "kcmutils>=6.32.0-1", "knewstuff>=6.32.0-1",
+              "kxmlgui>=6.32.0-1", "knotifications>=6.32.0-1", "kirigami>=6.32.0-1",
+              "libplasma>=6.7.6-1", "plasma-activities>=6.7.6-1", "knighttime>=6.7.6-1",
+              "kglobalacceld>=6.7.6-1", "kdecoration>=6.7.6-1", "breeze>=6.7.6-1",
+              "kscreenlocker>=6.7.6-1", "wayland>=1.26.0-1", "libxkbcommon>=1.13.2-1",
+              "libcanberra", "libxcb", "xcb-util-cursor", "xcb-util-image", "xcb-util-keysyms",
+              "xcb-util-wm", "libx11", "libxi", "libudev-zero", "libdrm", "mesa", "libepoxy",
+              "libdisplay-info", "lcms2", "freetype", "fontconfig"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto",
+                  "plasma-wayland-protocols>=1.23.0-1", "wayland-protocols>=1.49-1", "mesa-platform-headers",
+                  "qt6-qtshadertools>=6.12.1-2", "kdoctools>=6.32.0-1"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/kwin-x11-6.7.6.tar.xz"],
+  #:sha256sums, ["d1ed8a46bc50e1c96b4bda0996b226cad882430470b15a39f4da860491a4f85a"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    docs := get-environment-variable("KDOCTOOLS_HOST_PATH")
+    if not(and(string?(qt), string?(docs))) { error("KWin requires matching Qt, QML, KConfig, KCM, KAuth and documentation host tools") }
+    run("vinix-cmake", "kwin-x11-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        string-append("-DKDOCTOOLS_TARGETSFILE=", docs, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKWIN_BUILD_X11=ON", "-DKWIN_BUILD_X11_BACKEND=ON", "-DKWIN_BUILD_DECORATIONS=ON",
+        "-DKWIN_BUILD_KCMS=ON", "-DKWIN_BUILD_NOTIFICATIONS=ON", "-DKWIN_BUILD_SCREENLOCKER=ON",
+        "-DKWIN_BUILD_TABBOX=ON", "-DKWIN_BUILD_GLOBALSHORTCUTS=ON", "-DKWIN_BUILD_RUNNERS=ON",
+        "-DKWIN_BUILD_NIGHTLIGHT=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6DocTools=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_Breeze=ON", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    ; Qt consumes -platform before the version option exits. This checks the
+    ; built executable without claiming X11 window management on the runner.
+    run("vinix-run", "--library-path", "build/bin", "build/bin/kwin_x11", "-platform", "offscreen", "--version")
+    run("readelf", "-d", "build/bin/libkwin-x11.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kwin_x11"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KWinX11DBusInterface/KWinX11DBusInterfaceConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/dbus-1/interfaces/kwin_x11_org.kde.KWin.xml"))
+    run("rm", "-rf", string-append(pkgdir(), "/usr/lib/systemd"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kwin-x11"))
+    run("cp", "-R", "kwin-x11-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kwin-x11/"))
+  })
