@@ -1,0 +1,34 @@
+defpkgbuild(libtiff,
+  #:pkgname, "libtiff",
+  #:pkgver, "4.7.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "TIFF image libraries, C++ stream API and conversion tools",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://libtiff.gitlab.io/libtiff/",
+  #:license, "libtiff",
+  #:depends, ["gcc-libs>=14.2.0-5", "libjpeg-turbo", "libwebp", "xz", "zlib", "zstd"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://download.osgeo.org/libtiff/tiff-4.7.2.tar.gz"],
+  #:sha256sums, ["672bd7d10aee4606171afb864f3570b83340f6a33e2c186dc0512f7145ffdf6a"],
+  #:build, fn() {
+    run("vinix-cmake", "tiff-4.7.2", "build", "-DBUILD_SHARED_LIBS=ON", "-Dtiff-static=OFF",
+        "-Dtiff-cxx=ON", "-Dtiff-tools=ON", "-Dtiff-tests=ON", "-Dtiff-contrib=ON", "-Dtiff-docs=OFF",
+        "-Djpeg=ON", "-Dzlib=ON", "-Dlzma=ON", "-Dzstd=ON", "-Dwebp=ON",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    for-each(fn(test) {
+      run("vinix-run", "--library-path", "build/libtiff", string-append("build/test/", test))
+    }, list("ascii_tag", "long_tag", "short_tag", "strip_rw", "rewrite", "custom_dir", "test_directory", "test_open_options", "test_ifd_loop_detection", "test_RGBAImage"))
+    run("readelf", "-d", "build/libtiff/libtiff.so")
+    run("readelf", "-d", "build/libtiff/libtiffxx.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/include/tiffio.h"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/libtiff-4.pc"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/tiffcp"))
+    run("install", "-Dm644", "tiff-4.7.2/LICENSE.md", string-append(pkgdir(), "/usr/share/licenses/libtiff/LICENSE.md"))
+  })
