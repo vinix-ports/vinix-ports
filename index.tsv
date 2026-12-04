@@ -63,6 +63,7 @@ glu-headers	vinix-ports/glu-headers	9.0.3-1
 gmp	vinix-ports/gmp	6.3.0-3
 gnu-tar	vinix-ports/gnu-tar	1.35-2
 gnupg	vinix-ports/gnupg	2.4.9-1
+googletest	vinix-ports/googletest	1.18.0-1
 gpgme	vinix-ports/gpgme	1.24.1-1
 gst-libav	vinix-ports/gst-libav	1.28.9-1
 gst-plugins-base	vinix-ports/gst-plugins-base	1.28.9-1
