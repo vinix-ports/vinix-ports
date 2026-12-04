@@ -2,16 +2,16 @@ defpkgbuild(qt6-qtimageformats,
   #:pkgname, "qt6-qtimageformats",
   #:pkgver, "6.12.1",
   #:pkgrel, 1,
-  #:pkgdesc, "Qt TIFF, WebP, TGA, WBMP and ICNS image format plugins",
+  #:pkgdesc, "Qt TIFF, WebP, TGA, WBMP, ICNS and JPEG 2000 image plugins",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.qt.io/",
   #:license, "LGPL-3.0-only AND GPL-3.0-only WITH Qt-GPL-exception-1.0 AND BSD-3-Clause",
-  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "libtiff", "libwebp"],
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "libtiff", "libwebp", "jasper"],
   #:makedepends, ["gcc", "linux-headers"],
   #:checkdepends, ["font-dejavu"],
   #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtimageformats-everywhere-src-6.12.1.tar.xz", "check.v"],
-  #:sha256sums, ["20a40732228cf0734c5b2335d4a816c1cab97dcdcc6d13073c0b1065e1c6c608", "76b55d4568f7a5cb92879ffdce6d4ceb7d639fcb85504b61a15aa03240e57b4a"],
+  #:sha256sums, ["20a40732228cf0734c5b2335d4a816c1cab97dcdcc6d13073c0b1065e1c6c608", "6c80dfbe0dbd1f5d7428cf1d9033dc505c1e2901dfa38377c84c2e1f753d8ba3"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     if not(string?(qt)) { error("Qt ImageFormats requires matching Qt host tools") }
@@ -19,7 +19,7 @@ defpkgbuild(qt6-qtimageformats,
         "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
         "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DQT_BUILD_TESTS=ON", "-DQT_BUILD_EXAMPLES=OFF",
         "-DBUILD_WITH_PCH=OFF", "-DFEATURE_tiff=ON", "-DFEATURE_system_tiff=ON",
-        "-DFEATURE_webp=ON", "-DFEATURE_system_webp=ON")
+        "-DFEATURE_webp=ON", "-DFEATURE_system_webp=ON", "-DFEATURE_jasper=ON")
     run("cmake", "--build", "build", "--parallel", "2")
     run("v", "-cc", "gcc", "-gc", "none", "-o", "check-imageformats", "check.v")
   },
@@ -32,7 +32,7 @@ defpkgbuild(qt6-qtimageformats,
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
     for-each(fn(plugin) {
       run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/imageformats/libq", plugin, ".so"))
-    }, list("tiff", "webp", "tga", "wbmp", "icns"))
+    }, list("tiff", "webp", "tga", "wbmp", "icns", "jp2"))
     run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/qt6-qtimageformats"))
     run("cp", "-R", "qtimageformats-everywhere-src-6.12.1/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/qt6-qtimageformats/"))
   })

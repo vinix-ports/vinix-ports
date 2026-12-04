@@ -6,7 +6,7 @@ fn main() {
 	root := os.getenv('VPAC_MAKEPKG_ROOT')
 	assert os.is_abs_path(root)
 	plugins := os.real_path('build/lib/qt6/plugins')
-	for format in ['tiff', 'webp', 'tga', 'wbmp', 'icns'] {
+	for format in ['tiff', 'webp', 'tga', 'wbmp', 'icns', 'jp2'] {
 		assert os.is_file(plugins + '/imageformats/libq' + format + '.so')
 		path := 'build/tests/auto/' + format + '/tst_q' + format
 		result := os.exec(['env', 'QT_QPA_PLATFORM=offscreen',
