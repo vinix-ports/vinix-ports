@@ -9,6 +9,7 @@ import time
 #include <sys/wait.h>
 #include <sys/reboot.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 fn C.fork() i32
 fn C.waitpid(i32, &i32, i32) i32
@@ -17,6 +18,10 @@ fn C.signal(i32, voidptr) voidptr
 fn C.reboot(i32) i32
 fn C.sync()
 fn C._exit(i32)
+fn C.open(&char, i32, ...voidptr) i32
+fn C.dup2(i32, i32) i32
+fn C.close(i32) i32
+fn C.isatty(i32) i32
 
 @[c: '__atomic_load_n']
 fn C.request_load(&i32, i32) i32
@@ -40,6 +45,16 @@ fn start(program string, args []string) i32 {
 	if pid == 0 {
 		for signal in [C.SIGHUP, C.SIGTERM, C.SIGUSR1, C.SIGUSR2, C.SIGINT, C.SIGPIPE] {
 			unsafe { C.signal(signal, C.SIG_DFL) }
+		}
+		if program == '/usr/sbin/vinix-session' {
+			// Reopen through VFS as the system so the inherited handle is
+			// seat-gated. Only the current login may read it after dropping root.
+			console := C.open(c'/dev/console', C.O_RDONLY | C.O_NONBLOCK | C.O_NOFOLLOW)
+			if console < 0 || C.isatty(console) == 0 || C.dup2(console, 0) != 0 {
+				eprintln('plasma-init: cannot attach the login console')
+				C._exit(126)
+			}
+			if console > 2 { C.close(console) }
 		}
 		os.execvp(program, args) or {
 			eprintln('plasma-init: cannot execute ' + program + ': ' + err.msg())
