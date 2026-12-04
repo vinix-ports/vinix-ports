@@ -8,13 +8,11 @@ defpkgbuild(boost-headers,
   #:url, "https://www.boost.org/",
   #:license, "BSL-1.0",
   #:makedepends, ["gcc", "linux-headers"],
-  #:source, ["https://archives.boost.io/release/1.89.0/source/boost_1_89_0.tar.bz2"],
-  #:sha256sums, ["85a33fa22621b4f314f8e85e1a5e2a9363d22e4f4992925d4bb3bc631b5a0c7a"],
+  #:source, ["https://archives.boost.io/release/1.89.0/source/boost_1_89_0.tar.bz2", "build.v"],
+  #:sha256sums, ["85a33fa22621b4f314f8e85e1a5e2a9363d22e4f4992925d4bb3bc631b5a0c7a", "68dcc67b0cad80a0becec86107989a7fa2cf8fb71ac2952a2982d1acf4237a33"],
   #:build, fn() {
-    run("vinix-c++", "-std=c++20", "-O2", "-Iboost_1_89_0",
-        "boost_1_89_0/libs/core/test/bit_byteswap_test.cpp", "-o", "check-byteswap")
-    run("vinix-c++", "-std=c++20", "-O2", "-Iboost_1_89_0",
-        "boost_1_89_0/libs/core/test/swap/swap_std_string.cpp", "-o", "check-string-swap")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "build-header-checks", "build.v")
+    run("./build-header-checks")
   },
   #:check, fn() {
     run("vinix-run", "./check-byteswap")
