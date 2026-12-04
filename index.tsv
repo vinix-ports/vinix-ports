@@ -92,6 +92,8 @@ karchive	vinix-ports/karchive	6.32.0-2
 kate	vinix-ports/kate	26.08.3-1
 kauth	vinix-ports/kauth	6.32.0-1
 kbookmarks	vinix-ports/kbookmarks	6.32.0-1
+kcalc	vinix-ports/kcalc	26.08.3-1
+kcharselect	vinix-ports/kcharselect	26.08.3-1
 kcmutils	vinix-ports/kcmutils	6.32.0-1
 kcodecs	vinix-ports/kcodecs	6.32.0-2
 kcolorpicker	vinix-ports/kcolorpicker	0.3.1-1
@@ -107,6 +109,7 @@ kdecoration	vinix-ports/kdecoration	6.7.6-1
 kded	vinix-ports/kded	6.32.0-1
 kdoctools	vinix-ports/kdoctools	6.32.0-1
 kfilemetadata	vinix-ports/kfilemetadata	6.32.0-1
+kfind	vinix-ports/kfind	26.08.3-1
 kglobalaccel	vinix-ports/kglobalaccel	6.32.0-1
 kglobalacceld	vinix-ports/kglobalacceld	6.7.6-1
 kguiaddons	vinix-ports/kguiaddons	6.32.0-1
