@@ -87,6 +87,7 @@ iso-codes	vinix-ports/iso-codes	4.20.1-2
 jansson	vinix-ports/jansson	2.14-1
 jasper	vinix-ports/jasper	4.2.8-1
 javascriptcoreglib	vinix-ports/javascriptcoreglib	2.54.4-1
+kactivitymanagerd	vinix-ports/kactivitymanagerd	6.7.6-1
 karchive	vinix-ports/karchive	6.32.0-2
 kate	vinix-ports/kate	26.08.3-1
 kauth	vinix-ports/kauth	6.32.0-1
@@ -142,6 +143,7 @@ kunitconversion	vinix-ports/kunitconversion	6.32.0-1
 kwallet	vinix-ports/kwallet	6.32.0-1
 kwayland	vinix-ports/kwayland	6.7.6-1
 kwidgetsaddons	vinix-ports/kwidgetsaddons	6.32.0-2
+kwin-x11	vinix-ports/kwin-x11	6.7.6-1
 kwindowsystem	vinix-ports/kwindowsystem	6.32.0-2
 kxmlgui	vinix-ports/kxmlgui	6.32.0-1
 layer-shell-qt	vinix-ports/layer-shell-qt	6.7.6-1
