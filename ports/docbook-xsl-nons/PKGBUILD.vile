@@ -1,0 +1,40 @@
+defpkgbuild(docbook-xsl-nons,
+  #:pkgname, "docbook-xsl-nons",
+  #:pkgver, "1.79.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "DocBook XSL stylesheets for non-namespaced documents, including KDE handbooks",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:any],
+  #:url, "https://github.com/docbook/xslt10-stylesheets",
+  #:license, "LicenseRef-DMIT",
+  #:depends, ["docbook-xml>=4.5-1", "libxslt>=1.1.43-1"],
+  #:source, ["https://github.com/docbook/xslt10-stylesheets/releases/download/release%2F1.79.2/docbook-xsl-nons-1.79.2.tar.gz",
+             "https://raw.githubusercontent.com/alpinelinux/aports/f2f8ff7cc28e26fb08d050e3cc19eb44a6f749e9/main/docbook-xsl/765567_non-recursive_string_subst.patch",
+             "smoke.xml"],
+  #:sha256sums, ["f89425b44e48aad24319a2f0d38e0cb6059fdc7dbaf31787c8346c748175ca8e",
+                 "42d69ef938ff85e01cd5fe825cc3e70cd8dceaa88277d4940383b56fefd02dac",
+                 "489bd05aa2887d9cf2f4af374eac170b02d50ba5c3b532c0965fecb306c6a3ff"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "docbook-xsl-nons-1.79.2", "-i", "../765567_non-recursive_string_subst.patch")
+  },
+  #:check, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("env", string-append("XML_CATALOG_FILES=", root, "/usr/share/xml/docbook/catalog.xml"),
+        "vinix-run", string-append(root, "/usr/bin/xsltproc"), "--nonet", "--output", "smoke.html",
+        "docbook-xsl-nons-1.79.2/html/docbook.xsl", "smoke.xml")
+    run("grep", "-F", "<html", "smoke.html")
+    run("grep", "-F", "Vinix documentation", "smoke.html")
+    run("grep", "-F", "Offline DocBook transformation", "smoke.html")
+  },
+  #:package, fn() {
+    dest := string-append(pkgdir(), "/usr/share/xml/docbook/xsl-stylesheets-1.79.2-nons")
+    run("install", "-d", dest)
+    for-each(fn(dir) {
+      run("cp", "-R", string-append("docbook-xsl-nons-1.79.2/", dir), string-append(dest, "/", dir))
+    }, list("assembly", "common", "eclipse", "epub", "epub3", "fo", "highlighting", "html", "htmlhelp", "images",
+            "javahelp", "lib", "manpages", "params", "profiling", "roundtrip", "template", "website", "xhtml", "xhtml-1_1", "xhtml5"))
+    run("install", "-m644", "docbook-xsl-nons-1.79.2/VERSION", "docbook-xsl-nons-1.79.2/VERSION.xsl", "docbook-xsl-nons-1.79.2/catalog.xml", dest)
+    run("ln", "-s", "xsl-stylesheets-1.79.2-nons", string-append(pkgdir(), "/usr/share/xml/docbook/xsl-stylesheets"))
+    run("ln", "-s", "xsl-stylesheets-1.79.2-nons", string-append(pkgdir(), "/usr/share/xml/docbook/xsl-stylesheets-nons"))
+    run("install", "-Dm644", "docbook-xsl-nons-1.79.2/COPYING", string-append(pkgdir(), "/usr/share/licenses/docbook-xsl-nons/COPYING"))
+  })

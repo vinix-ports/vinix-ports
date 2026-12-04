@@ -326,6 +326,8 @@ jobs:
             arch: aarch64
           - package_set: docbook-xml
             arch: aarch64
+          - package_set: docbook-xsl-nons
+            arch: aarch64
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: ${{ matrix.package_set == 'firefox' && 350 || startsWith(matrix.package_set, 'llvm') && 350 || startsWith(matrix.package_set, 'qt6-') && 350 || matrix.package_set == 'javascriptcoreglib' && 240 || matrix.package_set == 'vox' && 120 || 90 }}
     env:
@@ -951,7 +953,7 @@ jobs:
           fromJSON('{"vinix-kernel":"kernel-update","vinix-desktop":"desktop-runtime","witty":"witty","vinix-m1-wifi":"m1-wifi"}')[matrix.package] ||
           (inputs.package_set == 'xfce-foundations' || inputs.package_set == 'xfce' || inputs.package_set == 'kde') && matrix.package ||
           inputs.package_set || 'busybox' }}
-      PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' || matrix.package == 'font-dejavu' || matrix.package == 'hicolor-icon-theme' || matrix.package == 'iso-codes' || matrix.package == 'wayland-protocols' || matrix.package == 'docbook-xml' }}
+      PACKAGE_SHARED: ${{ matrix.package == 'vinix-keyring' || matrix.package == 'font-dejavu' || matrix.package == 'hicolor-icon-theme' || matrix.package == 'iso-codes' || matrix.package == 'wayland-protocols' || matrix.package == 'docbook-xml' || matrix.package == 'docbook-xsl-nons' }}
       WIFI_ARTIFACT: ${{ matrix.package == 'vinix-m1-wifi' && 'm1-wifi-packages-aarch64' || 'optional-native-packages-x86_64' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
