@@ -36,7 +36,7 @@ Window {
         anchors.fill: parent
         onClicked: function(mouse) {
             scene.clicked = !scene.clicked
-            console.log("VINIX QML CLICK", scene.clicked, mouse.x, mouse.y, width, height)
+            console.log("VINIX QML CLICK", scene.clicked, scene.color, mouse.x, mouse.y, width, height)
         }
     }
 }

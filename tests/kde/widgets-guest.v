@@ -164,15 +164,17 @@ fn check_quick_input(display voidptr, window u64) ! {
 	C.XSync(display, 0)
 	mut clicked := false
 	mut observed := u64(0)
+	mut square := u64(0)
 	for _ in 0 .. 20 {
 		time.sleep(100 * time.millisecond)
 		observed = pixel(display, window, 10, 250)!
+		square = pixel(display, window, 25, 25)!
 		if observed == 0x20b050 {
 			clicked = true
 			break
 		}
 	}
-	require(clicked, 'Qt Quick did not react to an X11 click; last background ${observed:x}')!
+	require(clicked, 'Qt Quick did not react to an X11 click; last background ${observed:x}, animation ${square:x}')!
 	println('VINIX QT QUICK ANIMATION AND XTEST CLICK PASS')
 }
 
@@ -345,16 +347,21 @@ fn main() {
 		exit(2)
 	}
 	if os.args.len > 2 {
-		eprintln('usage: qt-widgets-guest [--quick-software|--quick-opengl]')
+		eprintln('usage: qt-widgets-guest [--quick-software|--quick-opengl|--quick-opengl-basic]')
 		exit(2)
 	}
 	mode := if os.args.len == 1 { '' } else { os.args[1] }
+	if mode == '--quick-opengl-basic' {
+		os.setenv('QSG_RENDER_LOOP', 'basic', true)
+		println('VINIX QT REQUESTED BASIC RENDER LOOP')
+	}
 	demo := match mode {
 		'' { Demo.widgets }
 		'--quick-software' { Demo.quick_software }
 		'--quick-opengl' { Demo.quick_opengl }
+		'--quick-opengl-basic' { Demo.quick_opengl }
 		else {
-			eprintln('usage: qt-widgets-guest [--quick-software|--quick-opengl]')
+			eprintln('usage: qt-widgets-guest [--quick-software|--quick-opengl|--quick-opengl-basic]')
 			exit(2)
 		}
 	}
