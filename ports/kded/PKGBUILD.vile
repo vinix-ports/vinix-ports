@@ -1,0 +1,41 @@
+defpkgbuild(kded,
+  #:pkgname, "kded",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE session daemon and D-Bus service for workspace modules",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kded",
+  #:license, "LGPL-2.1-only AND LGPL-2.1-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "kconfig>=6.32.0-1", "kcoreaddons>=6.32.0-1", "kcrash>=6.32.0-1", "kdbusaddons>=6.32.0-2", "kservice>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kded-6.32.0.tar.xz", "installed-kconf-update.patch"],
+  #:sha256sums, ["eade144d1e197b883529f7e262035134d7ff46b859d0beff34ab778cb5ef683b",
+                 "db9bb21f3a48b4ea45ecb6f1e4207464d82b543e747e523bb2b85bcf997c7237"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-d", "kded-6.32.0", "-p1", "-i", "../installed-kconf-update.patch")
+  },
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("KDED requires matching Qt host tools") }
+    run("vinix-cmake", "kded-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/kded6")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/kded6")
+    run("sh", "-ec", "strings -a -el \"$1\" | grep -Fx /usr/lib/libexec/kf6/kconf_update", "check-installed-config-updater", "build/bin/kded6")
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "build/bin/kded6", "--version")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/share/dbus-1/services/org.kde.kded6.service"))
+    run("rm", "-rf", string-append(pkgdir(), "/usr/lib/systemd/user"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kded"))
+    run("cp", "-R", "kded-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kded/"))
+  })

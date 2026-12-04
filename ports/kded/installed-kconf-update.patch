@@ -1,0 +1,11 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -28,7 +28,7 @@
+ )
+ 
+ target_compile_definitions(kded6 PRIVATE
+-    KCONF_UPDATE_EXE=\"$<TARGET_FILE:KF6::kconf_update>\"
++    KCONF_UPDATE_EXE=\"${KDE_INSTALL_FULL_LIBEXECDIR_KF}/kconf_update\"
+ )
+ 
+ install(TARGETS kded6 ${KF_INSTALL_TARGETS_DEFAULT_ARGS} )
