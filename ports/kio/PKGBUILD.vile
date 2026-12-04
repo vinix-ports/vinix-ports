@@ -1,0 +1,46 @@
+defpkgbuild(kio,
+  #:pkgname, "kio",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE file operations, dialogs, network, trash and help workers with wallet integration",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kio",
+  #:license, "LGPL-2.0-or-later AND LGPL-2.1-or-later AND GPL-2.0-or-later AND BSD-2-Clause AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "dbus", "acl", "libmount", "libxml2", "libxslt>=1.1.43-1", "karchive>=6.32.0-2", "kbookmarks>=6.32.0-1", "kcolorscheme>=6.32.0-1", "kcompletion>=6.32.0-1", "kconfig>=6.32.0-1", "kcoreaddons>=6.32.0-1", "kcrash>=6.32.0-1", "kdbusaddons>=6.32.0-2", "kded>=6.32.0-1", "kdoctools>=6.32.0-1", "kguiaddons>=6.32.0-1", "ki18n>=6.32.0-1", "kiconthemes>=6.32.0-1", "kitemviews>=6.32.0-2", "kjobwidgets>=6.32.0-1", "kservice>=6.32.0-1", "kwallet>=6.32.0-1", "kwidgetsaddons>=6.32.0-2", "kwindowsystem>=6.32.0-2", "solid>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kio-6.32.0.tar.xz"],
+  #:sha256sums, ["d16d302a3db7a140703082f0a9a7c7127a5bff795c497f2ae7f8cbb53b100b59"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    host := get-environment-variable("KDOCTOOLS_HOST_PATH")
+    if not(and(string?(qt), string?(host))) { error("KIO requires checked native Qt, KConfig and documentation generators") }
+    run("vinix-cmake", "kio-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6DocTools=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6Wallet=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_ACL=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_LibMount=ON",
+        "-DKIOCORE_ONLY=OFF", "-DKIOGUI_ONLY=OFF", "-DUSE_DBUS=ON", "-DWITH_X11=ON",
+        "-DBUILD_DESIGNERPLUGIN=OFF", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    for-each(fn(lib) {
+      file := string-append("build/bin/libKF6KIO", lib, ".so")
+      run("readelf", "-d", file)
+      run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", file)
+    }, list("Core", "Gui", "Widgets", "FileWidgets"))
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6KIO/KF6KIOConfig.cmake"))
+    for-each(fn(worker) {
+      run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/kf6/kio/kio_", worker, ".so"))
+    }, list("file", "ftp", "http", "remote", "trash", "help", "ghelp"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kio"))
+    run("cp", "-R", "kio-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kio/"))
+  })
