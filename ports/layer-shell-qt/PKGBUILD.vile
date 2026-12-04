@@ -1,0 +1,34 @@
+defpkgbuild(layer-shell-qt,
+  #:pkgname, "layer-shell-qt",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt layer-shell integration library, platform plugin and QML bindings for Plasma",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/layer-shell-qt",
+  #:license, "BSD-3-Clause AND MIT AND LGPL-3.0-or-later AND (LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL)",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "libxkbcommon", "wayland>=1.26.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "wayland-protocols>=1.49-1"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/layer-shell-qt-6.7.6.tar.xz"],
+  #:sha256sums, ["f8ebcf72c95577861ca9e5c8859d475f3b3d3fba7759c93096c27c7b4a12b871"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("LayerShellQt requires matching Qt, QML and Wayland host tools") }
+    run("vinix-cmake", "layer-shell-qt-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libLayerShellQtInterface.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libLayerShellQtInterface.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/LayerShellQt/LayerShellQtConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/layershell/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/layer-shell-qt"))
+    run("cp", "-R", "layer-shell-qt-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/layer-shell-qt/"))
+  })

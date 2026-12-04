@@ -1,0 +1,33 @@
+defpkgbuild(kwayland,
+  #:pkgname, "kwayland",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma Qt Wayland client library and protocol bindings",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/kwayland",
+  #:license, "BSD-3-Clause AND MIT AND MIT-CMU AND LGPL-2.1-or-later AND (LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL)",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "wayland>=1.26.0-1", "mesa"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "wayland-protocols>=1.49-1", "plasma-wayland-protocols>=1.23.0-1"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/kwayland-6.7.6.tar.xz"],
+  #:sha256sums, ["c812cd832941e80c6294332c4503efd3a559c689b3cbbfe31a47767e14c4e8cb"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("KWayland requires matching Qt host tools and Wayland scanners") }
+    run("vinix-cmake", "kwayland-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKWaylandClient.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKWaylandClient.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KWayland/KWaylandConfig.cmake"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kwayland"))
+    run("cp", "-R", "kwayland-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kwayland/"))
+  })
