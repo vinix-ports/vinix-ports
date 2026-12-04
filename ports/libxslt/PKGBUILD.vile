@@ -1,0 +1,40 @@
+patch-base := "https://raw.githubusercontent.com/alpinelinux/aports/f2f8ff7cc28e26fb08d050e3cc19eb44a6f749e9/main/libxslt/"
+patches := list("CVE-2025-10911.patch", "CVE-2026-9947.patch", "CVE-2026-87636.patch", "CVE-2026-125350.patch")
+
+defpkgbuild(libxslt,
+  #:pkgname, "libxslt",
+  #:pkgver, "1.1.43",
+  #:pkgrel, 1,
+  #:pkgdesc, "XSLT and EXSLT libraries and xsltproc with maintained security patches",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gitlab.gnome.org/GNOME/libxslt",
+  #:license, "MIT",
+  #:depends, ["musl", "libxml2", "libgcrypt"],
+  #:source, cons("https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.43.tar.xz",
+                 map(fn(p) { string-append(patch-base, p) }, patches)),
+  #:sha256sums, ["5a3d6b383ca5afc235b171118e90f5ff6aa27e9fea3303065231a6d403f0183a",
+                 "463aea2eacebcc3f73383828c2c055e05dd9fe5d4a7276c0e1d748c55be1ab02",
+                 "4dc2f0a0e9c675bd45d39ddb20425e218bf373c937c6ba9e43300d7ab96ee8c0",
+                 "dfeb8418499779927a8a9c720c8ee195bf4a4c7d9a1cd55692d4e68b354dbf9e",
+                 "45fcc40a7a9e8e3a83a3d30e0ccd959af2d8b707a6a05246b0a41a2d4613eecc"],
+  #:prepare, fn() {
+    for-each(fn(p) { run("patch", "--batch", "--fuzz=0", "-p1", "-d", "libxslt-1.1.43", "-i", string-append("../", p)) }, patches)
+  },
+  #:build, fn() {
+    run("vinix-configure", "libxslt-1.1.43/configure", "--without-python", "--with-crypto",
+        "--enable-shared", "--disable-static")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "libxslt/.libs:libexslt/.libs", "xsltproc/.libs/xsltproc",
+        "--nonet", "--output", "array-result.out", "libxslt-1.1.43/tests/general/array.xsl", "libxslt-1.1.43/tests/general/array.xml")
+    run("cmp", "array-result.out", "libxslt-1.1.43/tests/general/array.out")
+    run("readelf", "-d", "libxslt/.libs/libxslt.so.1")
+    run("readelf", "-d", "libexslt/.libs/libexslt.so.0")
+  },
+  #:package, fn() {
+    run("make", "-j1", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libxslt-1.1.43/Copyright", string-append(pkgdir(), "/usr/share/licenses/libxslt/Copyright"))
+  })

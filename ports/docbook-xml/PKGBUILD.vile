@@ -1,0 +1,31 @@
+defpkgbuild(docbook-xml,
+  #:pkgname, "docbook-xml",
+  #:pkgver, "4.5",
+  #:pkgrel, 1,
+  #:pkgdesc, "DocBook XML 4.1.2 through 4.5 DTDs and a relocatable offline XML catalog",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:any],
+  #:url, "https://docbook.org/",
+  #:license, "MIT",
+  #:depends, ["libxml2"],
+  #:source, ["docbook-xml-4.1.2.zip::https://archive.docbook.org/xml/4.1.2/docbkx412.zip",
+             "https://archive.docbook.org/xml/4.2/docbook-xml-4.2.zip",
+             "https://archive.docbook.org/xml/4.3/docbook-xml-4.3.zip",
+             "https://archive.docbook.org/xml/4.4/docbook-xml-4.4.zip",
+             "https://archive.docbook.org/xml/4.5/docbook-xml-4.5.zip", "build.v"],
+  #:sha256sums, ["30f0644064e0ea71751438251940b1431f46acada814a062870f486c772e7772",
+                 "acc4601e4f97a196076b7e64b368d9248b07c7abf26b34a02cca40eeebe60fa2",
+                 "23068a94ea6fd484b004c5a73ec36a66aa47ea8f0d6b62cc1695931f5c143464",
+                 "02f159eb88c4254d95e831c51c144b1863b216d909b5ff45743a1ce6f5273090",
+                 "4e4e037a2b83c98c6c94818390d4bdd3f6e10f6ec62dd79188594e26190dc7b4",
+                 "45bc9945a82b26e9464be985ec82498b3d2873a71e5362a714f16a40bb19d09e"],
+  #:build, fn() {
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "docbook-xml-tool", "build.v")
+    run("./docbook-xml-tool", "prepare", srcdir())
+  },
+  #:check, fn() {
+    run("./docbook-xml-tool", "check", srcdir())
+  },
+  #:package, fn() {
+    run("./docbook-xml-tool", "package", srcdir(), pkgdir())
+  })
