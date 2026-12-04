@@ -28,6 +28,7 @@ dbus-glib	vinix-ports/dbus-glib	0.116-1
 desktop-file-utils	vinix-ports/desktop-file-utils	0.28-1
 docbook-xml	vinix-ports/docbook-xml	4.5-1
 docbook-xsl-nons	vinix-ports/docbook-xsl-nons	1.79.2-1
+dolphin	vinix-ports/dolphin	26.08.3-1
 duktape	vinix-ports/duktape	2.7.0-1
 elementary-xfce-icon-theme	vinix-ports/elementary-xfce-icon-theme	0.23-1
 elfutils	vinix-ports/elfutils	0.191-1
