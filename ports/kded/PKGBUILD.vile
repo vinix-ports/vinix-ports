@@ -11,7 +11,7 @@ defpkgbuild(kded,
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
   #:source, ["https://download.kde.org/stable/frameworks/6.32/kded-6.32.0.tar.xz", "installed-kconf-update.patch"],
   #:sha256sums, ["eade144d1e197b883529f7e262035134d7ff46b859d0beff34ab778cb5ef683b",
-                 "db9bb21f3a48b4ea45ecb6f1e4207464d82b543e747e523bb2b85bcf997c7237"],
+                 "1bbc92fc05a4dc5177153aeca316829e1f220ddffacceacb3ad77ff4d5d9b1a6"],
   #:prepare, fn() {
     run("patch", "--batch", "--fuzz=0", "-d", "kded-6.32.0", "-p1", "-i", "../installed-kconf-update.patch")
   },
