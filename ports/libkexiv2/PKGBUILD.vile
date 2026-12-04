@@ -1,0 +1,31 @@
+defpkgbuild(libkexiv2,
+  #:pkgname, "libkexiv2",
+  #:pkgver, "26.08.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt 6 image metadata library for KDE applications",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/graphics/libkexiv2",
+  #:license, "GPL-2.0-or-later AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "exiv2>=0.28.9-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/libkexiv2-26.08.3.tar.xz", "check.v"],
+  #:sha256sums, ["7f4a9daa7bc050d8350ee4d5feb207121e31988de0c9883478d9fbde55bed927", "fd01782458b49e7c204a877bd9a3489611e7d43fde556a770adb7d93bec8221a"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("KExiv2 requires matching Qt host tools") }
+    run("vinix-cmake", "libkexiv2-26.08.3", "build", string-append("-DQT_HOST_PATH=", qt),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF", "-DBUILD_QDOC=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-metadata", "check.v")
+  },
+  #:check, fn() { run("./check-metadata") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libKExiv2Qt6.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KExiv2Qt6/KExiv2Qt6Config.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/KExiv2Qt6/KExiv2/KExiv2"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/libkexiv2"))
+    run("cp", "-R", "libkexiv2-26.08.3/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/libkexiv2/"))
+  })
