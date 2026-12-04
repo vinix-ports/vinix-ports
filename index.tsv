@@ -240,6 +240,7 @@ llvm20	vinix-ports/llvm20	20.1.8-1
 llvm21	vinix-ports/llvm21	21.1.8-1
 llvm22	vinix-ports/llvm22	22.1.8-1
 llvm23	vinix-ports/llvm23	23.1.7-1
+lm-sensors	vinix-ports/lm-sensors	3.6.2-1
 lz4	vinix-ports/lz4	1.10.0-1
 make	vinix-ports/make	4.4.1-4
 mesa	vinix-ports/mesa	24.2.8-1
