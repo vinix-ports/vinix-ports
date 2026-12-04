@@ -37,14 +37,19 @@ fn command() ! {
 		build(args[1], args[2], '', args[3])!
 		return
 	}
-	if args.len == 2 && args[0] == 'serve' {
+	if args.len in [2, 3] && args[0] == 'serve' {
+		port_text := if args.len == 3 { args[2] } else { '8080' }
+		if port_text == '' || !port_text.bytes().all(it.is_digit()) || port_text.len > 5
+			|| port_text.int() < 1 || port_text.int() > 65535 {
+			return error('invalid listening port')
+		}
 		root := os.real_path(args[1])
 		packages := json2.decode[[]Package](os.read_file(os.join_path(root, 'packages.json'))!)!
 		mut app := new_feed(root, packages)!
-		veb.run_at[Feed, Context](mut app, host: '127.0.0.1', port: 8080, family: .ip)!
+		veb.run_at[Feed, Context](mut app, host: '127.0.0.1', port: port_text.int(), family: .ip)!
 		return
 	}
 	return error('usage: vinix-ports-server build INDEX.tsv PACKAGE_CERT.asc INDEX_SIGNER NEW_FEED\n' +
 		'       vinix-ports-server build-unsigned INDEX.tsv PACKAGE_CERT.asc NEW_FEED\n' +
-		'       vinix-ports-server serve FEED')
+		'       vinix-ports-server serve FEED [PORT]')
 }
