@@ -163,6 +163,9 @@ on:
       kde_reuse_run:
         description: Optional main-branch run ID with checked KDE package archives
         type: string
+      llvm_resume_run:
+        description: Optional completed main-branch run with saved LLVM sources and objects
+        type: string
       foundation_artifact_run:
         description: Optional main-branch run ID with an existing foundation build
         type: string
@@ -786,6 +789,37 @@ jobs:
           [[ "$("$state/build/bin/kconfig_compiler_kf6" --version)" == 'kconfig_compiler 6.32.0' ]]
           test -s "$state/lib/cmake/KF6Config/KF6ConfigCompilerTargets.cmake"
           printf 'KF6_HOST_TOOLING=%s/lib/cmake\n' "$state" >> "$GITHUB_ENV"
+
+      - name: Verify the LLVM recovery source run
+        if: inputs.llvm_resume_run && startsWith(matrix.package_set, 'llvm')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_RUN: ${{ inputs.llvm_resume_run }}
+          ARTIFACT_NAME: ${{ matrix.package_set }}-build-state-${{ matrix.arch }}
+        run: |
+          [[ "$PREVIOUS_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS_RUN" |
+            jq -e --arg repo "$GITHUB_REPOSITORY" '
+              .head_branch == "main" and .head_repository.full_name == $repo and
+              .path == ".github/workflows/busybox.yml" and .event == "workflow_dispatch" and
+              .status == "completed"' >/dev/null
+          gh api -X GET "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS_RUN/artifacts" -f name="$ARTIFACT_NAME" |
+            jq -e '[.artifacts[] | select(.expired == false)] | length == 1' >/dev/null
+
+      - name: Download the saved LLVM source and object tree
+        if: inputs.llvm_resume_run && startsWith(matrix.package_set, 'llvm')
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.package_set }}-build-state-${{ matrix.arch }}
+          path: ${{ runner.temp }}/llvm-recovery/
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.llvm_resume_run }}
+
+      - name: Restore the LLVM build without changing its input checks
+        if: inputs.llvm_resume_run && startsWith(matrix.package_set, 'llvm')
+        run: |
+          v -cc gcc -gc none -o "$RUNNER_TEMP/llvm-recovery-inputs" tools/llvm-inputs.v
+          "$RUNNER_TEMP/llvm-recovery-inputs" --restore "$RUNNER_TEMP/llvm-recovery/llvm-build-state.tar" "$RUNNER_TEMP/llvm-suite-state"
 
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'

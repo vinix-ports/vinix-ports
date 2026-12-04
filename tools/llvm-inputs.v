@@ -30,9 +30,28 @@ fn snapshot(cache string, state string) ! {
 	}
 }
 
+fn restore(archive string, state string) ! {
+	portlib.require(os.base(state) == 'llvm-suite-state' && !os.exists(state)
+		&& os.is_file(archive), 'restore requires a recovery archive and a new LLVM state root')!
+	members := portlib.command(['bsdtar', '-tf', archive])!.split_into_lines()
+	portlib.require(members.len > 0 && members.all(it.starts_with('llvm-suite-state/')
+		&& it.trim_right('/').split('/').all(it !in ['', '.', '..'])),
+		'archive contains a path outside the LLVM state tree')!
+	// libarchive's default extraction checks reject writes through symlinks.
+	portlib.run(['bsdtar', '--no-same-owner', '-xf', archive, '-C', os.dir(state)])!
+	println('Restored LLVM state; build will compare its source, SDK and compiler fingerprints')
+}
+
 fn main() {
+	if os.args.len == 4 && os.args[1] == '--restore' {
+		restore(os.abs_path(os.args[2]), os.abs_path(os.args[3])) or {
+			eprintln(err)
+			exit(1)
+		}
+		return
+	}
 	if os.args.len != 3 {
-		eprintln('usage: llvm-inputs SDK_CACHE EXTERNAL_BUILD_STATE | llvm-inputs --save LLVM_STATE_ROOT')
+		eprintln('usage: llvm-inputs SDK_CACHE EXTERNAL_BUILD_STATE | llvm-inputs --save LLVM_STATE_ROOT | llvm-inputs --restore ARCHIVE NEW_STATE_ROOT')
 		exit(2)
 	}
 	if os.args[1] == '--save' {

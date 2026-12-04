@@ -32,7 +32,30 @@ fn check(helper string, archive string, work string) ! {
 	if !members.contains('llvm-suite-state/fixture/build-inputs.sha256') {
 		return error('the recovery archive is missing the checked build identity')
 	}
-	println('LLVM object inputs: identical SDK accepted, altered SDK rejected, original identity archived')
+	restored := work + '/restored/llvm-suite-state'
+	os.mkdir_all(os.dir(restored))!
+	checked([helper, '--restore', work + '/llvm-build-state.tar', restored])!
+	if os.read_file(restored + '/fixture/build-inputs.sha256')! != original {
+		return error('restoration changed the original build fingerprint')
+	}
+	os.cp(archive, cache + '/fixture.pkg.tar.zst')!
+	checked([helper, cache, restored + '/fixture'])!
+	repeated := os.exec([helper, '--restore', work + '/llvm-build-state.tar', restored])
+	if repeated.exit_code == 0 || !repeated.output.contains('new LLVM state root') {
+		return error('restoration overwrote an existing state tree')
+	}
+	os.mkdir(work + '/invalid')!
+	os.write_file(work + '/invalid/outside', 'invalid member\n')!
+	checked(['tar', '-cf', work + '/invalid.tar', '-C', work + '/invalid', 'outside'])!
+	bad_root := work + '/rejected/llvm-suite-state'
+	os.mkdir_all(os.dir(bad_root))!
+	invalid := os.exec([helper, '--restore', work + '/invalid.tar', bad_root])
+	if invalid.exit_code == 0 || !invalid.output.contains('outside the LLVM state tree')
+		|| os.exists(bad_root) || os.exists(os.dir(bad_root) + '/outside') {
+		return error('restoration accepted an archive outside the LLVM state tree')
+	}
+	os.write_file(work + '/restore-validation.log', repeated.output + invalid.output)!
+	println('LLVM inputs: SDK changes rejected; recovery preserved fingerprints and rejected existing roots and invalid members')
 }
 
 fn main() {
