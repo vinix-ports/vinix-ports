@@ -35,7 +35,7 @@ defpkgbuild(plasma-workspace,
   #:source, ["https://download.kde.org/stable/plasma/6.7.6/plasma-workspace-6.7.6.tar.xz",
              "x11-session-options.patch", "check.v", "qt6-explicit-includes.patch"],
   #:sha256sums, ["0ba0ec5228000273adeeabb92a8d6c7766f995829f984336aa0345430d372784",
-                 "e06b7799f62cd548cdfa04105821a12073ceba0880bc26492473f462e1a17598", "09f14fc2944b90a0453ec06320af07f67a9a7977f617eff73aa9c0a53c93a2a7", "491a115dff70c0745ebee947efb5f4abdc0f9e5e72f0a8bb29ade2f14e79a945"],
+                 "e06b7799f62cd548cdfa04105821a12073ceba0880bc26492473f462e1a17598", "6a63559de394d9da84870f7f968885afa5a1c0fedf1178c7d8632150022efc7f", "491a115dff70c0745ebee947efb5f4abdc0f9e5e72f0a8bb29ade2f14e79a945"],
   #:prepare, fn() {
     run("patch", "--batch", "--fuzz=0", "-p1", "-d", "plasma-workspace-6.7.6", "-i", "../x11-session-options.patch")
     run("patch", "--batch", "--fuzz=0", "-p1", "-d", "plasma-workspace-6.7.6", "-i", "../qt6-explicit-includes.patch")

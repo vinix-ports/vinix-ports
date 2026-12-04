@@ -2,6 +2,53 @@
 module main
 
 import os
+import json2
+
+fn failure_evidence(command []string, root string, destination string, output string) ! {
+	source := os.real_path(os.getwd())
+	sdk := os.real_path(root)
+	if !os.is_abs_path(destination) || source == '/' || sdk == '/' {
+		return error('diagnostic output must be an absolute directory outside the source and SDK')
+	}
+	os.mkdir_all(destination)!
+	base := os.real_path(destination)
+	if base == source || base.starts_with(source + '/') || base == sdk || base.starts_with(sdk + '/') {
+		return error('diagnostic output overlaps the source or SDK')
+	}
+	case_dir := os.join_path(base, 'failure-' + os.getpid().str())
+	os.mkdir(case_dir)!
+	os.write_file(case_dir + '/command.json', json2.encode(command) + '\n')!
+	os.write_file(case_dir + '/source.txt', source + '\n')!
+	os.write_file(case_dir + '/sdk-root.txt', sdk + '\n')!
+	os.write_file(case_dir + '/process.log', output)!
+	metadata := {
+		'ports_commit': os.getenv('GITHUB_SHA')
+		'build_run':    os.getenv('GITHUB_RUN_ID')
+		'architecture': os.getenv('VPAC_TARGET_ARCH')
+	}
+	os.write_file(case_dir + '/build.json', json2.encode(metadata) + '\n')!
+	recipe := os.join_path(os.getenv('VPAC_STARTDIR'), 'PKGBUILD.vile')
+	if os.is_file(recipe) { os.cp(recipe, case_dir + '/PKGBUILD.vile')! }
+	trace := os.exec(['timeout', '60s', 'gdb', '--batch', '-ex', 'set pagination off', '-ex',
+		'set disable-randomization off', '-ex', 'run', '-ex', 'thread apply all bt', '-ex',
+		'info sharedlibrary', '--args', ...command])
+	os.write_file(case_dir + '/backtrace.log', trace.output)!
+	eprintln(trace.output)
+	os.write_file(case_dir + '/backtrace-status.txt', trace.exit_code.str() + '\n')!
+	// Retain the exact source, objects, executables and installed SDK before
+	// makepkg retires the failed workspace. Never include a signing job's data.
+	archive := case_dir + '/source-build-sdk.tar.zst'
+	r := os.exec(['tar', '--format=posix', '-C', '/', '-I', 'zstd -T2 -3', '-cf', archive,
+		source.trim_left('/'), sdk.trim_left('/')])
+	os.write_file(case_dir + '/archive.log', r.output)!
+	if r.exit_code != 0 { return error('failed to retain crash inputs: ' + r.output) }
+	mut files := os.ls(case_dir)!
+	files.sort()
+	checksums := os.exec(['sha256sum', ...files.map(os.join_path(case_dir, it))])
+	if checksums.exit_code != 0 { return error('cannot checksum retained failure evidence') }
+	os.write_file(case_dir + '/SHA256SUMS', checksums.output.replace(case_dir + '/', ''))!
+	println('Saved target failure evidence: ' + case_dir)
+}
 
 fn run(args []string) ! {
 	root := os.getenv('VPAC_MAKEPKG_ROOT')
@@ -27,6 +74,17 @@ fn run(args []string) ! {
 	cmd << args[start..]
 	if arch != host {
 		cmd.prepend('qemu-' + arch)
+	}
+	diagnostics := os.getenv('VINIX_RUN_DIAGNOSTICS')
+	names := os.getenv('VINIX_RUN_DIAGNOSTIC_PROGRAMS').fields()
+	if diagnostics != '' && os.base(args[start]) in names {
+		result := os.exec(cmd)
+		print(result.output)
+		if result.exit_code != 0 {
+			failure_evidence(cmd, root, diagnostics, result.output) or { eprintln(err) }
+		}
+		// A failed debugger or archive must not hide the original program failure.
+		exit(result.exit_code)
 	}
 	os.execvp(cmd[0], cmd[1..])!
 }

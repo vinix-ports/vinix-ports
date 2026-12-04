@@ -25,7 +25,9 @@ fn main() {
 	for name in ['plasmashell', 'krunner'] {
 		matches := files.filter(os.base(it) == name)
 		assert matches.len == 1, 'expected actual workspace executable: ' + name
-		r := os.exec(['timeout', '30s', 'vinix-run', '--library-path', libraries.join(':'),
+		// Leave time for an explicitly enabled CI debugger to preserve a failed
+		// program and its complete build/SDK inputs before makepkg cleans up.
+		r := os.exec(['timeout', '300s', 'vinix-run', '--library-path', libraries.join(':'),
 			os.abs_path(matches[0]), '--version'])
 		print(r.output)
 		assert r.exit_code == 0 && r.output.contains('6.7.6'), 'workspace executable version probe failed: ' + name
