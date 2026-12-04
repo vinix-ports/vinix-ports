@@ -88,6 +88,13 @@ fn reference(root string, probe string, output string, backend string, debugger 
 		os.setenv('LIBGL_ALWAYS_SOFTWARE', 'true', true)
 		os.setenv('LIBGL_DEBUG', 'verbose', true)
 		os.setenv('QT_LOGGING_RULES', 'qt.qpa.gl=true;qt.rhi.general=true', true)
+		if library_path := os.getenv_opt('VINIX_QT_GL_LIBRARY_PATH') {
+			if !os.is_abs_path(library_path) {
+				return error('client library path must be absolute')
+			}
+			os.setenv('LD_LIBRARY_PATH', library_path, true)
+			os.write_file(os.join_path(output, 'client-library-path.txt'), library_path + '\n')!
+		}
 		if driver_path := os.getenv_opt('VINIX_QT_GL_DRIVER_PATH') {
 			if !os.is_abs_path(driver_path) { return error('client driver path must be absolute') }
 			os.setenv('LIBGL_DRIVERS_PATH', driver_path, true)
@@ -115,6 +122,9 @@ fn reference(root string, probe string, output string, backend string, debugger 
 		if !os.is_file(program) { return error('missing native GDB: ' + program) }
 		os.setenv('LD_LIBRARY_PATH', debugger + '/usr/lib/x86_64-linux-gnu', true)
 		mut symbol_dirs := [root + '/lib', root + '/usr/lib', root + '/usr/lib/xorg/modules/dri']
+		if library_path := os.getenv_opt('VINIX_QT_GL_LIBRARY_PATH') {
+			symbol_dirs.prepend(root + library_path)
+		}
 		for path in os.walk_ext(root + '/usr/lib/qt6', '.so') {
 			directory := os.dir(path)
 			if directory !in symbol_dirs { symbol_dirs << directory }
@@ -127,6 +137,11 @@ fn reference(root string, probe string, output string, backend string, debugger 
 			'-ex', 'handle SIGPIPE nostop noprint pass', '-ex', 'run', '-ex', 'info symbol $pc',
 			'-ex', 'thread apply all bt 12', '--args', chroot, '--userspec=65534:65534', root,
 			'/usr/lib/qt6/bin/qml', '-platform', 'xcb', '/usr/share/vinix-kde-test/Quick.qml']
+		if library_path := os.getenv_opt('VINIX_QT_GL_LIBRARY_PATH') {
+			position := app_args.index('unset environment LD_LIBRARY_PATH')
+			if position < 0 { return error('missing debugger environment command') }
+			app_args[position] = 'set environment LD_LIBRARY_PATH = ' + library_path
+		}
 	}
 	mut app := os.new_process(program)
 	app.set_args(app_args)

@@ -191,7 +191,7 @@ fn check_demo(demo Demo) ! {
 		os.setenv('QSG_RHI_BACKEND', 'opengl', true)
 		os.setenv('QT_DEBUG_PLUGINS', '1', true)
 		os.setenv('LIBGL_DEBUG', 'verbose', true)
-		os.setenv('QT_LOGGING_RULES', 'qt.qpa.gl=true;qt.rhi.*=true;qt.scenegraph.*=true', true)
+		os.setenv('QT_LOGGING_RULES', 'qt.qpa.gl=true;qt.rhi.general=true;qt.scenegraph.general=true', true)
 	} else {
 		os.setenv('QT_XCB_GL_INTEGRATION', 'none', true)
 		if demo == .quick_software { os.setenv('QT_QUICK_BACKEND', 'software', true) }
@@ -219,10 +219,14 @@ fn check_demo(demo Demo) ! {
 	}
 	require(ready, 'Xorg did not answer a bounded xset probe')!
 	mut app := os.new_process('/bin/busybox')
-	command := if demo == .widgets {
+	mut command := if demo == .widgets {
 		'exec /usr/bin/dbus-run-session -- /qt-analogclock -platform xcb'
 	} else {
 		'exec /usr/bin/dbus-run-session -- /usr/lib/qt6/bin/qml -platform xcb /usr/share/vinix-kde-test/Quick.qml'
+	}
+	if demo == .quick_opengl && os.is_file('/usr/lib/vinix-qt-glx-probe/libGL.so.1') {
+		command = 'exec /bin/busybox env LD_LIBRARY_PATH=/usr/lib/vinix-qt-glx-probe LIBGL_DRIVERS_PATH=/usr/lib/mesa24/dri LIBGL_ALWAYS_SOFTWARE=true /usr/bin/dbus-run-session -- /usr/lib/qt6/bin/qml -platform xcb /usr/share/vinix-kde-test/Quick.qml'
+		println('VINIX QT USING MATCHED MESA 24.2.8 GLX CLIENT AND DRI DRIVER')
 	}
 	app.set_args(['su', '-m', '-s', '/bin/sh', '-c', command, 'nobody'])
 	println('VINIX QT STARTING ${demo} AS NOBODY')
