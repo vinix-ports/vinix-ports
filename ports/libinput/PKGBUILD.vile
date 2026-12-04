@@ -1,0 +1,43 @@
+defpkgbuild(libinput,
+  #:pkgname, "libinput",
+  #:pkgver, "1.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Input device handling library, hardware quirks and C diagnostic utilities",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.freedesktop.org/wiki/Software/libinput",
+  #:license, "MIT",
+  #:depends, ["musl", "libevdev>=1.13.7-1", "mtdev>=1.1.7-1", "libudev-zero", "libwacom>=2.20.0-1"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://gitlab.freedesktop.org/libinput/libinput/-/archive/1.32.0/libinput-1.32.0.tar.gz", "check.v"],
+  #:sha256sums, ["7dd6c1ca964c86eb6810ccd6639cda634e68bdca43bf3afec39e94e942fac8d4", "f097f17da26e8920434a55860a3bc209d08c888052b685c408d9322fa2172f1c"],
+  #:build, fn() {
+    ; The uinput/hardware test suite needs kernel devices; retain actual library and quirks checks.
+    run("vinix-meson", "libinput-1.32.0", "build", "--wrap-mode=nodownload",
+        "-Dlibexecdir=libexec", "-Dtests=false", "-Ddocumentation=false", "-Ddebug-gui=false",
+        "-Dlibwacom=true", "-Dmtdev=true", "-Dlua-plugins=disabled", "-Dzshcompletiondir=no")
+    run("vinix-ninja", "build", "all")
+    run("v", "-d", "no_backtrace", "-cc", "vinix-cc", "-gc", "none", "-cflags",
+        string-append("-I", srcdir(), "/libinput-1.32.0/src -L", srcdir(), "/build"),
+        "-o", "check-libinput", "check.v")
+  },
+  #:check, fn() {
+    run("env", string-append("LIBINPUT_QUIRKS_DIR=", srcdir(), "/libinput-1.32.0/quirks"),
+        "vinix-run", "--library-path", "build", "./check-libinput")
+    run("vinix-run", "--library-path", "build", "build/libinput-quirks", "validate",
+        string-append("--data-dir=", srcdir(), "/libinput-1.32.0/quirks"))
+    run("vinix-run", "--library-path", "build", "build/libinput", "--version")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    ; Python-dependent maintenance commands need a separate target runtime package.
+    ; Ship the standalone C diagnostics alongside the library and complete quirks database.
+    run("rm", "-rf", string-append(pkgdir(), "/usr/libexec/libinput"),
+        string-append(pkgdir(), "/usr/bin/libinput"), string-append(pkgdir(), "/usr/share/man/man1"))
+    for-each(fn(name) {
+      run("install", "-Dm755", string-append("build/", name), string-append(pkgdir(), "/usr/bin/", name))
+    }, ["libinput-quirks", "libinput-list-devices", "libinput-debug-events", "libinput-debug-tablet", "libinput-debug-tablet-pad"])
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/libinput.pc"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/libinput.h"))
+    run("install", "-Dm644", "libinput-1.32.0/COPYING", string-append(pkgdir(), "/usr/share/licenses/libinput/COPYING"))
+  })
