@@ -1,0 +1,31 @@
+defpkgbuild(googletest,
+  #:pkgname, "googletest",
+  #:pkgver, "1.18.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Google Test and Google Mock C++ testing libraries",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/google/googletest",
+  #:license, "BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "musl"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/google/googletest/archive/refs/tags/v1.18.0.tar.gz"],
+  #:sha256sums, ["6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5"],
+  #:build, fn() {
+    run("vinix-cmake", "googletest-1.18.0", "build", "-DBUILD_SHARED_LIBS=ON",
+        "-DBUILD_GMOCK=ON", "-DINSTALL_GTEST=ON", "-Dgtest_build_tests=ON", "-Dgmock_build_tests=ON",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2", "--target",
+        "gtest", "gtest_main", "gmock", "gmock_main", "gtest_unittest", "gmock_test")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build/lib", "build/bin/gtest_unittest")
+    run("vinix-run", "--library-path", "build/lib", "build/bin/gmock_test")
+    run("readelf", "-d", "build/lib/libgmock.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/GTest/GTestConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/gmock/gmock.h"))
+    run("install", "-Dm644", "googletest-1.18.0/LICENSE", string-append(pkgdir(), "/usr/share/licenses/googletest/LICENSE"))
+  })
