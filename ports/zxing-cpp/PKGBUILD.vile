@@ -6,7 +6,7 @@ defpkgbuild(zxing-cpp,
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://github.com/zxing-cpp/zxing-cpp",
-  #:license, "Apache-2.0",
+  #:license, "Apache-2.0 AND BSD-3-Clause",
   #:depends, ["gcc-libs>=14.2.0-5"],
   #:makedepends, ["gcc", "linux-headers"],
   #:source, ["zxing-cpp-2.3.0.tar.gz::https://github.com/zxing-cpp/zxing-cpp/archive/refs/tags/v2.3.0.tar.gz", "zint-7a9fdd6cd00cd5bfd0082705d934c13ef84f25e1.tar.gz::https://codeload.github.com/zint/zint/tar.gz/7a9fdd6cd00cd5bfd0082705d934c13ef84f25e1", "prepare.v", "roundtrip.v"],
@@ -36,4 +36,5 @@ defpkgbuild(zxing-cpp,
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
     run("test", "-s", string-append(pkgdir(), "/usr/include/ZXing/ZXingC.h"))
     run("install", "-Dm644", "zxing-cpp-2.3.0/LICENSE", string-append(pkgdir(), "/usr/share/licenses/zxing-cpp/LICENSE"))
+    run("install", "-Dm644", "zxing-cpp-2.3.0/zint/backend/2of5.c", string-append(pkgdir(), "/usr/share/licenses/zxing-cpp/zint-BSD-license.c"))
   })
