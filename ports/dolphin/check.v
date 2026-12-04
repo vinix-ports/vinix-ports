@@ -19,6 +19,6 @@ fn main() {
 	checked('build/bin/dolphin', ['--version'], false) or { panic(err) }
 	for name in ['kitemsettest', 'kitemrangetest', 'kitemlistselectionmanagertest',
 		'kitemlistkeyboardsearchmanagertest'] {
-		checked('build/src/tests/' + name, [], true) or { panic(err) }
+		checked('build/bin/' + name, [], true) or { panic(err) }
 	}
 }

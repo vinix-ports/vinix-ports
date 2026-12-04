@@ -11,7 +11,7 @@ defpkgbuild(dolphin,
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto", "kdoctools>=6.32.0-1"],
   #:checkdepends, ["font-dejavu"],
   #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/dolphin-26.08.3.tar.xz", "check.v"],
-  #:sha256sums, ["8d73851ba561f81b9aa27bba53157a59d9eeaa548fd82f0c9c2167b5a7c4a65d", "c28436b60d7fe6296db5902dc71d79a905a0625b127cd89075d44ba34b745e7c"],
+  #:sha256sums, ["8d73851ba561f81b9aa27bba53157a59d9eeaa548fd82f0c9c2167b5a7c4a65d", "d2756c4a0fcb0433ba498a3c3f874481dde0d49a36a03b9fb656ebb62aef4e05"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     docs := get-environment-variable("KDOCTOOLS_HOST_PATH")
