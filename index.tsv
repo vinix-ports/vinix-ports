@@ -128,6 +128,7 @@ kpackage	vinix-ports/kpackage	6.32.0-1
 kparts	vinix-ports/kparts	6.32.0-1
 kplotting	vinix-ports/kplotting	6.32.0-1
 kpty	vinix-ports/kpty	6.32.0-1
+kquickcharts	vinix-ports/kquickcharts	6.32.0-1
 krunner	vinix-ports/krunner	6.32.0-1
 kscreenlocker	vinix-ports/kscreenlocker	6.7.6-1
 kservice	vinix-ports/kservice	6.32.0-1
