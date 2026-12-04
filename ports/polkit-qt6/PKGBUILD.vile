@@ -1,0 +1,36 @@
+defpkgbuild(polkit-qt6,
+  #:pkgname, "polkit-qt6",
+  #:pkgver, "0.201.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt 6 bindings for Polkit identities, authorization and authentication agents",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/libraries/polkit-qt-1",
+  #:license, "LGPL-2.0-or-later AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "glib", "polkit>=128-1"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/polkit-qt-1/polkit-qt-1-0.201.1.tar.xz"],
+  #:sha256sums, ["95d8e2cae530c546d9437459deb8a1bea38d572f0f9772cc2860dc143637f256"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Polkit Qt requires matching Qt host tools") }
+    run("vinix-cmake", "polkit-qt-1-0.201.1", "build", string-append("-DQT_HOST_PATH=", qt),
+        "-DQT_MAJOR_VERSION=6", "-DBUILD_TEST=ON", "-DBUILD_EXAMPLES=OFF",
+        "-DUSE_COMMON_CMAKE_PACKAGE_CONFIG_DIR=ON",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    ; These upstream cases exercise real bindings without the host's system bus.
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/core:build/gui:build/agent",
+        "build/test/polkit-qt-test", "test_Identity", "test_Subject", "test_Details")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/PolkitQt6-1/PolkitQt6-1Config.cmake"))
+    for-each(fn(library) {
+      run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/polkit-qt6-", library, "-1.pc"))
+    }, list("core", "gui", "agent"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/polkit-qt6"))
+    run("cp", "-R", "polkit-qt-1-0.201.1/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/polkit-qt6/"))
+  })
