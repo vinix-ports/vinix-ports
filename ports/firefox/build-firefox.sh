@@ -22,5 +22,9 @@ unset PKG_CONFIG_PATH
 export MOZCONFIG="$mozconfig" MOZBUILD_STATE_PATH="$source_dir/.mozbuild"
 export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=none
 export CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true
+# Rust's musl target defaults to a static C runtime and therefore asks for
+# static GTK dependencies. Vinix packages GTK and its dependencies as shared
+# libraries, just like the C++ browser; use the same dynamic runtime in Rust.
+export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C target-feature=-crt-static"
 cd "$source_dir"
 exec ./mach "$@"
