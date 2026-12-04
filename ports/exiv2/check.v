@@ -32,6 +32,7 @@ fn main() {
 	result := os.exec(['vinix-run', '--library-path', 'build/lib', 'build/bin/exiv2', '-pa', invalid])
 	print(result.output)
 	assert result.exit_code == 1
-	assert result.output.contains('The file contains data of an unknown image type')
+	assert result.output.contains('Exiv2 exception in print action for file ' + invalid + ':')
+	assert result.output.contains('corrupted image metadata')
 	println('Target Exiv2 Exif/IPTC/XMP write-read-delete and invalid-image rejection passed')
 }

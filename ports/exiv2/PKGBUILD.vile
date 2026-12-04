@@ -10,7 +10,7 @@ defpkgbuild(exiv2,
   #:depends, ["gcc-libs>=14.2.0-5", "brotli", "expat", "zlib", "inih>=62-1", "curl"],
   #:makedepends, ["gcc", "linux-headers"],
   #:source, ["https://github.com/Exiv2/exiv2/archive/refs/tags/v0.28.9/exiv2-v0.28.9.tar.gz", "check.v"],
-  #:sha256sums, ["700b76b97695b2fab4ef8c79619c68ae57d09e0c130724791cafbd39e0eb4aef", "639e8e609b2f0887e06c466885b7265462f68aad95cf6a3e23a1bb3aeadfadfd"],
+  #:sha256sums, ["700b76b97695b2fab4ef8c79619c68ae57d09e0c130724791cafbd39e0eb4aef", "a1d4dfe6abd045fd850f7d359d7fab2f16d2f8153234d9314d14b56f03113184"],
   #:build, fn() {
     ; musl does not provide CET; match the aports compiler configuration.
     run("vinix-cmake", "exiv2-0.28.9", "build", "-DBUILD_SHARED_LIBS=ON",
