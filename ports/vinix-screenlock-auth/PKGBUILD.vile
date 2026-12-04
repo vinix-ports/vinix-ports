@@ -1,0 +1,43 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+v-arch := if string=?("aarch64", arch) { "arm64" } else { "x64" }
+helpers := "vinix-ports-9f099586e5c185a7c4277dc8ad756dd5b7d24b85"
+accounts := "vinix-7598ea62a471958c705b7aca231b4b9837b8693f"
+
+defpkgbuild(vinix-screenlock-auth,
+  #:pkgname, "vinix-screenlock-auth",
+  #:pkgver, "20261204.1+9f09958",
+  #:pkgrel, 1,
+  #:pkgdesc, "Unprivileged PAM screen-unlock adapter for the native Vinix account service",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/vinix-ports/vinix-ports",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["linux-pam>=1.7.4-2", "vinix-desktop>=20261202.4+7598ea62-1"],
+  #:makedepends, ["linux-headers"],
+  #:backup, ["etc/pam.d/vinix-screenlock"],
+  #:source, ["vinix-ports-9f099586e5c185a7c4277dc8ad756dd5b7d24b85.tar.gz::https://codeload.github.com/vinix-ports/vinix-ports/tar.gz/9f099586e5c185a7c4277dc8ad756dd5b7d24b85",
+             "vinix-7598ea62a471958c705b7aca231b4b9837b8693f.tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/7598ea62a471958c705b7aca231b4b9837b8693f",
+             "vinix-screenlock.pam", "check.v"],
+  #:sha256sums, ["d84aa0b179493c2b55391f893fb2b718cb5a7f282425bc56c28d945d87badd68",
+                 "1fa9134d8450267ff652f0131493979620168a37057eccd80a41e50c41469252",
+                 "e1082ccf5ce6b5321a24e183f8414e3a3fef62cec8924ee89a02ceb2b6d11834",
+                 "34189a8b12ff5968e4a9120a7ab3039dc961a8b5bf1bbdc6c64868f0b5108b8b"],
+  #:build, fn() {
+    paths := string-append("@vlib|", srcdir(), "/", accounts, "|", srcdir(), "/", accounts, "/tools/accounts")
+    run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc", "-gc", "none",
+        "-d", "no_backtrace", "-d", "no_segfault_handler", "-cflags", "-static -O2",
+        "-path", paths, "-o", "vinix-screenlock-auth", string-append(helpers, "/tools/screenlock-auth"))
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-screenlock-auth", "check.v")
+  },
+  #:check, fn() {
+    ; These invocation checks also run on the native architecture's hosted runner.
+    ; Real PAM/authd password cases run separately in the recorded Vinix guest.
+    run("./check-screenlock-auth", "./vinix-screenlock-auth")
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "vinix-screenlock-auth", string-append(pkgdir(), "/usr/libexec/vinix-screenlock-auth"))
+    run("install", "-Dm644", "vinix-screenlock.pam", string-append(pkgdir(), "/etc/pam.d/vinix-screenlock"))
+    run("install", "-Dm644", string-append(accounts, "/LICENSE"),
+        string-append(pkgdir(), "/usr/share/licenses/vinix-screenlock-auth/LICENSE"))
+  })

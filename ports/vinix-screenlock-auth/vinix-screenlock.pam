@@ -1,0 +1,6 @@
+#%PAM-1.0
+# This service authenticates only the caller's own account for screen unlocking.
+auth       requisite pam_exec.so expose_authtok /usr/libexec/vinix-screenlock-auth
+account    required  pam_deny.so
+password   required  pam_deny.so
+session    required  pam_deny.so

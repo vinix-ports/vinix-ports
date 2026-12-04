@@ -1,0 +1,13 @@
+item	value
+source_revision	9f099586e5c185a7c4277dc8ad756dd5b7d24b85
+account_protocol_revision	7598ea62a471958c705b7aca231b4b9837b8693f
+kernel_revision	58466625ee39e3fd67884e6ac31950af52b80368
+architecture	x86_64 native Vinix QEMU guest, 2048 MiB RAM configured
+native_cases	7 passed: own correct password; foreign caller; different PAM user; unknown PAM user; wrong password; oversized password; unavailable service
+privileges	caller UID 1000 or 1001; adapter mode 0755, no setuid/setgid; actual Linux-PAM pam_exec and shipped vinix-authd
+evidence_host	root@193.24.208.170
+evidence_directory	/srv/vinix-build/kde-ports/screenlock-pam-guest-2
+evidence_complete_manifest_sha256	d7b06b4f37c40b4df2d1b5024bce4a31a64150978efab1a0761c2bf25e0d8707
+inputs_directory	/srv/vinix-build/kde-ports/screenlock-pam-inputs-1
+inputs_complete_manifest_sha256	42cad4e3c6adb5efff9be51879739d6d766e867e49327f9859fd35e44ad18393
+limits	AArch64 guest and the actual graphical screen locker remain unqualified; the unrelated original Polkit password fixture is preserved
