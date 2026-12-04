@@ -136,6 +136,10 @@ fn release(mut child Login) ! {
 }
 
 fn query(args []string, expected string, success bool) ! {
+	query_as(65534, args, expected, success)!
+}
+
+fn query_as(uid u32, args []string, expected string, success bool) ! {
 	mut output := [2]i32{}
 	require(C.pipe(&output[0]) == 0, 'cannot create resolver output pipe')!
 	pid := C.fork()
@@ -145,7 +149,7 @@ fn query(args []string, expected string, success bool) ! {
 		if C.dup2(output[1], 1) < 0 || C.dup2(output[1], 2) < 0 { child_fail() }
 		C.close(output[1])
 		// Model the unprivileged Polkit daemon, with no inherited root groups.
-		if C.setgroups(0, unsafe { nil }) != 0 || C.setgid(65534) != 0 || C.setuid(65534) != 0 {
+		if C.setgroups(0, unsafe { nil }) != 0 || C.setgid(uid) != 0 || C.setuid(uid) != 0 {
 			child_fail()
 		}
 		os.execvp('/vinix-polkit-session', args) or { child_fail() }
@@ -158,7 +162,20 @@ fn query(args []string, expected string, success bool) ! {
 	require(C.waitpid(pid, &status, 0) == pid, 'cannot wait for resolver')!
 	require((status == 0) == success, '${args}: unexpected exit ${status}: ${actual}')!
 	if success { require(actual == expected, '${args}: expected ${expected}, got ${actual}')! }
+	if !success {
+		require(status == 256 && actual.starts_with('vinix-polkit-session: '),
+			'${args}: helper failed without an explicit rejection: ${status}: ${actual}')!
+	}
 	eprintln('VINIX POLKIT SESSION CASE ${args.join(' ')}: ${actual}')
+}
+
+fn create_cache(suffix string, owner u32) !string {
+	parent := '/run/vinix-polkit'
+	os.mkdir_all(parent, mode: 0o755)!
+	path := parent + '/session-cache.' + suffix
+	os.mkdir(path, mode: 0o700)!
+	os.chown(path, int(owner), int(owner))!
+	return path
 }
 
 fn verify() ! {
@@ -169,16 +186,31 @@ fn verify() ! {
 	mut second := login(1001)!
 	defer { release(mut second) or {} }
 	require(first.session != second.session, 'distinct logins shared a kernel session id')!
+	cache := create_cache('NativeFixture', 100)!
+	fresh := create_cache('FreshFixture', 100)!
+	foreign := create_cache('ForeignFixture', 1000)!
 	write_proc('/proc/sys/kernel/seat_session', first.session.str())!
 	query(['pid', first.pid.str()], 'vinix-${first.session}\t1000\t1\t1', true)!
+	query_as(100, ['policy', 'pid', first.pid.str(), cache], 'vinix-${first.session}\t1000\t1\t1', true)!
+	query_as(100, ['policy', 'session', 'vinix-${second.session}', cache], '', false)!
+	query_as(1001, ['policy', 'pid', first.pid.str(), cache], '', false)!
+	query_as(100, ['policy', 'pid', first.pid.str(), foreign], '', false)!
+	query_as(100, ['policy', 'pid', first.pid.str(), '/tmp/forged-cache'], '', false)!
 	query(['session', 'vinix-${second.session}'], 'vinix-${second.session}\t1001\tunknown\t0', true)!
 	write_proc('/proc/sys/kernel/seat_session', second.session.str())!
+	query_as(100, ['policy', 'session', 'vinix-${first.session}', cache], 'vinix-${first.session}\t1000\t1\t0', true)!
+	query_as(100, ['policy', 'session', 'vinix-${first.session}', fresh], '', false)!
+	query_as(100, ['observe', cache], second.session.str(), true)!
+	query_as(100, ['policy', 'pid', second.pid.str(), cache], 'vinix-${second.session}\t1001\t1\t1', true)!
 	query(['session', 'vinix-${first.session}'], 'vinix-${first.session}\t1000\tunknown\t0', true)!
 	query(['pid', second.pid.str()], 'vinix-${second.session}\t1001\t1\t1', true)!
 	release(mut first)!
 	query(['pid', first.pid.str()], '', false)!
 	query(['session', 'vinix-${first.session}'], '', false)!
+	query_as(100, ['policy', 'session', 'vinix-${first.session}', cache], '', false)!
 	write_proc('/proc/sys/kernel/seat_session', '0')!
+	query_as(100, ['observe', cache], '0', true)!
+	query_as(100, ['policy', 'pid', second.pid.str(), cache], 'vinix-${second.session}\t1001\t1\t0', true)!
 	query(['pid', second.pid.str()], 'vinix-${second.session}\t1001\tunknown\t0', true)!
 	query(['seat'], '0', true)!
 	query(['pid', '../1'], '', false)!

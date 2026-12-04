@@ -37,7 +37,10 @@ fn boot(base string, init string, resolver string, output string) ! {
 	os.cp(resolver, root + '/vinix-polkit-session')!
 	os.chmod(root + '/sbin/init', 0o755)!
 	os.chmod(root + '/vinix-polkit-session', 0o755)!
-	for path in ['dev', 'proc', 'sys', 'tmp'] { os.mkdir(root + '/' + path)! }
+	for path in ['dev', 'proc', 'sys', 'tmp', 'run', 'etc'] { os.mkdir(root + '/' + path)! }
+	os.write_file(root + '/etc/passwd', 'root:x:0:0:root:/root:/bin/sh\n' +
+		'_polkitd:x:100:100:Polkit:/var/lib/polkit-1:/sbin/nologin\n')!
+	os.write_file(root + '/etc/group', 'root:x:0:\n_polkitd:x:100:\n')!
 	os.chmod(root + '/tmp', 0o1777)!
 	image := output + '/image'
 	for name in ['vinix', 'limine-bios.sys', 'limine-bios-cd.bin'] {
