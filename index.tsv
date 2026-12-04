@@ -111,6 +111,7 @@ knotifications	vinix-ports/knotifications	6.32.0-1
 kpackage	vinix-ports/kpackage	6.32.0-1
 kparts	vinix-ports/kparts	6.32.0-1
 kplotting	vinix-ports/kplotting	6.32.0-1
+kpty	vinix-ports/kpty	6.32.0-1
 krunner	vinix-ports/krunner	6.32.0-1
 kservice	vinix-ports/kservice	6.32.0-1
 kstatusnotifieritem	vinix-ports/kstatusnotifieritem	6.32.0-1
@@ -261,6 +262,7 @@ qt6-qt5compat	vinix-ports/qt6-qt5compat	6.12.1-1
 qt6-qtbase	vinix-ports/qt6-qtbase	6.12.1-2
 qt6-qtdeclarative	vinix-ports/qt6-qtdeclarative	6.12.1-2
 qt6-qtlocation	vinix-ports/qt6-qtlocation	6.12.1-1
+qt6-qtmultimedia	vinix-ports/qt6-qtmultimedia	6.12.1-1
 qt6-qtpositioning	vinix-ports/qt6-qtpositioning	6.12.1-1
 qt6-qtsensors	vinix-ports/qt6-qtsensors	6.12.1-1
 qt6-qtserialport	vinix-ports/qt6-qtserialport	6.12.1-1
