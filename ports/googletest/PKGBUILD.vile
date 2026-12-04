@@ -19,8 +19,8 @@ defpkgbuild(googletest,
         "gtest", "gtest_main", "gmock", "gmock_main", "gtest_unittest", "gmock_test")
   },
   #:check, fn() {
-    run("vinix-run", "--library-path", "build/lib", "build/bin/gtest_unittest")
-    run("vinix-run", "--library-path", "build/lib", "build/bin/gmock_test")
+    run("vinix-run", "--library-path", "build/lib", "build/googletest/gtest_unittest")
+    run("vinix-run", "--library-path", "build/lib", "build/googlemock/gmock_test")
     run("readelf", "-d", "build/lib/libgmock.so")
   },
   #:package, fn() {
