@@ -347,6 +347,10 @@ jobs:
 
       - name: Install host build tools
         run: |
+          # Bound package downloads too; the update command's options do not
+          # apply to subsequent apt-get installs on disposable hosted runners.
+          printf 'Acquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' |
+            sudo tee /etc/apt/apt.conf.d/99-vinix-download-timeouts >/dev/null
           if [[ "$VPAC_TARGET_ARCH" == aarch64 ]]; then
             sudo sed -i 's|http://ports.ubuntu.com/|https://ports.ubuntu.com/|g' /etc/apt/sources.list.d/ubuntu.sources
           fi
