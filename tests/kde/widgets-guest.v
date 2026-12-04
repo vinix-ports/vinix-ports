@@ -137,6 +137,12 @@ fn pixel(display voidptr, window u64, x int, y int) !u64 {
 }
 
 fn check_quick_input(display voidptr, window u64) ! {
+	mut geometry_root := u64(0)
+	mut x, mut y := 0, 0
+	mut w, mut h, mut border, mut depth := u32(0), u32(0), u32(0), u32(0)
+	require(C.XGetGeometry(display, window, &geometry_root, &x, &y, &w, &h, &border, &depth) != 0,
+		'cannot query input window geometry')!
+	println('VINIX QT INPUT WINDOW ${x},${y} ${w}x${h}')
 	// The QML animation changes this square independently of window exposure.
 	first := pixel(display, window, 25, 25)!
 	require(first in [u64(0x2040f0), 0xf0c020], 'Qt Quick animation square is missing')!
@@ -157,15 +163,37 @@ fn check_quick_input(display voidptr, window u64) ! {
 	require(C.XTestFakeButtonEvent(display, 1, 0, 0) != 0, 'cannot release XTest button')!
 	C.XSync(display, 0)
 	mut clicked := false
+	mut observed := u64(0)
 	for _ in 0 .. 20 {
 		time.sleep(100 * time.millisecond)
-		if pixel(display, window, 10, 250)! == 0x20b050 {
+		observed = pixel(display, window, 10, 250)!
+		if observed == 0x20b050 {
 			clicked = true
 			break
 		}
 	}
-	require(clicked, 'Qt Quick did not react to an X11 click')!
+	require(clicked, 'Qt Quick did not react to an X11 click; last background ${observed:x}')!
 	println('VINIX QT QUICK ANIMATION AND XTEST CLICK PASS')
+}
+
+fn probe_input(display_name string, title string) ! {
+	C.XSetErrorHandler(x_error)
+	display := C.XOpenDisplay(display_name.str)
+	require(display != unsafe { nil }, 'cannot open input probe display')!
+	defer { C.XCloseDisplay(display) }
+	window := demo_window(display, title)!
+	require(window != 0, 'input probe window is missing')!
+	C.XMoveResizeWindow(display, window, 20, 20, 400, 300)
+	C.XSync(display, 0)
+	mut ready := false
+	for _ in 0 .. 20 {
+		time.sleep(250 * time.millisecond)
+		painted(display, window, 400, 300) or { continue }
+		ready = true
+		break
+	}
+	require(ready, 'input probe did not get a painted window')!
+	check_quick_input(display, window)!
 }
 
 fn check_demo(demo Demo) ! {
@@ -303,6 +331,15 @@ fn check_demo(demo Demo) ! {
 }
 
 fn main() {
+	// This mode only probes an existing test window; it never boots or powers off.
+	if os.args.len == 4 && os.args[1] == '--probe-quick-input' {
+		probe_input(os.args[2], os.args[3]) or {
+			eprintln(err)
+			exit(1)
+		}
+		println('QT QUICK INPUT PROBE PASS')
+		return
+	}
 	if os.user_os() != 'linux' || os.uname().sysname != 'Vinix' || C.getuid() != 0 {
 		eprintln('run this fixture as root inside a disposable Vinix guest')
 		exit(2)

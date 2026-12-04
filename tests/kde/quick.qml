@@ -34,6 +34,9 @@ Window {
     }
     MouseArea {
         anchors.fill: parent
-        onClicked: scene.clicked = !scene.clicked
+        onClicked: function(mouse) {
+            scene.clicked = !scene.clicked
+            console.log("VINIX QML CLICK", scene.clicked, mouse.x, mouse.y, width, height)
+        }
     }
 }

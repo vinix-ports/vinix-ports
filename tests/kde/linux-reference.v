@@ -197,6 +197,15 @@ fn reference(root string, probe string, output string, backend string, debugger 
 		return error('reference did not paint the expected background, animation square and text; see paint.tsv')
 	}
 	println('Linux reference painted the expected Qt Quick scene using ' + backend)
+	if input_probe := os.getenv_opt('VINIX_QT_INPUT_PROBE') {
+		result := os.exec(['timeout', '15s', chroot, root, input_probe, '--probe-quick-input',
+			':174', 'vinix quick'])
+		os.write_file(os.join_path(output, 'input.log'), result.output)!
+		if result.exit_code != 0 {
+			return error('reference input probe exited ${result.exit_code}; see input.log')
+		}
+		print(result.output)
+	}
 }
 
 fn main() {
