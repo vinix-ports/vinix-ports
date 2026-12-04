@@ -90,6 +90,7 @@ kdeclarative	vinix-ports/kdeclarative	6.32.0-1
 kded	vinix-ports/kded	6.32.0-1
 kdoctools	vinix-ports/kdoctools	6.32.0-1
 kglobalaccel	vinix-ports/kglobalaccel	6.32.0-1
+kglobalacceld	vinix-ports/kglobalacceld	6.7.6-1
 kguiaddons	vinix-ports/kguiaddons	6.32.0-1
 kholidays	vinix-ports/kholidays	6.32.0-1
 ki18n	vinix-ports/ki18n	6.32.0-1
@@ -109,9 +110,11 @@ ksvg	vinix-ports/ksvg	6.32.0-1
 ktexttemplate	vinix-ports/ktexttemplate	6.32.0-1
 kunitconversion	vinix-ports/kunitconversion	6.32.0-1
 kwallet	vinix-ports/kwallet	6.32.0-1
+kwayland	vinix-ports/kwayland	6.7.6-1
 kwidgetsaddons	vinix-ports/kwidgetsaddons	6.32.0-2
 kwindowsystem	vinix-ports/kwindowsystem	6.32.0-2
 kxmlgui	vinix-ports/kxmlgui	6.32.0-1
+layer-shell-qt	vinix-ports/layer-shell-qt	6.7.6-1
 lcms2	vinix-ports/lcms2	2.19.1-1
 libarchive	vinix-ports/libarchive	3.8.11-1
 libass	vinix-ports/libass	0.17.5-1
@@ -238,8 +241,10 @@ qt6-qt5compat	vinix-ports/qt6-qt5compat	6.12.1-1
 qt6-qtbase	vinix-ports/qt6-qtbase	6.12.1-2
 qt6-qtdeclarative	vinix-ports/qt6-qtdeclarative	6.12.1-2
 qt6-qtsensors	vinix-ports/qt6-qtsensors	6.12.1-1
+qt6-qtserialport	vinix-ports/qt6-qtserialport	6.12.1-1
 qt6-qtshadertools	vinix-ports/qt6-qtshadertools	6.12.1-2
 qt6-qtsvg	vinix-ports/qt6-qtsvg	6.12.1-2
+qt6-qtwebsockets	vinix-ports/qt6-qtwebsockets	6.12.1-1
 readline	vinix-ports/readline	8.2.13-1
 ristretto	vinix-ports/ristretto	0.14.0-1
 scanelf	vinix-ports/scanelf	1.3.8-1
