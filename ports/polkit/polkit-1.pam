@@ -1,0 +1,6 @@
+#%PAM-1.0
+# The setuid Polkit helper must invoke the existing root-peer authd bridge as root.
+auth       requisite pam_exec.so seteuid expose_authtok /usr/bin/vinix-auth sshd-auth
+account    requisite pam_exec.so seteuid /usr/bin/vinix-auth sshd-account
+password   required  pam_deny.so
+session    required  pam_deny.so

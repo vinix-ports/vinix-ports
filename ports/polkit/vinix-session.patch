@@ -1,0 +1,550 @@
+diff --git a/meson.build b/meson.build
+index 963df6e..229859d 100644
+--- a/meson.build
++++ b/meson.build
+@@ -66,6 +66,7 @@ top_inc = include_directories('.')
+ cc = meson.get_compiler('c')
+ 
+ config_data = configuration_data()
++config_data.set_quoted('PACKAGE_LIBPRIV_DIR', pk_prefix / pk_libprivdir)
+ 
+ # defines
+ set_defines = [
+@@ -197,7 +198,8 @@ endif
+ 
+ # Select wether to use logind, elogind or ConsoleKit for session tracking
+ session_tracking = get_option('session_tracking')
+-enable_logind = (session_tracking != 'ConsoleKit')
++enable_logind = session_tracking in ['logind', 'elogind']
++config_data.set('HAVE_VINIX_SESSION', session_tracking == 'vinix')
+ if enable_logind
+   if session_tracking == 'logind'
+     logind_dep = dependency('libsystemd', not_found_message: 'logind support requested but libsystemd library not found')
+@@ -212,7 +214,9 @@ if enable_logind
+ endif
+ config_data.set('HAVE_LIBSYSTEMD', enable_logind)
+ 
+-config_data.set('HAVE_PIDFD_OPEN', cc.get_define('SYS_pidfd_open', prefix: '#include <sys/syscall.h>') != '')
++# Vinix currently opens pidfds but does not export their Pid fdinfo field.
++# Use upstream's PID/start-time/UID checks until that complete ABI is available.
++config_data.set('HAVE_PIDFD_OPEN', session_tracking != 'vinix' and cc.get_define('SYS_pidfd_open', prefix: '#include <sys/syscall.h>') != '')
+ 
+ # systemd unit / sysuser / tmpfiles.d file installation directories
+ systemdsystemunitdir = get_option('systemdsystemunitdir')
+diff --git a/meson_options.txt b/meson_options.txt
+index 31b7a2b..ba3dfcb 100644
+--- a/meson_options.txt
++++ b/meson_options.txt
+@@ -1,4 +1,4 @@
+-option('session_tracking', type: 'combo', choices: ['logind', 'elogind', 'ConsoleKit'], value: 'logind', description: 'session tracking (logind/elogind/ConsoleKit)')
++option('session_tracking', type: 'combo', choices: ['logind', 'elogind', 'ConsoleKit', 'vinix'], value: 'logind', description: 'session tracking (logind/elogind/ConsoleKit)')
+ option('systemdsystemunitdir', type: 'string', value: '', description: 'custom directory for systemd system units')
+ 
+ option('libs-only', type: 'boolean', value: false, description: 'Only build libraries (skips building polkitd)')
+diff --git a/src/polkit/meson.build b/src/polkit/meson.build
+index 737723f..1dbb247 100644
+--- a/src/polkit/meson.build
++++ b/src/polkit/meson.build
+@@ -77,6 +77,10 @@ deps = common_deps
+ 
+ c_flags = '-D_POLKIT_COMPILATION'
+ 
++if session_tracking == 'vinix'
++  sources += 'polkitvinix.c'
++endif
++
+ if enable_logind
+   sources += 'polkitunixsession-systemd.c'
+ 
+diff --git a/src/polkit/polkitprivate.h b/src/polkit/polkitprivate.h
+index 0ba8277..f6d0c37 100644
+--- a/src/polkit/polkitprivate.h
++++ b/src/polkit/polkitprivate.h
+@@ -79,4 +79,21 @@ polkit_action_description_new (const gchar                 *action_id,
+                                PolkitImplicitAuthorization  implicit_active,
+                                GHashTable                  *annotations);
+ 
++#ifdef HAVE_VINIX_SESSION
++/* Internal ABI only. Kernel identity and locality policy live in the V helper. */
++typedef struct {
++  gchar *id;
++  guint32 uid;
++  gboolean local;
++  gboolean active;
++} PolkitVinixSession;
++
++PolkitVinixSession *polkit_vinix_session_lookup__ (const gchar *kind,
++                                                  const gchar *identity,
++                                                  const gchar *cache,
++                                                  GError **error);
++void polkit_vinix_session_free__ (PolkitVinixSession *session);
++gchar *polkit_vinix_observe__ (const gchar *cache, GError **error);
++#endif
++
+ #endif /* __POLKIT_PRIVATE_H */
+diff --git a/src/polkit/polkitunixsession.c b/src/polkit/polkitunixsession.c
+index 5811c3c..cbfcc5c 100644
+--- a/src/polkit/polkitunixsession.c
++++ b/src/polkit/polkitunixsession.c
+@@ -357,6 +357,17 @@ polkit_unix_session_exists_sync (PolkitSubject   *subject,
+                                     GCancellable    *cancellable,
+                                     GError         **error)
+ {
++#ifdef HAVE_VINIX_SESSION
++  PolkitUnixSession *session = POLKIT_UNIX_SESSION (subject);
++  PolkitVinixSession *facts;
++  if (g_cancellable_set_error_if_cancelled (cancellable, error))
++    return FALSE;
++  facts = polkit_vinix_session_lookup__ ("session", session->session_id, NULL, error);
++  if (facts == NULL)
++    return FALSE;
++  polkit_vinix_session_free__ (facts);
++  return !g_cancellable_set_error_if_cancelled (cancellable, error);
++#else
+   PolkitUnixSession *session = POLKIT_UNIX_SESSION (subject);
+   GDBusConnection *connection;
+   GVariant *result;
+@@ -389,6 +400,7 @@ polkit_unix_session_exists_sync (PolkitSubject   *subject,
+   if (connection != NULL)
+     g_object_unref (connection);
+   return ret;
++#endif
+ }
+ 
+ static void
+@@ -465,6 +477,23 @@ polkit_unix_session_initable_init (GInitable     *initable,
+                                    GCancellable  *cancellable,
+                                    GError       **error)
+ {
++#ifdef HAVE_VINIX_SESSION
++  PolkitUnixSession *session = POLKIT_UNIX_SESSION (initable);
++  PolkitVinixSession *facts;
++  gchar *pid;
++  if (g_cancellable_set_error_if_cancelled (cancellable, error))
++    return FALSE;
++  if (session->session_id != NULL)
++    return TRUE;
++  pid = g_strdup_printf ("%d", session->pid);
++  facts = polkit_vinix_session_lookup__ ("pid", pid, NULL, error);
++  g_free (pid);
++  if (facts == NULL)
++    return FALSE;
++  session->session_id = g_strdup (facts->id);
++  polkit_vinix_session_free__ (facts);
++  return !g_cancellable_set_error_if_cancelled (cancellable, error);
++#else
+   PolkitUnixSession *session = POLKIT_UNIX_SESSION (initable);
+   GDBusConnection *connection;
+   GVariant *result;
+@@ -508,6 +537,7 @@ polkit_unix_session_initable_init (GInitable     *initable,
+     g_object_unref (connection);
+ 
+   return ret;
++#endif
+ }
+ 
+ static void
+diff --git a/src/polkit/polkitvinix.c b/src/polkit/polkitvinix.c
+new file mode 100644
+index 0000000..e5a5972
+--- /dev/null
++++ b/src/polkit/polkitvinix.c
+@@ -0,0 +1,107 @@
++/* SPDX-License-Identifier: LGPL-2.0-or-later
++ * GLib ABI glue for the fixed, root-owned Vinix V session resolver.
++ * This file does not infer locality or read an alternative session database.
++ */
++#include <errno.h>
++#include <string.h>
++#include <polkit/polkit.h>
++#include "polkitprivate.h"
++
++static gchar *
++run_resolver (const gchar **argv, GError **error)
++{
++  gchar *output = NULL;
++  gint status;
++  if (!g_spawn_sync (NULL, (gchar **) argv, NULL, G_SPAWN_STDERR_TO_DEV_NULL,
++                     NULL, NULL, &output, NULL, &status, error))
++    return NULL;
++  if (!g_spawn_check_wait_status (status, error))
++    {
++      g_free (output);
++      return NULL;
++    }
++  if (output == NULL || strlen (output) > 96)
++    {
++      g_set_error_literal (error, POLKIT_ERROR, POLKIT_ERROR_FAILED,
++                            "Invalid native session resolver response");
++      g_free (output);
++      return NULL;
++    }
++  return g_strchomp (output);
++}
++
++PolkitVinixSession *
++polkit_vinix_session_lookup__ (const gchar *kind, const gchar *identity,
++                              const gchar *cache, GError **error)
++{
++  const gchar *argv[7];
++  gchar *output, *end;
++  gchar **fields;
++  guint64 uid;
++  PolkitVinixSession *session = NULL;
++  argv[0] = PACKAGE_LIBPRIV_DIR "/vinix-polkit-session";
++  if (cache != NULL)
++    {
++      argv[1] = "policy";
++      argv[2] = kind;
++      argv[3] = identity;
++      argv[4] = cache;
++      argv[5] = NULL;
++    }
++  else
++    {
++      argv[1] = kind;
++      argv[2] = identity;
++      argv[3] = NULL;
++    }
++  output = run_resolver (argv, error);
++  if (output == NULL)
++    return NULL;
++  fields = g_strsplit (output, "\t", -1);
++  if (g_strv_length (fields) != 4 || !g_str_has_prefix (fields[0], "vinix-") ||
++       fields[0][6] == '\0' || fields[1][0] == '\0' ||
++       (strcmp (fields[2], "1") != 0 && strcmp (fields[2], "unknown") != 0) ||
++       (strcmp (fields[3], "0") != 0 && strcmp (fields[3], "1") != 0))
++    goto invalid;
++  errno = 0;
++  uid = g_ascii_strtoull (fields[1], &end, 10);
++  if (errno != 0 || *end != '\0' || uid >= G_MAXUINT32 ||
++       (cache != NULL && strcmp (fields[2], "1") != 0))
++    goto invalid;
++  session = g_new0 (PolkitVinixSession, 1);
++  session->id = g_strdup (fields[0]);
++  session->uid = uid;
++  session->local = strcmp (fields[2], "1") == 0;
++  session->active = strcmp (fields[3], "1") == 0;
++  goto out;
++invalid:
++  g_set_error_literal (error, POLKIT_ERROR, POLKIT_ERROR_FAILED,
++                        "Unproved or malformed native session identity");
++out:
++  g_strfreev (fields);
++  g_free (output);
++  return session;
++}
++
++void
++polkit_vinix_session_free__ (PolkitVinixSession *session)
++{
++  if (session != NULL)
++    {
++      g_free (session->id);
++      g_free (session);
++    }
++}
++
++gchar *
++polkit_vinix_observe__ (const gchar *cache, GError **error)
++{
++  const gchar *argv[] = {PACKAGE_LIBPRIV_DIR "/vinix-polkit-session", "observe", cache, NULL};
++  if (cache == NULL)
++    {
++      g_set_error_literal (error, POLKIT_ERROR, POLKIT_ERROR_FAILED,
++                            "Missing root-created native session cache");
++      return NULL;
++    }
++  return run_resolver (argv, error);
++}
+diff --git a/src/polkitbackend/meson.build b/src/polkitbackend/meson.build
+index a807b41..49c7b06 100644
+--- a/src/polkitbackend/meson.build
++++ b/src/polkitbackend/meson.build
+@@ -38,6 +38,8 @@ deps += thread_dep
+ if enable_logind
+   sources += files('polkitbackendsessionmonitor-systemd.c')
+   deps += logind_dep
++elif session_tracking == 'vinix'
++  sources += files('polkitbackendsessionmonitor-vinix.c')
+ else
+   sources += files('polkitbackendsessionmonitor.c')
+ endif
+diff --git a/src/polkitbackend/polkitbackendinteractiveauthority.c b/src/polkitbackend/polkitbackendinteractiveauthority.c
+index 91ac7fd..11cba51 100644
+--- a/src/polkitbackend/polkitbackendinteractiveauthority.c
++++ b/src/polkitbackend/polkitbackendinteractiveauthority.c
+@@ -309,6 +309,12 @@ on_session_monitor_changed (PolkitBackendSessionMonitor *monitor,
+                             gpointer                     user_data)
+ {
+   PolkitBackendInteractiveAuthority *authority = POLKIT_BACKEND_INTERACTIVE_AUTHORITY (user_data);
++#ifdef HAVE_VINIX_SESSION
++  PolkitBackendInteractiveAuthorityPrivate *priv = polkit_backend_interactive_authority_get_instance_private (authority);
++  temporary_authorization_store_free (priv->temporary_authorization_store);
++  priv->temporary_authorization_store = temporary_authorization_store_new (authority);
++  g_signal_emit_by_name (authority, "changed");
++#endif
+   g_signal_emit_by_name (authority, "sessions-changed");
+ }
+ 
+@@ -1304,7 +1310,12 @@ check_authorization_sync (PolkitBackendAuthority         *authority,
+   /* a subject *may* be in a session */
+   session_for_subject = polkit_backend_session_monitor_get_session_for_subject (priv->session_monitor,
+                                                                                 subject,
+-                                                                                NULL);
++                                                                                error);
++#ifdef HAVE_VINIX_SESSION
++  /* Unknown native locality must fail before selecting allow_any. */
++  if (session_for_subject == NULL)
++    goto out;
++#endif
+   g_debug ("  %p", session_for_subject);
+   if (session_for_subject != NULL)
+     {
+diff --git a/src/polkitbackend/polkitbackendsessionmonitor-vinix.c b/src/polkitbackend/polkitbackendsessionmonitor-vinix.c
+new file mode 100644
+index 0000000..01f2957
+--- /dev/null
++++ b/src/polkitbackend/polkitbackendsessionmonitor-vinix.c
+@@ -0,0 +1,241 @@
++/* SPDX-License-Identifier: LGPL-2.0-or-later
++ * GObject ABI adapter. All native identity and locality decisions are in V.
++ */
++#include <polkit/polkit.h>
++#include <polkit/polkitprivate.h>
++#include "polkitbackendsessionmonitor.h"
++
++struct _PolkitBackendSessionMonitor {
++  GObject parent_instance;
++  gchar *cache;
++  gchar *seat;
++  guint timer;
++};
++struct _PolkitBackendSessionMonitorClass {
++  GObjectClass parent_class;
++  void (*changed) (PolkitBackendSessionMonitor *monitor);
++};
++enum {CHANGED_SIGNAL, LAST_SIGNAL};
++static guint signals[LAST_SIGNAL];
++G_DEFINE_TYPE (PolkitBackendSessionMonitor, polkit_backend_session_monitor, G_TYPE_OBJECT);
++
++static gboolean
++refresh_seat (PolkitBackendSessionMonitor *monitor, GError **error)
++{
++  GError *local_error = NULL;
++  gchar *seat = polkit_vinix_observe__ (monitor->cache, &local_error);
++  gboolean valid = seat != NULL;
++  if (!valid)
++    seat = g_strdup ("unavailable");
++  if (g_strcmp0 (seat, monitor->seat) != 0)
++    {
++      g_free (monitor->seat);
++      monitor->seat = g_strdup (seat);
++      /* Update before emitting: callbacks may perform another lookup. */
++      g_signal_emit (monitor, signals[CHANGED_SIGNAL], 0);
++    }
++  g_free (seat);
++  if (local_error != NULL)
++    g_propagate_error (error, local_error);
++  return valid;
++}
++
++static gboolean
++on_timer (gpointer data)
++{
++  GError *error = NULL;
++  refresh_seat (data, &error);
++  g_clear_error (&error);
++  return G_SOURCE_CONTINUE;
++}
++
++static void
++polkit_backend_session_monitor_init (PolkitBackendSessionMonitor *monitor)
++{
++  monitor->cache = g_strdup (g_getenv ("VINIX_POLKIT_SESSION_CACHE"));
++  on_timer (monitor);
++  monitor->timer = g_timeout_add_seconds (1, on_timer, monitor);
++}
++
++static void
++polkit_backend_session_monitor_finalize (GObject *object)
++{
++  PolkitBackendSessionMonitor *monitor = POLKIT_BACKEND_SESSION_MONITOR (object);
++  if (monitor->timer != 0)
++    g_source_remove (monitor->timer);
++  g_free (monitor->cache);
++  g_free (monitor->seat);
++  G_OBJECT_CLASS (polkit_backend_session_monitor_parent_class)->finalize (object);
++}
++
++static void
++polkit_backend_session_monitor_class_init (PolkitBackendSessionMonitorClass *klass)
++{
++  G_OBJECT_CLASS (klass)->finalize = polkit_backend_session_monitor_finalize;
++  signals[CHANGED_SIGNAL] = g_signal_new ("changed",
++    POLKIT_BACKEND_TYPE_SESSION_MONITOR, G_SIGNAL_RUN_LAST,
++    G_STRUCT_OFFSET (PolkitBackendSessionMonitorClass, changed), NULL, NULL,
++    g_cclosure_marshal_VOID__VOID, G_TYPE_NONE, 0);
++}
++
++PolkitBackendSessionMonitor *
++polkit_backend_session_monitor_new (void)
++{
++  return g_object_new (POLKIT_BACKEND_TYPE_SESSION_MONITOR, NULL);
++}
++
++GList *
++polkit_backend_session_monitor_get_sessions (PolkitBackendSessionMonitor *monitor)
++{
++  /* Like the upstream ConsoleKit adapter, this optional enumeration is unused. */
++  return NULL;
++}
++
++PolkitIdentity *
++polkit_backend_session_monitor_get_user_for_subject (PolkitBackendSessionMonitor  *monitor,
++                                                     PolkitSubject                *subject,
++                                                     gboolean                     *result_matches,
++                                                     GError                      **error)
++{
++  PolkitIdentity *ret;
++  gboolean matches;
++  GError *local_error;
++
++  ret = NULL;
++  matches = FALSE;
++
++  if (POLKIT_IS_UNIX_PROCESS (subject))
++    {
++      gint subject_uid, current_uid;
++
++      subject_uid = polkit_unix_process_get_uid (POLKIT_UNIX_PROCESS (subject));
++      if (subject_uid == -1)
++        {
++          g_set_error (error,
++                       POLKIT_ERROR,
++                       POLKIT_ERROR_FAILED,
++                       "Unix process subject does not have uid set");
++          goto out;
++        }
++      local_error = NULL;
++      current_uid = polkit_unix_process_get_racy_uid__ (POLKIT_UNIX_PROCESS (subject), &local_error);
++      if (local_error != NULL)
++	{
++	  g_propagate_error (error, local_error);
++	  goto out;
++	}
++      ret = polkit_unix_user_new (subject_uid);
++      matches = (subject_uid == current_uid);
++    }
++  else if (POLKIT_IS_SYSTEM_BUS_NAME (subject))
++    {
++      ret = (PolkitIdentity*)polkit_system_bus_name_get_user_sync (POLKIT_SYSTEM_BUS_NAME (subject), NULL, error);
++      matches = TRUE;
++    }
++  else if (POLKIT_IS_UNIX_SESSION (subject))
++    {
++      PolkitVinixSession *facts;
++      if (!refresh_seat (monitor, error))
++        goto out;
++      facts = polkit_vinix_session_lookup__ ("session",
++        polkit_unix_session_get_session_id (POLKIT_UNIX_SESSION (subject)), monitor->cache, error);
++      if (facts == NULL)
++        goto out;
++      ret = polkit_unix_user_new (facts->uid);
++      polkit_vinix_session_free__ (facts);
++      matches = TRUE;
++    }
++
++ out:
++  if (result_matches != NULL)
++    {
++      *result_matches = matches;
++    }
++  return ret;
++}
++
++
++PolkitSubject *
++polkit_backend_session_monitor_get_session_for_subject (PolkitBackendSessionMonitor *monitor,
++                                                        PolkitSubject *subject,
++                                                        GError **error)
++{
++  PolkitSubject *session = NULL;
++  PolkitSubject *process = NULL;
++  PolkitVinixSession *facts = NULL;
++  GError *local_error = NULL;
++  gint owner, owner_after;
++  gchar *pid;
++  if (!refresh_seat (monitor, error))
++    return NULL;
++  if (POLKIT_IS_UNIX_SESSION (subject))
++    facts = polkit_vinix_session_lookup__ ("session",
++      polkit_unix_session_get_session_id (POLKIT_UNIX_SESSION (subject)), monitor->cache, error);
++  else
++    {
++      if (POLKIT_IS_UNIX_PROCESS (subject))
++        process = g_object_ref (subject);
++      else if (POLKIT_IS_SYSTEM_BUS_NAME (subject))
++        process = polkit_system_bus_name_get_process_sync (POLKIT_SYSTEM_BUS_NAME (subject), NULL, error);
++      else
++        g_set_error_literal (error, POLKIT_ERROR, POLKIT_ERROR_NOT_SUPPORTED,
++                               "Unsupported native session subject");
++      if (process == NULL)
++        return NULL;
++      /* Preserve the subject's UID and PID/start-time checks around lookup. */
++      owner = polkit_unix_process_get_racy_uid__ (POLKIT_UNIX_PROCESS (process), &local_error);
++      if (local_error != NULL)
++        {
++          g_propagate_error (error, local_error);
++          goto out;
++        }
++      if (owner < 0 || owner != polkit_unix_process_get_uid (POLKIT_UNIX_PROCESS (process)))
++        {
++          g_set_error_literal (error, POLKIT_ERROR, POLKIT_ERROR_FAILED, "Native process owner changed");
++          goto out;
++        }
++      pid = g_strdup_printf ("%d", polkit_unix_process_get_pid (POLKIT_UNIX_PROCESS (process)));
++      facts = polkit_vinix_session_lookup__ ("pid", pid, monitor->cache, error);
++      g_free (pid);
++      if (facts == NULL)
++        goto out;
++      owner_after = polkit_unix_process_get_racy_uid__ (POLKIT_UNIX_PROCESS (process), &local_error);
++      if (local_error != NULL || owner_after != owner || facts->uid != (guint32) owner)
++        {
++          if (local_error != NULL)
++            g_propagate_error (error, local_error);
++          else
++            g_set_error_literal (error, POLKIT_ERROR, POLKIT_ERROR_FAILED, "Native process owner changed during lookup");
++          polkit_vinix_session_free__ (facts);
++          facts = NULL;
++        }
++    }
++  if (facts != NULL)
++    {
++      session = polkit_unix_session_new (facts->id);
++      /* Both boolean accessors use this one checked facts snapshot. */
++      g_object_set_data_full (G_OBJECT (session), "vinix-facts", facts,
++                              (GDestroyNotify) polkit_vinix_session_free__);
++    }
++out:
++  g_clear_object (&process);
++  return session;
++}
++
++gboolean
++polkit_backend_session_monitor_is_session_local (PolkitBackendSessionMonitor *monitor,
++                                                 PolkitSubject *session)
++{
++  PolkitVinixSession *facts = g_object_get_data (G_OBJECT (session), "vinix-facts");
++  g_return_val_if_fail (facts != NULL, FALSE);
++  return facts->local;
++}
++
++gboolean
++polkit_backend_session_monitor_is_session_active (PolkitBackendSessionMonitor *monitor,
++                                                  PolkitSubject *session)
++{
++  PolkitVinixSession *facts = g_object_get_data (G_OBJECT (session), "vinix-facts");
++  g_return_val_if_fail (facts != NULL, FALSE);
++  return facts->active;
++}
