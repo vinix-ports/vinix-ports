@@ -1,0 +1,28 @@
+; Select the Plasma init explicitly; vinix-release-desktop selects another init.
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+musl := if string=?("aarch64", arch) { "musl>=1.2.6-4" } else { "musl>=1.2.6-2" }
+common := list(musl, "busybox>=1.38.0-6", "musl-utils", "ssl-client", "netbase", "iputils-ping",
+               "vinix-release", "vinix-filesystem>=0.1.0-2", "vinix-accounts", "vinix-keyring",
+               "vinix-kernel", "limine", "vinix-plasma-init>=0.1.0-1", "vinix-plasma-session>=0.1.0-1",
+               "vinix-volume", "vinix-security-tools", "ca-certificates", "curl", "git",
+               "openssh-client", "openssh-server", "vpac", "vinix-pkg", "zsh", "vim", "btop", "file",
+               "dolphin", "konsole", "kate", "ark", "gwenview", "systemsettings", "polkit-kde-agent",
+               "kcalc", "kcharselect", "kfind", "kdialog", "kdf", "kteatime", "sweeper", "keditbookmarks",
+               "kcolorchooser", "ktimer")
+
+defpkgbuild(vinix-release-plasma,
+  #:pkgname, "vinix-release-plasma",
+  #:pkgver, "20261204",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma Xorg desktop and applications for the Vinix release image",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/vinix-ports/vinix-ports",
+  #:license, "0BSD",
+  #:depends, if string=?("x86_64", arch) {
+    append(common, list("libuuid", "vinix-ath10k"))
+  } else {
+    append(common, list("vinix-m1-wifi"))
+  },
+  #:package, fn() {})

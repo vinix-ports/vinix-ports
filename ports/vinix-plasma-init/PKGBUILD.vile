@@ -1,0 +1,31 @@
+defpkgbuild(vinix-plasma-init,
+  #:pkgname, "vinix-plasma-init",
+  #:pkgver, "0.1.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix PID 1 supervising the Plasma login manager and system bus",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/vinix-ports/vinix-ports",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["musl", "vinix-filesystem>=0.1.0-2", "vinix-plasma-session>=0.1.0-1", "dbus>=1.16.4-2"],
+  #:makedepends, ["linux-headers"],
+  #:provides, ["init"],
+  #:conflicts, ["busybox-init", "vinix-desktop-init"],
+  #:source, ["main.v", "https://raw.githubusercontent.com/vinix-ports/vinix/7598ea62a471958c705b7aca231b4b9837b8693f/LICENSE"],
+  #:sha256sums, ["6ab0e4f8eacd77acf41b7ec29f434d1c880e2c977de876bee1a4192b809a173b",
+                 "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"],
+  #:build, fn() {
+    run("v", "-enable-globals", "-d", "no_backtrace", "-cc", "vinix-cc", "-gc", "none",
+        "-o", "vinix-plasma-init", "main.v")
+  },
+  #:check, fn() {
+    ; A real Vinix boot must qualify PID 1, reaping, login and shutdown.
+    run("vinix-run", "./vinix-plasma-init", "--version")
+    run("vinix-run", "./vinix-plasma-init", "--help")
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "vinix-plasma-init", string-append(pkgdir(), "/usr/libexec/vinix-plasma-init"))
+    run("install", "-d", string-append(pkgdir(), "/sbin"))
+    run("ln", "-s", "../usr/libexec/vinix-plasma-init", string-append(pkgdir(), "/sbin/init"))
+    run("install", "-Dm644", "LICENSE", string-append(pkgdir(), "/usr/share/licenses/vinix-plasma-init/LICENSE"))
+  })
