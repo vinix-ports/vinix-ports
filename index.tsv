@@ -74,6 +74,7 @@ hunspell	vinix-ports/hunspell	1.7.3-1
 hwdata-pci	vinix-ports/hwdata-pci	0.393-1
 iceauth	vinix-ports/iceauth	1.0.11-1
 icu	vinix-ports/icu	79.1-1
+inih	vinix-ports/inih	62-1
 iputils-ping	vinix-ports/iputils-ping	20250605-1
 isl25	vinix-ports/isl25	0.25-3
 iso-codes	vinix-ports/iso-codes	4.20.1-2
@@ -212,6 +213,7 @@ libxtst	vinix-ports/libxtst	1.2.5-2
 libxv	vinix-ports/libxv	1.0.12-1
 libxxf86vm	vinix-ports/libxxf86vm	1.1.5-1
 libyaml	vinix-ports/libyaml	0.2.7-1
+libzip	vinix-ports/libzip	1.12.1-1
 limine	vinix-ports/limine	12.9.3-2
 linux-headers	vinix-ports/linux-headers	6.6-1
 linux-pam	vinix-ports/linux-pam	1.7.4-1
@@ -277,6 +279,7 @@ qt6-qtshadertools	vinix-ports/qt6-qtshadertools	6.12.1-2
 qt6-qtspeech	vinix-ports/qt6-qtspeech	6.12.1-1
 qt6-qtsvg	vinix-ports/qt6-qtsvg	6.12.1-2
 qt6-qttools	vinix-ports/qt6-qttools	6.12.1-1
+qt6-qtwayland	vinix-ports/qt6-qtwayland	6.12.1-1
 qt6-qtwebsockets	vinix-ports/qt6-qtwebsockets	6.12.1-1
 readline	vinix-ports/readline	8.2.13-1
 ristretto	vinix-ports/ristretto	0.14.0-1
