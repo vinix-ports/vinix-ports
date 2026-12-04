@@ -1,7 +1,7 @@
 defpkgbuild(qca,
   #:pkgname, "qca",
   #:pkgver, "2.3.12",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Qt 6 cryptographic architecture with OpenSSL and libgcrypt providers",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -17,7 +17,7 @@ defpkgbuild(qca,
     run("vinix-cmake", "qca-2.3.12", "build",
         string-append("-DQT_HOST_PATH=", host),
         "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
-        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_WITH_QT6=ON",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_WITH_QT6=ON", "-DUSE_RELATIVE_PATHS=ON",
         "-DBUILD_SHARED_LIBS=ON", "-DBUILD_TESTS=ON", "-DBUILD_TOOLS=ON", "-DBUILD_PLUGINS=ossl;gcrypt",
         "-DQCA_PLUGINS_INSTALL_DIR=/usr/lib/qca-qt6", "-DQCA_LIBRARY_INSTALL_DIR=/usr/lib")
     run("cmake", "--build", "build", "--parallel", "2")
@@ -34,5 +34,6 @@ defpkgbuild(qca,
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
     run("test", "-s", string-append(pkgdir(), "/usr/lib/qca-qt6/crypto/libqca-ossl.so"))
     run("test", "-s", string-append(pkgdir(), "/usr/lib/qca-qt6/crypto/libqca-gcrypt.so"))
+    run("grep", "-F", "${_IMPORT_PREFIX}/lib/libqca-qt6.so", string-append(pkgdir(), "/usr/lib/cmake/Qca-qt6/Qca-qt6Targets-release.cmake"))
     run("install", "-Dm644", "qca-2.3.12/COPYING", string-append(pkgdir(), "/usr/share/licenses/qca/COPYING"))
   })
