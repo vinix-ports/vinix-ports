@@ -35,6 +35,9 @@ export PATH="$work/bin:$work/v:$PATH"
 tar -C "$work" --zstd -xf "$RUNNER_TEMP/host-tools/vinix-host-tools-ubuntu-24.04-$VPAC_TARGET_ARCH.tar.zst"
 v -cc gcc -gc none -o "$work/bin/archive-pages" tests/archive-pages.v
 v -cc gcc -gc none -o "$work/bin/feed" tests/feed.v
+if [[ "${REQUESTED_PACKAGE_SET:-}" == kde && "${NEEDS_QT_HOST:-false}" == true ]]; then
+  v -cc gcc -gc none -o "$work/bin/export-paths" tests/kde/export-paths.v
+fi
 
 declare -A archives
 build_package() {
@@ -85,6 +88,9 @@ collect_package() {
     output="$RUNNER_TEMP/$package_set-packages/$name"
   fi
   archive-pages "$VPAC_TARGET_ARCH" "$archive"
+  if [[ "${REQUESTED_PACKAGE_SET:-}" == kde && "${NEEDS_QT_HOST:-false}" == true ]]; then
+    export-paths "$archive"
+  fi
   mkdir -p "$output"
   cp -- "$archive" "$output/"
   (cd "$output" && sha256sum -- "${archive##*/}" > SHA256SUMS)

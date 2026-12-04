@@ -1,7 +1,7 @@
 defpkgbuild(kwindowsystem,
   #:pkgname, "kwindowsystem",
   #:pkgver, "6.32.0",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "KDE X11 and Wayland window-system integration and QML bindings",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -9,8 +9,12 @@ defpkgbuild(kwindowsystem,
   #:license, "MIT AND (LGPL-2.1-only OR LGPL-3.0-only)",
   #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "libx11", "libxfixes", "libxcb", "libxkbcommon", "xcb-util-keysyms", "xcb-util-wm", "wayland"],
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto", "wayland-protocols>=1.49-1", "plasma-wayland-protocols>=1.23.0-1"],
-  #:source, ["https://download.kde.org/stable/frameworks/6.32/kwindowsystem-6.32.0.tar.xz"],
-  #:sha256sums, ["43a32eb940c740f5acc917ce24c4939ba08b9e08c26091dbb5577ad0ef74f3a0"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kwindowsystem-6.32.0.tar.xz", "relocatable-xcb-includes.patch"],
+  #:sha256sums, ["43a32eb940c740f5acc917ce24c4939ba08b9e08c26091dbb5577ad0ef74f3a0",
+                 "65a45921fdc09c3c60470ca000f38236261c871e8703abad26c13f6886125996"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "kwindowsystem-6.32.0", "-i", "../relocatable-xcb-includes.patch")
+  },
   #:build, fn() {
     host := get-environment-variable("QT_HOST_PATH")
     if not(string?(host)) { error("KWindowSystem requires matching Qt, QML and Wayland host tools") }

@@ -1,0 +1,13 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -73,7 +73,9 @@
+    # we install kkeyserver_x11.h which needs the X11 headers available
+    # if we don't add the include path here code that includes kkeyserver.h will fail
+    # to compile unless X11 is installed in /usr/include
+-   target_include_directories(KF6WindowSystem PUBLIC ${XCB_XCB_INCLUDE_DIR})
++   target_include_directories(KF6WindowSystem PUBLIC
++       "$<BUILD_INTERFACE:${XCB_XCB_INCLUDE_DIR}>"
++   )
+ endif ()
+ 
+ if (KWINDOWSYSTEM_WAYLAND)
