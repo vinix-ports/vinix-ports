@@ -19,7 +19,20 @@ struct Release {
 	assets   []Asset
 }
 
-fn verify(name string, version string, raw string, ring string, work string) ! {
+fn archive_command(host string, args []string) !string {
+	if host == '' { return portlib.command(args) }
+	// SSH passes its command through the remote shell, even with separate argv.
+	command := args.map("'" + it.replace("'", "'\\''") + "'").join(' ')
+	return portlib.command(['ssh', '-n', '--', host, command])
+}
+
+fn verify(name string, version string, raw string, ring string, work string, host string) ! {
+	if host != '' {
+		portlib.require(!host.starts_with('-') && host.bytes().all(it.is_alnum()
+			|| it in [`@`, `.`, `_`, `-`]) && os.is_abs_path(raw)
+			&& !raw.contains('..') && raw.bytes().all(it.is_alnum()
+			|| it in [`/`, `.`, `_`, `-`]), 'unsafe remote archive location')!
+	}
 	portlib.require(portlib.basename_ok(name) && portlib.basename_ok(version)
 		&& !os.exists(work), 'requires a package, version and a new external evidence directory')!
 	recipe := os.join_path(portlib.root, 'ports', name, 'PKGBUILD.vile')
@@ -44,15 +57,24 @@ fn verify(name string, version string, raw string, ring string, work string) ! {
 		'release source revision does not match the current recipe')!
 	os.mkdir_all(work)!
 	os.write_file(work + '/release.json', metadata)!
+	os.write_file(work + '/raw-source.txt', if host == '' {
+		raw + '\n'
+	} else {
+		host + ':' + raw + '\n'
+	})!
 	mut receipts := []string{}
 	for arch in arches {
 		filename := '${name}-${version}-${arch}.pkg.tar.zst'
 		original := os.join_path(raw, arch, name, filename)
-		digest := portlib.sha(original)!
-		receipt := os.read_file(os.join_path(raw, arch, name, 'SHA256SUMS'))!.trim_space()
+		digest := archive_command(host, ['sha256sum', original])!.all_before(' ')
+		receipt := archive_command(host, ['cat', os.join_path(raw, arch, name, 'SHA256SUMS')])!.trim_space()
 		portlib.require(receipt == digest + '  ' + filename, 'build archive checksum mismatch: ' + filename)!
-		pkg := portlib.metadata(portlib.command(['bsdtar', '-xOf', original, '.PKGINFO'])!)
-		info := portlib.metadata(portlib.command(['bsdtar', '-xOf', original, '.BUILDINFO'])!)
+		// Stop after the selected header. Large compiler archives remain on the
+		// builder and need not be fully decompressed twice for these two records.
+		pkg := portlib.metadata(archive_command(host, ['tar', '--occurrence', '--zstd', '-xOf',
+			original, '.PKGINFO'])!)
+		info := portlib.metadata(archive_command(host, ['tar', '--occurrence', '--zstd', '-xOf',
+			original, '.BUILDINFO'])!)
 		portlib.require(pkg['pkgname'] == [name] && pkg['pkgver'] == [version]
 			&& pkg['arch'] == [arch] && pkg['packager'] == ['diviocity <diviocity@vlang.io>']
 			&& info['pkgbuild_sha256sum'] == [recipe_hash], 'package metadata or recipe mismatch: ' + filename)!
@@ -66,7 +88,25 @@ fn verify(name string, version string, raw string, ring string, work string) ! {
 		signature := os.join_path(work, filename + '.sig')
 		portlib.require(signatures[0].digest == 'sha256:' + portlib.sha(signature)!,
 			'release signature digest mismatch: ' + filename)!
-		status := portlib.command(['gpgv', '--status-fd', '1', '--keyring', ring, signature, original])!
+		mut status := ''
+		if host == '' {
+			status = portlib.command(['gpgv', '--status-fd', '1', '--keyring', ring, signature,
+				original])!
+		} else {
+			temporary := archive_command(host, ['mktemp', '-d', raw + '/.signature-verify.XXXXXXXX'])!.trim_space()
+			portlib.require(temporary.starts_with(raw + '/.signature-verify.')
+				&& temporary.bytes().all(it.is_alnum() || it in [`/`, `.`, `_`, `-`]), 'unsafe remote verification directory')!
+			remote_ring := temporary + '/release.gpg'
+			remote_signature := temporary + '/archive.sig'
+			defer {
+				archive_command(host, ['rm', '--', remote_ring, remote_signature]) or {}
+				archive_command(host, ['rmdir', '--', temporary]) or {}
+			}
+			portlib.command(['scp', '--', ring, host + ':' + remote_ring])!
+			portlib.command(['scp', '--', signature, host + ':' + remote_signature])!
+			status = archive_command(host, ['gpgv', '--status-fd', '1', '--keyring', remote_ring,
+				remote_signature, original])!
+		}
 		portlib.require(status.contains('[GNUPG:] VALIDSIG 6974FF6FF55D7415FB3115BA98D2F6DA28E4BB9B '),
 			'archive has an unexpected release signer: ' + filename)!
 		os.write_file(work + '/' + arch + '-signature.log', status)!
@@ -82,11 +122,13 @@ fn verify(name string, version string, raw string, ring string, work string) ! {
 }
 
 fn main() {
-	if os.args.len != 6 {
-		eprintln('usage: verify-package-release NAME VERSION RAW_ROOT PUBLIC_KEYRING NEW_EVIDENCE_DIRECTORY')
+	if os.args.len !in [6, 8] || (os.args.len == 8 && os.args[6] != '--raw-ssh') {
+		eprintln('usage: verify-package-release NAME VERSION RAW_ROOT PUBLIC_KEYRING NEW_EVIDENCE_DIRECTORY [--raw-ssh HOST]')
 		exit(2)
 	}
-	verify(os.args[1], os.args[2], os.real_path(os.args[3]), os.real_path(os.args[4]), os.abs_path(os.args[5])) or {
+	host := if os.args.len == 8 { os.args[7] } else { '' }
+	raw := if host == '' { os.real_path(os.args[3]) } else { os.args[3] }
+	verify(os.args[1], os.args[2], raw, os.real_path(os.args[4]), os.abs_path(os.args[5]), host) or {
 		eprintln(err)
 		exit(1)
 	}
