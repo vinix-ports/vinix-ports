@@ -82,6 +82,22 @@ fn create_parent() ! {
 	C.close(fd)
 }
 
+fn prepare_rules(group u32) ! {
+	for path in ['/etc', '/etc/polkit-1'] {
+		fd := protected_directory(path, 0, false)!
+		C.close(fd)
+	}
+	path := '/etc/polkit-1/rules.d'
+	if C.mkdir(&char(path.str), 0o750) != 0 && C.errno != C.EEXIST {
+		return error('cannot create Polkit rules directory')
+	}
+	fd := protected_directory(path, 0, false)!
+	defer { C.close(fd) }
+	if C.fchown(fd, 0, group) != 0 || C.fchmod(fd, 0o750) != 0 {
+		return error('cannot give Polkit read access to its root-owned rules')
+	}
+}
+
 fn fresh_cache(parent string, owner u32, gid u32) !string {
 	// The parent is checked before use and writable only by root in production.
 	pattern := parent + '/session-cache.XXXXXX'
@@ -108,8 +124,10 @@ fn launch() ! {
 		return error('requires root activation without arguments')
 	}
 	user := ensure_account(accountcore.Store{})!
+	prepare_rules(user.gid)!
 	create_parent()!
 	cache := fresh_cache(cache_parent, user.uid, user.gid)!
+	defer { C.rmdir(&char(cache.str)) }
 	// Nothing inherits the activation caller's search paths or loader settings.
 	if C.clearenv() != 0 { return error('cannot clear activation environment') }
 	for name, value in {
@@ -123,10 +141,15 @@ fn launch() ! {
 	} {
 		os.setenv(name, value, true)
 	}
-	os.execvp('/usr/lib/polkit-1/polkitd', ['--no-debug']) or {
-		C.rmdir(&char(cache.str))
-		return err
+	// D-Bus may have read the package's policy before this new account
+	// existed. Reload it as root before the daemon drops to that identity.
+	reload := os.exec(['/usr/bin/dbus-send', '--system', '--type=method_call', '--print-reply',
+		'--reply-timeout=5000', '--dest=org.freedesktop.DBus', '/org/freedesktop/DBus',
+		'org.freedesktop.DBus.ReloadConfig'])
+	if reload.exit_code != 0 {
+		return error('cannot reload system bus policy for the Polkit service account')
 	}
+	os.execvp('/usr/lib/polkit-1/polkitd', ['--no-debug'])!
 }
 
 fn main() {
