@@ -334,11 +334,12 @@ jobs:
       VPAC_TARGET_ARCH: ${{ matrix.arch }}
       MAKEFLAGS: -j2
       LC_ALL: C.UTF-8
-      NEEDS_QT_HOST: ${{ startsWith(matrix.package_set, 'qt6-') || contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kcrash","kwindowsystem","kitemmodels","threadweaver","syntax-highlighting","kglobalaccel","kservice","knotifications","breeze-icons","kiconthemes","kxmlgui","kjobwidgets","kpackage","kirigami","ksvg","kdecoration","plasma-activities","libkscreen","kded","kdeclarative","attica","ktexttemplate","kidletime","solid","kbookmarks","qca","kwallet"]'), matrix.package_set) }}
-      NEEDS_QT_LINGUIST: ${{ contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kwindowsystem","syntax-highlighting","kglobalaccel","kservice","kiconthemes","kxmlgui","kpackage","kjobwidgets","kirigami","kdecoration","libkscreen","kdeclarative","solid","kbookmarks","kwallet"]'), matrix.package_set) }}
-      NEEDS_QT_SHADERS: ${{ contains(fromJSON('["qt6-qtshadertools","qt6-qtdeclarative","qt6-qt5compat","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kwindowsystem","kitemmodels","syntax-highlighting","kservice","knotifications","kiconthemes","kxmlgui","kjobwidgets","kpackage","kirigami","ksvg","kdecoration","plasma-activities","kded","kdeclarative","ktexttemplate","kbookmarks","qca","kwallet"]'), matrix.package_set) }}
-      NEEDS_QT_QML: ${{ contains(fromJSON('["qt6-qtdeclarative","qt6-qt5compat","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kwindowsystem","kitemmodels","syntax-highlighting","kservice","knotifications","kiconthemes","kxmlgui","kjobwidgets","kpackage","kirigami","ksvg","kdecoration","plasma-activities","kded","kdeclarative","ktexttemplate","kbookmarks","qca","kwallet"]'), matrix.package_set) }}
-      NEEDS_KCONFIG_HOST: ${{ contains(fromJSON('["kconfig","kcompletion","kwallet"]'), matrix.package_set) }}
+      NEEDS_QT_HOST: ${{ startsWith(matrix.package_set, 'qt6-') || contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kcrash","kwindowsystem","kitemmodels","threadweaver","syntax-highlighting","kglobalaccel","kservice","knotifications","breeze-icons","kiconthemes","kxmlgui","kjobwidgets","kpackage","kirigami","ksvg","kdecoration","plasma-activities","libkscreen","kded","kdeclarative","attica","ktexttemplate","kidletime","solid","kbookmarks","qca","kwallet","kdoctools"]'), matrix.package_set) }}
+      NEEDS_QT_LINGUIST: ${{ contains(fromJSON('["karchive","kcodecs","kdbusaddons","kitemviews","kwidgetsaddons","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kwindowsystem","syntax-highlighting","kglobalaccel","kservice","kiconthemes","kxmlgui","kpackage","kjobwidgets","kirigami","kdecoration","libkscreen","kdeclarative","solid","kbookmarks","kwallet","kdoctools"]'), matrix.package_set) }}
+      NEEDS_QT_SHADERS: ${{ contains(fromJSON('["qt6-qtshadertools","qt6-qtdeclarative","qt6-qt5compat","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kwindowsystem","kitemmodels","syntax-highlighting","kservice","knotifications","kiconthemes","kxmlgui","kjobwidgets","kpackage","kirigami","ksvg","kdecoration","plasma-activities","kded","kdeclarative","ktexttemplate","kbookmarks","qca","kwallet","kdoctools"]'), matrix.package_set) }}
+      NEEDS_QT_QML: ${{ contains(fromJSON('["qt6-qtdeclarative","qt6-qt5compat","kconfig","kcoreaddons","ki18n","kcompletion","kguiaddons","kcolorscheme","kconfigwidgets","kwindowsystem","kitemmodels","syntax-highlighting","kservice","knotifications","kiconthemes","kxmlgui","kjobwidgets","kpackage","kirigami","ksvg","kdecoration","plasma-activities","kded","kdeclarative","ktexttemplate","kbookmarks","qca","kwallet","kdoctools"]'), matrix.package_set) }}
+      NEEDS_KCONFIG_HOST: ${{ contains(fromJSON('["kconfig","kcompletion","kwallet","kdoctools"]'), matrix.package_set) }}
+      NEEDS_DOC_HOST: ${{ contains(fromJSON('["kdoctools"]'), matrix.package_set) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -399,6 +400,10 @@ jobs:
           fi
           if [[ "$PACKAGE_SET" == breeze-icons ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends python3-lxml
+          fi
+          if [[ "$NEEDS_DOC_HOST" == true || "$PACKAGE_SET" == docbook-xsl-nons ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+              libxml2-dev libxslt1-dev libxml2-utils libbz2-dev liblzma-dev libzstd-dev liblz4-dev zlib1g-dev
           fi
           if [[ "$PACKAGE_SET" == wayland ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends libexpat1-dev
@@ -819,6 +824,14 @@ jobs:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.llvm_resume_run }}
 
+      - name: Restore native documentation generators
+        if: env.NEEDS_DOC_HOST == 'true'
+        id: doc-host
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/kdoctools-host/
+          key: ubuntu-24.04-kdoctools-host-${{ matrix.arch }}-${{ hashFiles('tools/kde-doc-host.v', '.github/workflows/qt-host-tools.sh', '.github/workflows/qt-linguist-tools.sh', 'ports/karchive/PKGBUILD.vile', 'ports/kdoctools/PKGBUILD.vile', 'ports/docbook-xml/*', 'ports/docbook-xsl-nons/*') }}
+
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'
         env:
@@ -827,6 +840,13 @@ jobs:
           REQUESTED_PACKAGE_SET: ${{ inputs.package_set }}
           LLVM_RECOVERY_ARCHIVE: ${{ inputs.llvm_resume_run && startsWith(matrix.package_set, 'llvm') && format('{0}/llvm-recovery/llvm-build-state.tar', runner.temp) || '' }}
         run: bash .github/workflows/busybox-build.sh "$PACKAGE_SET"
+
+      - name: Save verified native documentation generators
+        if: env.NEEDS_DOC_HOST == 'true' && steps.doc-host.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/kdoctools-host/
+          key: ${{ steps.doc-host.outputs.cache-primary-key }}
 
       - name: Upload the checked package and checksum
         if: inputs.package_set == 'busybox' || !inputs.package_set

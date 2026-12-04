@@ -1,0 +1,49 @@
+defpkgbuild(kdoctools,
+  #:pkgname, "kdoctools",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE DocBook handbook compiler, help transformations and documentation resources",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kdoctools",
+  #:license, "LGPL-2.0-or-later AND GPL-2.0-or-later AND BSD-2-Clause AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "karchive>=6.32.0-2", "ki18n>=6.32.0-1", "libxml2", "libxslt>=1.1.43-1", "docbook-xml>=4.5-1", "docbook-xsl-nons>=1.79.2-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kdoctools-6.32.0.tar.xz"],
+  #:sha256sums, ["431b6cb8c419576ed86d38a2488db35c26b720abf7b6f9bc2cfd28056229a10d"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    host := get-environment-variable("KDOCTOOLS_HOST_PATH")
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    if not(and(string?(qt), string?(host))) { error("KDocTools requires checked native Qt and documentation generators") }
+    run("vinix-cmake", "kdoctools-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        string-append("-DMEINPROC6_EXECUTABLE=", host, "/bin/meinproc6"),
+        string-append("-DDOCBOOKL10NHELPER_EXECUTABLE=", host, "/bin/docbookl10nhelper"),
+        string-append("-DCHECKXML6_EXECUTABLE=", host, "/bin/checkXML6"),
+        string-append("-DDocBookXSL_DIR=", root, "/usr/share/xml/docbook/xsl-stylesheets"),
+        "-DLIBXML2_XMLLINT_EXECUTABLE=/usr/bin/xmllint",
+        "-DRELOCATABLE_DOCBOOK_FILES=ON", "-DINSTALL_INTERNAL_TOOLS=ON",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build/bin", "build/bin/meinproc6", "--version")
+    run("vinix-run", "--library-path", "build/bin", "build/bin/meinproc6",
+        "--srcdir", "build/src", "--cache", "handbook.cache.bz2", "kdoctools-6.32.0/src/template.docbook")
+    run("test", "-s", "handbook.cache.bz2")
+    run("bzip2", "-t", "handbook.cache.bz2")
+    run("readelf", "-d", "build/bin/libKF6DocTools.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6DocTools.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6DocTools/KF6DocToolsConfig.cmake"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/meinproc6"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kdoctools"))
+    run("cp", "-R", "kdoctools-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kdoctools/"))
+  })

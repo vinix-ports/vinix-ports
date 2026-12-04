@@ -599,6 +599,11 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
       CXXFLAGS+=" -Wl,--push-state,--no-as-needed,-lgcc_s,--pop-state"
     fi
   fi
+  if [[ "${NEEDS_DOC_HOST:-false}" == true ]]; then
+    v -cc gcc -gc none -o "$work/bin/kde-doc-host" tools/kde-doc-host.v
+    kde-doc-host "$RUNNER_TEMP/kdoctools-host" "$QT_HOST_PATH" "$VPAC_MAKEPKG_ROOT" "$KF6_HOST_TOOLING"
+    export KDOCTOOLS_HOST_PATH="$RUNNER_TEMP/kdoctools-host/tools"
+  fi
   release_packages=("$package_set")
   if [[ "$package_set" =~ ^llvm(17|18|19|20|21|22|23)$ ]]; then
     # Keep object trees outside vpac's disposable source workspace. Each
