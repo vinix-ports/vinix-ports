@@ -1,0 +1,35 @@
+defpkgbuild(xf86-input-libinput,
+  #:pkgname, "xf86-input-libinput",
+  #:pkgver, "1.5.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Xorg libinput driver and input property development headers",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.x.org/",
+  #:license, "MIT",
+  #:depends, ["libinput>=1.32.0-1", "xorg-server>=21.1.16-2"],
+  #:makedepends, ["linux-headers", "xorgproto", "libudev-zero"],
+  #:source, ["https://www.x.org/releases/individual/driver/xf86-input-libinput-1.5.0.tar.xz"],
+  #:sha256sums, ["2524c35f196554ea11aef3bba1cf324759454e1d49f98ac026ace2f6003580e6"],
+  #:build, fn() {
+    run("vinix-configure", "xf86-input-libinput-1.5.0/configure", "--disable-static",
+        "--with-sdkdir=/usr/include/xorg", "--with-xorg-module-dir=/usr/lib/xorg/modules",
+        "--with-xorg-conf-dir=/usr/share/X11/xorg.conf.d")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    ; Run real upstream drag-lock and Bezier tests with the target loader.
+    ; Driver hotplug and physical input remain native qualification work.
+    run("make", "check", "TESTS_ENVIRONMENT=vinix-run")
+    run("readelf", "-h", "-d", "src/.libs/libinput_drv.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-type", "f", "-delete")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/xorg/modules/input/libinput_drv.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/xorg-libinput.pc"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/xorg/libinput-properties.h"))
+    run("grep", "-Fx", "sdkdir=/usr/include/xorg", string-append(pkgdir(), "/usr/lib/pkgconfig/xorg-libinput.pc"))
+    run("install", "-Dm644", "xf86-input-libinput-1.5.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xf86-input-libinput/COPYING"))
+  })
