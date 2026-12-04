@@ -6,7 +6,7 @@ defpkgbuild(gwenview,
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://apps.kde.org/gwenview/",
-  #:license, "GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause",
+  #:license, "GPL-2.0-or-later AND GFDL-1.2-or-later",
   #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtsvg", "qt6-qtmultimedia",
     "qt6-qtimageformats>=6.12.1-1", "kimageannotator>=0.7.2-1", "exiv2>=0.28.9-1",
     "libjpeg-turbo", "libpng", "libtiff", "lcms2", "libx11", "wayland",
@@ -41,6 +41,6 @@ defpkgbuild(gwenview,
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
     run("test", "-x", string-append(pkgdir(), "/usr/bin/gwenview"))
     run("test", "-s", string-append(pkgdir(), "/usr/share/applications/org.kde.gwenview.desktop"))
-    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/gwenview"))
-    run("cp", "-R", "gwenview-26.08.3/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/gwenview/"))
+    run("install", "-Dm644", "gwenview-26.08.3/COPYING", string-append(pkgdir(), "/usr/share/licenses/gwenview/COPYING"))
+    run("install", "-Dm644", "gwenview-26.08.3/COPYING.DOC", string-append(pkgdir(), "/usr/share/licenses/gwenview/COPYING.DOC"))
   })
