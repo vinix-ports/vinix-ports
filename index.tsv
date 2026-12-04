@@ -101,9 +101,12 @@ kirigami	vinix-ports/kirigami	6.32.0-1
 kitemmodels	vinix-ports/kitemmodels	6.32.0-1
 kitemviews	vinix-ports/kitemviews	6.32.0-2
 kjobwidgets	vinix-ports/kjobwidgets	6.32.0-1
+knighttime	vinix-ports/knighttime	6.7.6-1
 knotifications	vinix-ports/knotifications	6.32.0-1
 kpackage	vinix-ports/kpackage	6.32.0-1
+kparts	vinix-ports/kparts	6.32.0-1
 kplotting	vinix-ports/kplotting	6.32.0-1
+krunner	vinix-ports/krunner	6.32.0-1
 kservice	vinix-ports/kservice	6.32.0-1
 kstatusnotifieritem	vinix-ports/kstatusnotifieritem	6.32.0-1
 ksvg	vinix-ports/ksvg	6.32.0-1
@@ -241,6 +244,7 @@ qcoro	vinix-ports/qcoro	0.13.0-1
 qt6-qt5compat	vinix-ports/qt6-qt5compat	6.12.1-1
 qt6-qtbase	vinix-ports/qt6-qtbase	6.12.1-2
 qt6-qtdeclarative	vinix-ports/qt6-qtdeclarative	6.12.1-2
+qt6-qtlocation	vinix-ports/qt6-qtlocation	6.12.1-1
 qt6-qtpositioning	vinix-ports/qt6-qtpositioning	6.12.1-1
 qt6-qtsensors	vinix-ports/qt6-qtsensors	6.12.1-1
 qt6-qtserialport	vinix-ports/qt6-qtserialport	6.12.1-1
