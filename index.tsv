@@ -120,6 +120,7 @@ libice	vinix-ports/libice	1.1.1-2
 libidn2	vinix-ports/libidn2	2.3.7-1
 libjpeg-turbo	vinix-ports/libjpeg-turbo	3.2.1-1
 libksba	vinix-ports/libksba	1.6.7-1
+libkscreen	vinix-ports/libkscreen	6.7.6-1
 libltdl	vinix-ports/libltdl	2.5.4-1
 libmd	vinix-ports/libmd	1.1.0-1
 libmount	vinix-ports/libmount	2.40.4-1
