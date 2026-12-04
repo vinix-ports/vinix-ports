@@ -250,6 +250,7 @@ qt6-qtsensors	vinix-ports/qt6-qtsensors	6.12.1-1
 qt6-qtserialport	vinix-ports/qt6-qtserialport	6.12.1-1
 qt6-qtshadertools	vinix-ports/qt6-qtshadertools	6.12.1-2
 qt6-qtsvg	vinix-ports/qt6-qtsvg	6.12.1-2
+qt6-qttools	vinix-ports/qt6-qttools	6.12.1-1
 qt6-qtwebsockets	vinix-ports/qt6-qtwebsockets	6.12.1-1
 readline	vinix-ports/readline	8.2.13-1
 ristretto	vinix-ports/ristretto	0.14.0-1
