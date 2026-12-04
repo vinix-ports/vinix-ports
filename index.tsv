@@ -95,6 +95,7 @@ kholidays	vinix-ports/kholidays	6.32.0-1
 ki18n	vinix-ports/ki18n	6.32.0-1
 kiconthemes	vinix-ports/kiconthemes	6.32.0-1
 kidletime	vinix-ports/kidletime	6.32.0-1
+kio	vinix-ports/kio	6.32.0-1
 kirigami	vinix-ports/kirigami	6.32.0-1
 kitemmodels	vinix-ports/kitemmodels	6.32.0-1
 kitemviews	vinix-ports/kitemviews	6.32.0-2
@@ -236,8 +237,8 @@ qca	vinix-ports/qca	2.3.12-2
 qt6-qt5compat	vinix-ports/qt6-qt5compat	6.12.1-1
 qt6-qtbase	vinix-ports/qt6-qtbase	6.12.1-2
 qt6-qtdeclarative	vinix-ports/qt6-qtdeclarative	6.12.1-2
-qt6-qtshadertools	vinix-ports/qt6-qtshadertools	6.12.1-2
 qt6-qtsensors	vinix-ports/qt6-qtsensors	6.12.1-1
+qt6-qtshadertools	vinix-ports/qt6-qtshadertools	6.12.1-2
 qt6-qtsvg	vinix-ports/qt6-qtsvg	6.12.1-2
 readline	vinix-ports/readline	8.2.13-1
 ristretto	vinix-ports/ristretto	0.14.0-1
