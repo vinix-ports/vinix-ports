@@ -1,0 +1,30 @@
+defpkgbuild(libdmtx,
+  #:pkgname, "libdmtx",
+  #:pkgver, "0.7.8",
+  #:pkgrel, 1,
+  #:pkgdesc, "Data Matrix barcode encoding and decoding library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/dmtx/libdmtx",
+  #:license, "BSD-2-Clause",
+  #:depends, ["musl"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/dmtx/libdmtx/archive/v0.7.8/libdmtx-0.7.8.tar.gz", "build.v"],
+  #:sha256sums, ["2394bf1d1d693a5a4ca3cfcc1bb28a4d878bdb831ea9ca8f3d5c995d274bdc39", "fe1c5a314a97934a3db071e2b7db16b6aaa125f6d40622092045e74875c45707"],
+  #:prepare, fn() {
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "dmtx-build", "build.v")
+    run("./dmtx-build", "prepare")
+  },
+  #:build, fn() {
+    run("vinix-cmake", "libdmtx-0.7.8", "build", "-DCMAKE_C_FLAGS_RELEASE=-O2 -UNDEBUG",
+        "-DDMTX_SHARED=ON", "-DDMTX_STATIC=OFF", "-DBUILD_TESTING=ON")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("./dmtx-build", "check")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/include/dmtx.h"))
+    run("install", "-Dm644", "libdmtx-0.7.8/LICENSE", string-append(pkgdir(), "/usr/share/licenses/libdmtx/LICENSE"))
+  })

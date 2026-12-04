@@ -1,0 +1,30 @@
+defpkgbuild(libqrencode,
+  #:pkgname, "libqrencode",
+  #:pkgver, "4.1.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "QR code encoding library and PNG-capable command-line encoder",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://fukuchi.org/works/qrencode/",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["musl", "libpng"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["libqrencode-4.1.1.tar.gz::https://github.com/fukuchi/libqrencode/archive/refs/tags/v4.1.1.tar.gz", "check.v"],
+  #:sha256sums, ["5385bc1b8c2f20f3b91d258bf8ccc8cf62023935df2d2676b5b67049f31a049c", "364bd7df151636101331c230da8aaf181ceaa83eaf04d830cd793842f65ccc49"],
+  #:prepare, fn() {
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-qrencode", "check.v")
+    run("./check-qrencode", "prepare")
+  },
+  #:build, fn() {
+    run("vinix-cmake", "libqrencode-4.1.1", "build", "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+        "-DCMAKE_C_FLAGS_RELEASE=-O2 -UNDEBUG", "-DBUILD_SHARED_LIBS=ON",
+        "-DWITH_TOOLS=ON", "-DWITH_TESTS=ON", "-DWITHOUT_PNG=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("./check-qrencode")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-Dm644", "libqrencode-4.1.1/COPYING", string-append(pkgdir(), "/usr/share/licenses/libqrencode/COPYING"))
+  })
