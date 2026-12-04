@@ -1,0 +1,39 @@
+defpkgbuild(polkit-kde-agent,
+  #:pkgname, "polkit-kde-agent",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma graphical authorization agent for Polkit",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/polkit-kde-agent-1",
+  #:license, "GPL-2.0-or-later AND CC0-1.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2",
+              "polkit-qt6>=0.201.1-1", "polkit>=128-1", "ki18n>=6.32.0-1",
+              "kwindowsystem>=6.32.0-2", "knotifications>=6.32.0-1", "kdbusaddons>=6.32.0-2",
+              "kcoreaddons>=6.32.0-1", "kcrash>=6.32.0-1", "kirigami>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/polkit-kde-agent-1-6.7.6.tar.xz"],
+  #:sha256sums, ["b3c69827d584ddea8a427a0570afb1772de207cc636f421ac957871d24373efb"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("The Polkit agent requires matching Qt and Frameworks host tools") }
+    run("vinix-cmake", "polkit-kde-agent-1-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_LIBEXECDIR=libexec",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    ; Upstream has no unit tests or command-line version mode. Native agent
+    ; registration and password-dialog behavior must be qualified in a guest.
+    run("readelf", "-d", "build/bin/polkit-kde-authentication-agent-1")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-x", string-append(pkgdir(), "/usr/libexec/polkit-kde-authentication-agent-1"))
+    run("test", "-s", string-append(pkgdir(), "/etc/xdg/autostart/polkit-kde-authentication-agent-1.desktop"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/polkit-kde-agent"))
+    run("cp", "-R", "polkit-kde-agent-1-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/polkit-kde-agent/"))
+  })
