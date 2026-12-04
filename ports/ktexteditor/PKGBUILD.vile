@@ -15,7 +15,7 @@ defpkgbuild(ktexteditor,
   #:checkdepends, ["font-dejavu"],
   #:source, ["https://download.kde.org/stable/frameworks/6.32/ktexteditor-6.32.0.tar.xz", "check.v"],
   #:sha256sums, ["13d906ecac31158eb68a6d6315a64948a3e79282d6c9316e82fc38c86640d084",
-                 "3e75124a4aff42e8ce8ca4eb8ffdcd69a6718f542ab64bbed30e2822adc68157"],
+                 "0d17e9f1c9a676e3aecf599f4c90a2f09d4b0dc8fa3958cfe6be55a79ae13900"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     if not(string?(qt)) { error("KTextEditor requires matching Qt host tools") }
