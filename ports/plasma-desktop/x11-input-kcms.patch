@@ -1,0 +1,33 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -42,6 +42,7 @@
+ option(BUILD_KCM_TOUCHPAD_KWIN_WAYLAND "Build the Touchpad KCM's KWin+Wayland backend" ON)
+ option(BUILD_KCM_TOUCHPAD_X11 "Build the Touchpad KCM's X11 backend" ON)
+ option(BUILD_KCM_TABLET "Build the Tablet KCM" ON)
++option(BUILD_KCM_TOUCHSCREEN "Build the touchscreen mapping KCM (KWin Wayland)" ON)
+ 
+ find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS
+     Quick
+--- a/kcms/CMakeLists.txt
++++ b/kcms/CMakeLists.txt
+@@ -1,6 +1,8 @@
+ remove_definitions(-DQT_NO_CAST_FROM_ASCII -DQT_STRICT_ITERATORS -DQT_NO_CAST_FROM_BYTEARRAY -DQT_NO_KEYWORDS)
+ 
+-add_subdirectory(libkwindevices)
++if(BUILD_KCM_MOUSE_KWIN_WAYLAND OR BUILD_KCM_TOUCHPAD_KWIN_WAYLAND OR BUILD_KCM_TABLET OR BUILD_KCM_TOUCHSCREEN)
++    add_subdirectory(libkwindevices)
++endif()
+ 
+ if(X11_Xkb_FOUND AND XCB_XKB_FOUND)
+     add_subdirectory( keyboard )
+@@ -25,7 +27,9 @@
+ add_subdirectory(runners)
+ add_subdirectory(spellchecking)
+ add_subdirectory(qtquicksettings)
+-add_subdirectory(touchscreen)
++if(BUILD_KCM_TOUCHSCREEN)
++    add_subdirectory(touchscreen)
++endif()
+ 
+ add_subdirectory(workspaceoptions)
+ if (KF6Baloo_FOUND)

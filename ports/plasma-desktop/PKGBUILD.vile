@@ -25,11 +25,12 @@ defpkgbuild(plasma-desktop,
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto",
                   "kdoctools>=6.32.0-1", "qt6-qtshadertools>=6.12.1-2",
                   "xorg-server>=21.1.16-2", "xf86-input-libinput>=1.5.0-1"],
-  #:source, ["https://download.kde.org/stable/plasma/6.7.6/plasma-desktop-6.7.6.tar.xz", "kwin-x11-interface.patch", "xkb-sysroot.patch"],
-  #:sha256sums, ["e59d7c9c4240a2bd65e5060a42cf3035fc5724c7c64700cde928bf2eb627b806", "36cacddf2b30920276e8da16f2c2f4d7e973d7f95dfc4f6d41ce4b8b03b518ab", "2b16d727d39150cdee3060fc2c7c6ed87d93901580c966cb27c7a190bb209664"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/plasma-desktop-6.7.6.tar.xz", "kwin-x11-interface.patch", "xkb-sysroot.patch", "x11-input-kcms.patch"],
+  #:sha256sums, ["e59d7c9c4240a2bd65e5060a42cf3035fc5724c7c64700cde928bf2eb627b806", "36cacddf2b30920276e8da16f2c2f4d7e973d7f95dfc4f6d41ce4b8b03b518ab", "2b16d727d39150cdee3060fc2c7c6ed87d93901580c966cb27c7a190bb209664", "c6d0db1816f2a8f2dc6eb41bd173ad50b13feca1c7e80d44384b16dfae992bc7"],
   #:prepare, fn() {
     run("patch", "--batch", "--fuzz=0", "-p1", "-d", "plasma-desktop-6.7.6", "-i", "../kwin-x11-interface.patch")
     run("patch", "--batch", "--fuzz=0", "-p1", "-d", "plasma-desktop-6.7.6", "-i", "../xkb-sysroot.patch")
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "plasma-desktop-6.7.6", "-i", "../x11-input-kcms.patch")
   },
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
@@ -40,7 +41,7 @@ defpkgbuild(plasma-desktop,
         string-append("-DKDOCTOOLS_TARGETSFILE=", docs, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
         "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
         "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
-        "-DBUILD_DOC=ON", "-DBUILD_KCM_TABLET=OFF", "-DBUILD_KCM_MOUSE_KWIN_WAYLAND=OFF",
+        "-DBUILD_DOC=ON", "-DBUILD_KCM_TABLET=OFF", "-DBUILD_KCM_TOUCHSCREEN=OFF", "-DBUILD_KCM_MOUSE_KWIN_WAYLAND=OFF",
         "-DBUILD_KCM_TOUCHPAD_KWIN_WAYLAND=OFF", "-DBUILD_KCM_MOUSE_X11=ON", "-DBUILD_KCM_TOUCHPAD_X11=ON",
         "-DDPKG:FILEPATH=", "-DCMAKE_DISABLE_FIND_PACKAGE_PackageKitQt6=ON",
         "-DCMAKE_DISABLE_FIND_PACKAGE_KF6UserFeedback=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_KF6Baloo=ON",
@@ -57,6 +58,10 @@ defpkgbuild(plasma-desktop,
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
     run("test", "-x", string-append(pkgdir(), "/usr/bin/knetattach"))
     run("test", "-x", string-append(pkgdir(), "/usr/bin/kaccess"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kapplymousetheme"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kcm-touchpad-list-devices"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/plasma/kcms/systemsettings/kcm_mouse.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/plasma/kcms/systemsettings/kcm_touchpad.so"))
     run("test", "-s", string-append(pkgdir(), "/usr/share/plasma/shells/org.kde.plasma.desktop/metadata.json"))
     run("test", "-s", string-append(pkgdir(), "/usr/share/plasma/plasmoids/org.kde.desktopcontainment/metadata.json"))
     run("rm", "-rf", string-append(pkgdir(), "/usr/lib/systemd"))
