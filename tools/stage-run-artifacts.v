@@ -136,17 +136,21 @@ fn stage() ! {
 		jobs := successful_jobs(run)!
 		available := artifacts(run)!
 		for name in names {
-			portlib.require('Build ${name} (${arch})' in jobs, 'package job did not succeed: ${name} (${arch})')!
+			// The kernel-update job produces exactly the vinix-kernel archive.
+			build_set := if name == 'vinix-kernel' { 'kernel-update' } else { name }
+			portlib.require('Build ${build_set} (${arch})' in jobs, 'package job did not succeed: ${name} (${arch})')!
 			recipe := 'ports/' + name + '/PKGBUILD.vile'
 			recipe_sha := portlib.sha(recipe)!
-			original := portlib.command(['gh', 'api', 'repos/' + repository + '/contents/' + recipe + '?ref=' + run.head_sha,
-				'-H', 'Accept: application/vnd.github.raw+json'])!
+			original := portlib.command(['gh', 'api',
+				'repos/' + repository + '/contents/' + recipe + '?ref=' + run.head_sha, '-H',
+				'Accept: application/vnd.github.raw+json'])!
 			portlib.require(sha256.hexhash(original) == recipe_sha, 'recipe changed since original build: ' + name)!
-			matches := available.filter(it.name == name + '-packages-' + arch)
+			matches := available.filter(it.name == build_set + '-packages-' + arch)
 			portlib.require(matches.len == 1, 'expected exactly one package artifact: ' + name + '/' + arch)!
 			result := import_archive(matches[0], run, name, arch, output)!
 			files << result[0]
-			receipt += portlib.tsv_row([arch, name, run.id.str(), run.head_sha, result[1], result[2], result[3], recipe_sha])
+			receipt += portlib.tsv_row([arch, name, run.id.str(), run.head_sha, result[1], result[2],
+				result[3], recipe_sha])
 		}
 	}
 	portlib.write_new(output + '/origins.tsv', receipt)!
