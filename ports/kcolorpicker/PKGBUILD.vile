@@ -1,0 +1,32 @@
+defpkgbuild(kcolorpicker,
+  #:pkgname, "kcolorpicker",
+  #:pkgver, "0.3.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt 6 color picker used by image annotation tools",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/ksnip/kColorPicker",
+  #:license, "LGPL-3.0-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/ksnip/kColorPicker/archive/refs/tags/v0.3.1.tar.gz"],
+  #:sha256sums, ["e78c785ec4a8a22a48a91835c97601f5704b5076b154415353b0d2697dc0b4f7"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("kColorPicker requires matching Qt host tools") }
+    run("vinix-cmake", "kColorPicker-0.3.1", "build",
+        string-append("-DQT_HOST_PATH=", host), "-DBUILD_SHARED_LIBS=ON",
+        "-DBUILD_WITH_QT6=ON", "-DBUILD_TESTS=ON", "-DBUILD_EXAMPLE=ON",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/lib", "build/tests/ColorButtonTest")
+    run("readelf", "-d", "build/lib/libkColorPicker.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/kColorPicker-Qt6/kColorPicker-Qt6Config.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/kColorPicker-Qt6/kColorPicker/KColorPicker.h"))
+    run("install", "-Dm644", "kColorPicker-0.3.1/LICENSE", string-append(pkgdir(), "/usr/share/licenses/kcolorpicker/LICENSE"))
+  })
