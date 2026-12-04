@@ -11,19 +11,21 @@ fn check(feed string, fixture string, work string) ! {
 		os.chmod(work + '/bin/' + name, 0o755)!
 	}
 	os.setenv('PATH', work + '/bin:' + os.getenv('PATH'), true)
-	for mode in ['success', 'recover', 'persistent', 'integrity', 'mixed', 'file-network'] {
+	for mode in ['success', 'recover', 'reset-recover', 'persistent', 'integrity', 'mixed',
+		'reset-mixed', 'file-network'] {
 		os.setenv('VINIX_FEED_RETRY_FIXTURE', mode, true)
 		client := work + '/' + mode
 		command := if mode == 'file-network' { 'install' } else { 'install-https' }
 		result := os.exec([feed, command, work + '/keys', 'https://vinix.divio.city',
 			os.uname().machine, client, '--fakeroot', 'fixture'])
 		expected := match mode {
-			'recover' { 2 }
+			'recover', 'reset-recover' { 2 }
 			'persistent' { 3 }
 			else { 1 }
 		}
 		count := os.read_file(client + '/fixture-invocations')!.int()
-		if count != expected || (result.exit_code == 0) != (mode in ['success', 'recover']) {
+		if count != expected || (result.exit_code == 0) != (mode in ['success', 'recover',
+			'reset-recover']) {
 			return error('${mode}: ${count} attempts, exit ${result.exit_code}: ${result.output}')
 		}
 		for attempt in 1 .. expected + 1 {

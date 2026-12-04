@@ -139,14 +139,18 @@ fn publish(state string, repo string, arch string, archives []string) ! {
 // must remain terminal, including when a download failed in the same attempt.
 fn transient_download_failure(body string) bool {
 	mut downloads := 0
+	transient := ['The requested URL returned error: 502', 'The requested URL returned error: 503',
+		'The requested URL returned error: 504', 'Timeout was reached', 'Could not resolve host:',
+		'Failed to connect to ', 'Connection reset by peer']
 	for line in body.split_into_lines().filter(it.starts_with('error:')) {
 		if line.starts_with('error: failed retrieving file ') {
-			if !['The requested URL returned error: 502', 'The requested URL returned error: 503',
-				'The requested URL returned error: 504', 'Timeout was reached',
-				'Could not resolve host:', 'Failed to connect to ', 'Connection reset by peer'].any(line.contains(it)) {
+			if !transient.any(line.contains(it)) {
 				return false
 			}
 			downloads++
+		} else if line.starts_with('error: download library error: ') {
+			// libalpm can emit this summary after a failed individual download.
+			if !transient.any(line.contains(it)) { return false }
 		} else if !line.starts_with('error: failed to retrieve some files:')
 			&& line != 'error: failed to commit transaction (failed to retrieve some files)' {
 			return false

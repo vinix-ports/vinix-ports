@@ -20,15 +20,18 @@ fn main() {
 		exit(2)
 	}
 	os.write_file(client + '/cache/fixture.partial', 'retained') or { panic(err) }
-	if mode == 'success' || (mode == 'recover' && count == 2) {
+	if mode == 'success' || (mode in ['recover', 'reset-recover'] && count == 2) {
 		println('fixture transaction succeeded')
 		return
 	}
-	if mode != 'integrity' {
+	if mode.starts_with('reset-') {
+		println("error: failed retrieving file 'fixture.pkg.tar.zst' from vinix.divio.city : Recv failure: Connection reset by peer")
+		println('error: download library error: Recv failure: Connection reset by peer')
+	} else if mode != 'integrity' {
 		println("error: failed retrieving file 'fixture.pkg.tar.zst' from vinix.divio.city : The requested URL returned error: 502")
 		println('error: failed to retrieve some files: The requested URL returned error: 502')
 	}
-	if mode in ['integrity', 'mixed'] {
+	if mode in ['integrity', 'mixed', 'reset-mixed'] {
 		println('error: fixture: signature from unknown trust')
 	}
 	exit(1)
