@@ -1,0 +1,37 @@
+defpkgbuild(qt6-qtpositioning,
+  #:pkgname, "qt6-qtpositioning",
+  #:pkgver, "6.12.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt positioning and QML libraries with serial and network NMEA support",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.qt.io/",
+  #:license, "LGPL-3.0-only AND GPL-3.0-only WITH Qt-GPL-exception-1.0 AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "qt6-qtserialport>=6.12.1-1", "dbus"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtpositioning-everywhere-src-6.12.1.tar.xz"],
+  #:sha256sums, ["8d8a27660c52c45ad71ab552968c1b073912cd09a4eb864ef67b7d6133e74fef"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Qt Positioning requires matching Qt and QML host tools") }
+    run("vinix-cmake", "qtpositioning-everywhere-src-6.12.1", "build", string-append("-DQT_HOST_PATH=", qt),
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_Qt6SerialPort=ON",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF",
+        "-DBUILD_WITH_PCH=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    for-each(fn(lib) {
+      file := string-append("build/lib/libQt6", lib, ".so")
+      run("readelf", "-d", file)
+      run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", file)
+    }, list("Positioning", "PositioningQuick"))
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/QtPositioning/qmldir"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/position/libqtposition_nmea.so"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/qt6-qtpositioning"))
+    run("cp", "-R", "qtpositioning-everywhere-src-6.12.1/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/qt6-qtpositioning/"))
+  })

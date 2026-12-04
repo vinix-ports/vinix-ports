@@ -1,0 +1,38 @@
+defpkgbuild(qcoro,
+  #:pkgname, "qcoro",
+  #:pkgver, "0.13.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "C++ coroutines for Qt Core, D-Bus, networking, WebSockets, QML and Quick",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://qcoro.dvratil.cz",
+  #:license, "MIT",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "qt6-qtwebsockets>=6.12.1-1"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/danvratil/qcoro/archive/refs/tags/v0.13.0.tar.gz"],
+  #:sha256sums, ["4bff7513c5c8e301b66308df05795043b1792ed16381a484e5c990171b8ff19e"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("QCoro requires matching Qt and QML host tools") }
+    run("vinix-cmake", "qcoro-0.13.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=", srcdir(), "/build/lib"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_SHARED_LIBS=ON", "-DUSE_QT_VERSION=6",
+        "-DQCORO_BUILD_TESTING=OFF", "-DQCORO_BUILD_EXAMPLES=OFF",
+        "-DQCORO_WITH_QTDBUS=ON", "-DQCORO_WITH_QTNETWORK=ON", "-DQCORO_WITH_QTWEBSOCKETS=ON",
+        "-DQCORO_WITH_QML=ON", "-DQCORO_WITH_QTQUICK=ON", "-DQCORO_WITH_QTTEST=ON")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    for-each(fn(lib) {
+      file := string-append("build/lib/libQCoro6", lib, ".so")
+      run("readelf", "-d", file)
+      run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", file)
+    }, list("Core", "DBus", "Network", "WebSockets", "Qml", "Quick"))
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/QCoro6Core/QCoro6CoreConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/QCoro6Test/QCoro6TestConfig.cmake"))
+    run("install", "-Dm644", "qcoro-0.13.0/LICENSE", string-append(pkgdir(), "/usr/share/licenses/qcoro/LICENSE"))
+  })
