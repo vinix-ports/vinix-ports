@@ -1,0 +1,18 @@
+item	value
+guest_source_revision	7e80fa37812acec8b05a7b6e4c432589babe0601
+host_runner_revision	e1b84e0da6d23a4c0c8d503a0c5137cdd29edd5b
+kernel_revision	58466625ee39e3fd67884e6ac31950af52b80368
+kernel_elf_sha256	cd7501a519ea0f0266950f624e2838d43c181dfccd02593429536ec466d757ea
+guest_checker_source_sha256	b6802622d754b56c2d7191e6b44f9d2cec5834d9ec4ebc224ab0cabb3e4d6262
+guest_checker_binary_sha256	e87e68a9e404a6f1e730bd2e506818119b210c354c637ea47fa79c235125b9e8
+architecture	x86_64 native Vinix QEMU guest; 4096 MiB RAM, 2 CPUs, q35, standard VGA, KVM
+installed_inputs	197 PGP-validated package records; 80292 owned files and links; 1006 audited target ELFs
+runtime	Packaged Xorg fbdev and kwin-x11 6.7.6-1; KWin UID 65534; private session bus; KWIN_COMPOSE=N
+native_cases	Screen ownership; client registration and frame; configure/resize and client painting; focus and XTest keyboard delivery; client removal
+native_result	All five case sentinels and VINIX KWIN XORG GUEST PASS; host QEMU runner exited successfully
+serial_log	guest-2/serial.log inside the complete evidence bundle
+evidence_host	root@193.24.208.170
+evidence_directory	/srv/vinix-build/kde-ports/kwin-native-414
+evidence_complete_manifest_sha256	80d1615a2e6c3fae7d1855568342c8ad5fa85508b3f4a4c8f8a726f4a5498fa4
+retained_attempts	Complete signed install inputs, both boot attempts, sources and host runners are retained; the compressed-initramfs attempt timed out before the fixture, while the release-format raw-tar attempt passed
+limits	Full Plasma session and ISO, physical input forwarding, global shortcuts, compositing/OpenGL, KDE application behavior and AArch64 guest remain unqualified by this test
