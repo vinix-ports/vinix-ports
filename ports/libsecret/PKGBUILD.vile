@@ -9,8 +9,12 @@ defpkgbuild(libsecret,
   #:license, "LGPL-2.1-or-later",
   #:depends, ["glib", "libgcrypt"],
   #:makedepends, ["linux-headers"],
-  #:source, ["https://download.gnome.org/sources/libsecret/0.21/libsecret-0.21.8.2.tar.xz"],
-  #:sha256sums, ["142948339c5b971d8f6a8c7099521f6fd319b6fe73d2694b4e6d3310ed28b6e6"],
+  #:source, ["https://download.gnome.org/sources/libsecret/0.21/libsecret-0.21.8.2.tar.xz", "explicit-fcntl.patch"],
+  #:sha256sums, ["142948339c5b971d8f6a8c7099521f6fd319b6fe73d2694b4e6d3310ed28b6e6",
+                 "0dbdf87b734f9a2caf8eba63a033989649880af87e96d9ea5cad68b517c4ae05"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-d", "libsecret-0.21.8.2", "-p1", "-i", "../explicit-fcntl.patch")
+  },
   #:build, fn() {
     run("vinix-meson", "libsecret-0.21.8.2", "build", "--wrap-mode=nodownload",
         "-Ddefault_library=shared", "-Dcrypto=libgcrypt", "-Dintrospection=false", "-Dvapi=false",
