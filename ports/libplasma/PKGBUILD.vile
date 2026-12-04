@@ -1,0 +1,40 @@
+defpkgbuild(libplasma,
+  #:pkgname, "libplasma",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma desktop libraries, Qt Quick components and desktop theme",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/libplasma",
+  #:license, "LGPL-2.0-or-later AND LGPL-2.1-or-later AND GPL-2.0-or-later AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "qt6-qtsvg>=6.12.1-2", "kconfig>=6.32.0-1", "kcoreaddons>=6.32.0-1", "kglobalaccel>=6.32.0-1", "kguiaddons>=6.32.0-1", "ki18n>=6.32.0-1", "kiconthemes>=6.32.0-1", "kio>=6.32.0-1", "kwindowsystem>=6.32.0-2", "knotifications>=6.32.0-1", "kpackage>=6.32.0-1", "kirigami>=6.32.0-1", "ksvg>=6.32.0-1", "kcolorscheme>=6.32.0-1", "plasma-activities>=6.7.6-1", "wayland>=1.26.0-1", "libx11", "libxcb", "mesa"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto", "plasma-wayland-protocols>=1.23.0-1", "wayland-protocols>=1.49-1", "mesa-platform-headers", "qt6-qtshadertools>=6.12.1-2"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/libplasma-6.7.6.tar.xz"],
+  #:sha256sums, ["2a86cbc1ca5fdd30a5c602bf4273008a27840fdc35ca6b834769481467d93839"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("LibPlasma requires matching Qt, QML, shader and KConfig host tools") }
+    run("vinix-cmake", "libplasma-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DBUILD_EXAMPLES=OFF", "-DWITHOUT_X11=OFF", "-DCMAKE_REQUIRE_FIND_PACKAGE_X11=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_XCB=ON", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    for-each(fn(lib) {
+      file := string-append("build/bin/lib", lib, ".so")
+      run("readelf", "-d", file)
+      run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", file)
+    }, list("Plasma", "PlasmaQuick"))
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/Plasma/PlasmaConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/PlasmaQuick/PlasmaQuickConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/plasma/core/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/libplasma"))
+    run("cp", "-R", "libplasma-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/libplasma/"))
+  })

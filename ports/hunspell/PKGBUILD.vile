@@ -1,0 +1,31 @@
+defpkgbuild(hunspell,
+  #:pkgname, "hunspell",
+  #:pkgver, "1.7.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "Hunspell spell checking and morphology library and command-line tools",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://hunspell.github.io/",
+  #:license, "GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1",
+  #:depends, ["gcc-libs>=14.2.0-5", "musl", "ncurses", "readline"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/hunspell/hunspell/releases/download/v1.7.3/hunspell-1.7.3.tar.gz", "check.v"],
+  #:sha256sums, ["433274dac0619cb00c2e18b43a3dd3a9d50da5b5613fa9b5c21781e35dd76bc1", "4607a1012f40c1fcfa8e5eee5cd4366d98a32ee09775e64bc546340bbbf04aae"],
+  #:build, fn() {
+    run("vinix-configure", "hunspell-1.7.3/configure", "--with-ui", "--with-readline",
+        "--disable-static", "--without-included-gettext")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-hunspell", "check.v")
+    run("./check-hunspell")
+    run("readelf", "-d", "src/hunspell/.libs/libhunspell-1.7.so")
+  },
+  #:package, fn() {
+    run("make", "-j1", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-delete")
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/hunspell"))
+    for-each(fn(file) {
+      run("install", "-m644", string-append("hunspell-1.7.3/", file), string-append(pkgdir(), "/usr/share/licenses/hunspell/", file))
+    }, list("COPYING", "COPYING.LESSER", "COPYING.MPL"))
+  })

@@ -610,7 +610,7 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     qt-help-host "$RUNNER_TEMP/qt-tools-host" "$QT_HOST_PATH"
     printf 'qt_tools_host_ready=true\n' >> "$GITHUB_OUTPUT"
   fi
-  if [[ "$package_set" == kcmutils ]]; then
+  if [[ "${NEEDS_KCM_HOST:-false}" == true ]]; then
     v -cc gcc -gc none -o "$work/bin/kcmutils-host" tools/kcmutils-host.v
     kcmutils-host "$RUNNER_TEMP/kcmutils-host" "$QT_HOST_PATH" "$VPAC_MAKEPKG_ROOT" "$KF6_HOST_TOOLING"
     printf 'kcmutils_host_ready=true\n' >> "$GITHUB_OUTPUT"
