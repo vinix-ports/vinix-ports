@@ -1,0 +1,36 @@
+defpkgbuild(kfilemetadata,
+  #:pkgname, "kfilemetadata",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE file attributes and text, document, archive and FFmpeg metadata extraction",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kfilemetadata",
+  #:license, "LGPL-2.1-only AND LGPL-2.1-or-later AND LGPL-3.0-only AND LicenseRef-KDE-Accepted-LGPL AND BSD-3-Clause AND CC0-1.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "karchive>=6.32.0-2", "kcoreaddons>=6.32.0-1", "kconfig>=6.32.0-1", "kcodecs>=6.32.0-2", "ki18n>=6.32.0-1", "attr", "ffmpeg"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kfilemetadata-6.32.0.tar.xz", "check.v"],
+  #:sha256sums, ["f74fcb857e52613095d9b264ac6e8ddf0eca326c884e8c83fd536e70b111241a", "0b357e974f102c7261f6e11dfe284c9add0734e65a781eb57c0e78fd16d01bae"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("KFileMetaData requires matching Qt host tools") }
+    run("vinix-cmake", "kfilemetadata-6.32.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF",
+        "-DBUILD_FUZZERS=OFF", "-DCMAKE_REQUIRE_FIND_PACKAGE_FFmpeg=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-metadata", "check.v")
+  },
+  #:check, fn() {
+    run("./check-metadata")
+    run("readelf", "-d", "build/bin/libKF6FileMetaData.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6FileMetaData/KF6FileMetaDataConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/kf6/kfilemetadata/kfilemetadata_ffmpegextractor.so"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kfilemetadata"))
+    run("cp", "-R", "kfilemetadata-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kfilemetadata/"))
+  })
