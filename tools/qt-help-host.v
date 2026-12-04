@@ -92,8 +92,8 @@ fn build(state string, qt string) ! {
 	} else if !text.contains(after) {
 		return error('native Qt help generator patch does not match the pinned source')
 	}
-	// Retain the already compiled Core/Gui host objects; add only SQL and its
-	// bundled SQLite driver, which the compressed help format requires.
+	// Reuse the host build tree while enabling SQL and its bundled SQLite
+	// driver. Ninja rebuilds objects affected by the changed Qt configuration.
 	native(['cmake', '-S', base, '-B', qt, '-DQT_FEATURE_sql=ON', '-DFEATURE_sql_sqlite=ON',
 		'-DFEATURE_system_sqlite=OFF'])!
 	native(['cmake', '--build', qt, '--target', 'Sql', 'QSQLiteDriverPlugin',
