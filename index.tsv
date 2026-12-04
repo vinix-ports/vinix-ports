@@ -86,6 +86,7 @@ karchive	vinix-ports/karchive	6.32.0-2
 kbookmarks	vinix-ports/kbookmarks	6.32.0-1
 kcmutils	vinix-ports/kcmutils	6.32.0-1
 kcodecs	vinix-ports/kcodecs	6.32.0-2
+kcolorpicker	vinix-ports/kcolorpicker	0.3.1-1
 kcolorscheme	vinix-ports/kcolorscheme	6.32.0-1
 kcompletion	vinix-ports/kcompletion	6.32.0-1
 kconfig	vinix-ports/kconfig	6.32.0-1
