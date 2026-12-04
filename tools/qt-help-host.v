@@ -79,6 +79,19 @@ fn build(state string, qt string) ! {
 	}
 	source := state + '/qttools-everywhere-src-6.12.1'
 	if !os.exists(source) { checked(['tar', '-xf', archive, '-C', state])! }
+	// Upstream omits the generator together with the Help widgets. The actual
+	// generator uses Gui and HelpCore, so expose it in this native-only build.
+	assistant_cmake := source + '/src/assistant/CMakeLists.txt'
+	before := '    add_subdirectory(plugins)\n    return()\nendif()'
+	after := '    add_subdirectory(plugins)\n' +
+		'    find_package(Qt6Gui 6.12.1 REQUIRED CONFIG)\n' +
+		'    add_subdirectory(qhelpgenerator)\n    return()\nendif()'
+	text := os.read_file(assistant_cmake)!
+	if text.contains(before) {
+		os.write_file(assistant_cmake, text.replace_once(before, after))!
+	} else if !text.contains(after) {
+		return error('native Qt help generator patch does not match the pinned source')
+	}
 	// Retain the already compiled Core/Gui host objects; add only SQL and its
 	// bundled SQLite driver, which the compressed help format requires.
 	native(['cmake', '-S', base, '-B', qt, '-DQT_FEATURE_sql=ON', '-DFEATURE_sql_sqlite=ON',
@@ -88,10 +101,10 @@ fn build(state string, qt string) ! {
 	mut options := ['cmake', '-S', source, '-B', state + '/build', '-G', 'Ninja',
 		'-DCMAKE_C_COMPILER=/usr/bin/cc', '-DCMAKE_CXX_COMPILER=/usr/bin/c++',
 		'-DCMAKE_BUILD_TYPE=Release', '-DQt6_DIR=' + qt + '/lib/cmake/Qt6',
-		'-DCMAKE_INSTALL_PREFIX=' + qt, '-DQT_BUILD_TESTS=OFF', '-DQT_BUILD_EXAMPLES=OFF',
-		'-DBUILD_WITH_PCH=OFF', '-DQT_FORCE_BUILD_TOOLS=ON', '-DFEATURE_assistant=ON',
-		'-DFEATURE_fullqthelp=OFF', '-DFEATURE_designer=OFF', '-DFEATURE_clang=OFF',
-		'-DFEATURE_qdoc=OFF', '-DFEATURE_linguist=OFF']
+		'-DCMAKE_PREFIX_PATH=' + qt, '-DCMAKE_INSTALL_PREFIX=' + qt, '-DQT_BUILD_TESTS=OFF',
+		'-DQT_BUILD_EXAMPLES=OFF', '-DBUILD_WITH_PCH=OFF', '-DQT_FORCE_BUILD_TOOLS=ON',
+		'-DFEATURE_assistant=ON', '-DFEATURE_fullqthelp=OFF', '-DFEATURE_designer=OFF',
+		'-DFEATURE_clang=OFF', '-DFEATURE_qdoc=OFF', '-DFEATURE_linguist=OFF']
 	// These switches affect only the host generator. The target recipe builds
 	// the complete Designer, Assistant, widgets-based Help and Linguist tools.
 	for component in ['Widgets', 'Quick', 'QuickWidgets', 'Qml', 'QmlLSPrivate', 'PrintSupport',
