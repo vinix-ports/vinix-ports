@@ -169,6 +169,7 @@ libltdl	vinix-ports/libltdl	2.5.4-1
 libmd	vinix-ports/libmd	1.1.0-1
 libmount	vinix-ports/libmount	2.40.4-1
 libmpv	vinix-ports/libmpv	0.39.0-1
+libnl	vinix-ports/libnl	3.12.0-1
 libnotify	vinix-ports/libnotify	0.8.9-1
 libogg	vinix-ports/libogg	1.3.6-1
 libpciaccess	vinix-ports/libpciaccess	0.18.1-1
@@ -278,6 +279,7 @@ plasma-activities-stats	vinix-ports/plasma-activities-stats	6.7.6-1
 plasma-wayland-protocols	vinix-ports/plasma-wayland-protocols	1.23.0-1
 polkit	vinix-ports/polkit	128-1
 polkit-qt6	vinix-ports/polkit-qt6	0.201.1-1
+poppler	vinix-ports/poppler	26.12.0-1
 poppler-data	vinix-ports/poppler-data	0.4.12-1
 prison	vinix-ports/prison	6.32.0-1
 qca	vinix-ports/qca	2.3.12-2
