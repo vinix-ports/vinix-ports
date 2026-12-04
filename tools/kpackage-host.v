@@ -41,7 +41,7 @@ fn setup(state string, sdk string, tooling string) ! {
 	// framework header separately before accepting its metadata generator.
 	header := os.read_file(sdk + '/usr/include/KF6/KPackage/kpackage_version.h')!
 	if version.exit_code != 0 || version.output.trim_space() != 'kpackagetool6 2.0'
-		|| !header.contains('#define KPACKAGE_VERSION_STRING "6.32.0"') {
+		|| !header.contains('#define PACKAGE_VERSION_STRING "6.32.0"') {
 		return error('installed KPackage tool version check failed: ' + version.output)
 	}
 	fixture := state + '/probe'
