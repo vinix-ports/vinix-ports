@@ -5,6 +5,7 @@ import encoding.base64
 import x.json2
 import net.urllib
 import os
+import time
 
 fn output(argv []string) !string {
 	result := os.exec(argv)
@@ -38,7 +39,11 @@ fn trust_key(state string, key string, fingerprint string) ! {
 	os.write_file(ownertrust, fingerprint + ':6:\n')!
 	gpg(home, ['--no-autostart', '--import-ownertrust', ownertrust])!
 	gpg(home, ['--no-autostart', '--check-trustdb'])!
-	keybox := if os.is_file(os.join_path(home, 'pubring.kbx')) { 'pubring.kbx' } else { 'pubring.gpg' }
+	keybox := if os.is_file(os.join_path(home, 'pubring.kbx')) {
+		'pubring.kbx'
+	} else {
+		'pubring.gpg'
+	}
 	for filename in [keybox, 'trustdb.gpg'] {
 		os.cp(os.join_path(home, filename), os.join_path(trust, filename))!
 	}
@@ -130,6 +135,26 @@ fn publish(state string, repo string, arch string, archives []string) ! {
 	os.rename(stage, os.join_path(repo, arch))!
 }
 
+// Retry only failed downloads. Integrity, dependency, lock and hook failures
+// must remain terminal, including when a download failed in the same attempt.
+fn transient_download_failure(body string) bool {
+	mut downloads := 0
+	for line in body.split_into_lines().filter(it.starts_with('error:')) {
+		if line.starts_with('error: failed retrieving file ') {
+			if !['The requested URL returned error: 502', 'The requested URL returned error: 503',
+				'The requested URL returned error: 504', 'Timeout was reached',
+				'Could not resolve host:', 'Failed to connect to ', 'Connection reset by peer'].any(line.contains(it)) {
+				return false
+			}
+			downloads++
+		} else if !line.starts_with('error: failed to retrieve some files:')
+			&& line != 'error: failed to commit transaction (failed to retrieve some files)' {
+			return false
+		}
+	}
+	return downloads > 0
+}
+
 fn install(state string, url string, arch string, client string, packages []string, fakeroot bool, cross_sdk bool, build_sdk bool) ! {
 	if packages.any(it.len == 0 || it.starts_with('-') || it.contains('/')) {
 		return error('expected package names from the signed repository')
@@ -173,20 +198,27 @@ fn install(state string, url string, arch string, client string, packages []stri
 	cmd << [os.find_abs_path_of_executable('vpac')!, '--config', config, 'i', '--noconfirm']
 	cmd << packages
 	os.setenv('LC_ALL', 'C', true)
-	result := os.exec(cmd)
-	os.write_file(os.join_path(client, 'install.log'), result.output)!
-	print(result.output)
-	if result.exit_code != 0 {
-		return error('vpac install exited ${result.exit_code}')
-	}
-	if result.output.split_into_lines().any(it.starts_with('error:')) {
-		return error('vpac reported a transaction error in the install log')
+	for attempt in 1 .. 4 {
+		result := os.exec(cmd)
+		os.write_file(os.join_path(client, 'install-attempt-${attempt}.log'), result.output)!
+		os.write_file(os.join_path(client, 'install.log'), result.output)!
+		print(result.output)
+		if result.exit_code == 0
+			&& !result.output.split_into_lines().any(it.starts_with('error:')) {
+			break
+		}
+		if !url.starts_with('https://') || attempt == 3
+			|| !transient_download_failure(result.output) {
+			return error('vpac install failed on attempt ${attempt} (exit ${result.exit_code}); see ${client}/install.log')
+		}
+		eprintln('Transient package download failure; retrying with the same verified cache (${attempt}/3)')
+		time.sleep(attempt * 2 * time.second)
 	}
 	if cross_sdk && os.is_file(os.join_path(root, 'usr/share/libalpm/hooks', font_hook)) {
 		program := os.join_path(root, 'usr/bin/mkfontscale')
 		font_dir := os.join_path(root, 'usr/share/fonts/X11/misc')
-		print(output(['env', 'VPAC_TARGET_ARCH=' + arch, 'VPAC_MAKEPKG_ROOT=' + root,
-			'vinix-run', program, '-b', '-s', '-l', font_dir])!)
+		print(output(['env', 'VPAC_TARGET_ARCH=' + arch, 'VPAC_MAKEPKG_ROOT=' + root, 'vinix-run',
+			program, '-b', '-s', '-l', font_dir])!)
 	}
 }
 
