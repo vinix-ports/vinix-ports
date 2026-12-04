@@ -9,6 +9,7 @@ attica	vinix-ports/attica	6.32.0-1
 attr	vinix-ports/attr	2.5.2-3
 bdftopcf	vinix-ports/bdftopcf	1.1.2-2
 binutils	vinix-ports/binutils	2.43.1-5
+boost-headers	vinix-ports/boost-headers	1.89.0-1
 breeze	vinix-ports/breeze	6.7.6-1
 breeze-icons	vinix-ports/breeze-icons	6.32.0-1
 brotli	vinix-ports/brotli	1.1.1-2
@@ -283,7 +284,9 @@ pixman	vinix-ports/pixman	0.43.4-1
 pkgconf	vinix-ports/pkgconf	2.3.0-2
 plasma-activities	vinix-ports/plasma-activities	6.7.6-1
 plasma-activities-stats	vinix-ports/plasma-activities-stats	6.7.6-1
+plasma-integration	vinix-ports/plasma-integration	6.7.6-1
 plasma-wayland-protocols	vinix-ports/plasma-wayland-protocols	1.23.0-1
+plasma5support	vinix-ports/plasma5support	6.7.6-1
 polkit	vinix-ports/polkit	128-1
 polkit-kde-agent	vinix-ports/polkit-kde-agent	6.7.6-1
 polkit-qt6	vinix-ports/polkit-qt6	0.201.1-1
