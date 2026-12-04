@@ -13,7 +13,7 @@ defpkgbuild(poppler-data,
     run("make", "-C", "poppler-data-0.4.12", "prefix=/usr")
   },
   #:check, fn() {
-    run("grep", "-Fx", "prefix=/usr", "poppler-data-0.4.12/poppler-data.pc")
+    run("grep", "-Fx", "poppler_datadir=/usr/share/poppler", "poppler-data-0.4.12/poppler-data.pc")
     for-each(fn(table) {
       run("test", "-s", string-append("poppler-data-0.4.12/", table))
     }, list("unicodeMap/KOI8-R", "cidToUnicode/Adobe-Japan1", "nameToUnicode/Greek",
