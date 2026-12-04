@@ -297,6 +297,7 @@ polkit-qt6	vinix-ports/polkit-qt6	0.201.1-1
 poppler	vinix-ports/poppler	26.12.0-1
 poppler-data	vinix-ports/poppler-data	0.4.12-1
 prison	vinix-ports/prison	6.32.0-1
+purpose	vinix-ports/purpose	6.32.0-1
 qca	vinix-ports/qca	2.3.12-2
 qcoro	vinix-ports/qcoro	0.13.0-1
 qqc2-desktop-style	vinix-ports/qqc2-desktop-style	6.32.0-1
