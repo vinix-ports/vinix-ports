@@ -96,6 +96,7 @@ kcalc	vinix-ports/kcalc	26.08.3-1
 kcharselect	vinix-ports/kcharselect	26.08.3-1
 kcmutils	vinix-ports/kcmutils	6.32.0-1
 kcodecs	vinix-ports/kcodecs	6.32.0-2
+kcolorchooser	vinix-ports/kcolorchooser	26.08.3-1
 kcolorpicker	vinix-ports/kcolorpicker	0.3.1-1
 kcolorscheme	vinix-ports/kcolorscheme	6.32.0-1
 kcompletion	vinix-ports/kcompletion	6.32.0-1
@@ -146,6 +147,7 @@ kteatime	vinix-ports/kteatime	26.08.3-1
 ktexteditor	vinix-ports/ktexteditor	6.32.0-1
 ktexttemplate	vinix-ports/ktexttemplate	6.32.0-1
 ktextwidgets	vinix-ports/ktextwidgets	6.32.0-1
+ktimer	vinix-ports/ktimer	26.08.3-1
 kunitconversion	vinix-ports/kunitconversion	6.32.0-1
 kwallet	vinix-ports/kwallet	6.32.0-1
 kwayland	vinix-ports/kwayland	6.7.6-1
@@ -387,6 +389,7 @@ xcb-util-keysyms	vinix-ports/xcb-util-keysyms	0.4.1-1
 xcb-util-renderutil	vinix-ports/xcb-util-renderutil	0.3.10-1
 xcb-util-wm	vinix-ports/xcb-util-wm	0.4.2-1
 xclock	vinix-ports/xclock	1.1.1-1
+xf86-input-libinput	vinix-ports/xf86-input-libinput	1.5.0-1
 xf86-video-fbdev	vinix-ports/xf86-video-fbdev	0.5.1-2
 xfce4	vinix-ports/xfce4	4.20-1
 xfce4-appfinder	vinix-ports/xfce4-appfinder	4.20.0-1
