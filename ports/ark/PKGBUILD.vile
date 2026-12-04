@@ -1,0 +1,40 @@
+defpkgbuild(ark,
+  #:pkgname, "ark",
+  #:pkgver, "26.08.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE archive manager with libarchive, encrypted ZIP support and file manager integration",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://apps.kde.org/ark/",
+  #:license, "GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND BSD-2-Clause AND BSD-3-Clause AND CC0-1.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "kconfig>=6.32.0-1", "kcrash>=6.32.0-1", "kdbusaddons>=6.32.0-2", "kfilemetadata>=6.32.0-1", "ki18n>=6.32.0-1", "kio>=6.32.0-1", "kservice>=6.32.0-1", "kparts>=6.32.0-1", "kwidgetsaddons>=6.32.0-2", "kwindowsystem>=6.32.0-2", "kiconthemes>=6.32.0-1", "kpty>=6.32.0-1", "libarchive", "libzip>=1.12.1-1", "7zip"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "kdoctools>=6.32.0-1"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/ark-26.08.3.tar.xz", "check.v"],
+  #:sha256sums, ["97063f4f714ceb76ce02b9ed806c3177216b3a39f6ddd05980d2dbb3f8c7ca7a", "03600ff9bd2cf7c86018fd6c0fcd0aa175ff986337fc988fb96cb1457a4c8ab8"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    docs := get-environment-variable("KDOCTOOLS_HOST_PATH")
+    if not(and(string?(qt), string?(docs))) { error("Ark requires matching Qt, KConfig and documentation host tools") }
+    run("vinix-cmake", "ark-26.08.3", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        string-append("-DKDOCTOOLS_TARGETSFILE=", docs, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_SHARED_LIBS=ON",
+        "-DBUILD_TESTING=ON", "-DBUILD_DOC=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6DocTools=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_LibZip=ON", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-ark", "check.v")
+  },
+  #:check, fn() {
+    run("./check-ark")
+    run("readelf", "-d", "build/bin/ark")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/bin/ark"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/applications/org.kde.ark.desktop"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/ark"))
+    run("cp", "-R", "ark-26.08.3/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/ark/"))
+  })

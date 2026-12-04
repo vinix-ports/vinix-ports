@@ -1,0 +1,35 @@
+defpkgbuild(exiv2,
+  #:pkgname, "exiv2",
+  #:pkgver, "0.28.9",
+  #:pkgrel, 1,
+  #:pkgdesc, "Image metadata library and tools for Exif, IPTC and XMP",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://exiv2.org/",
+  #:license, "GPL-2.0-or-later AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "brotli", "expat", "zlib", "inih>=62-1", "curl", "gettext"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/Exiv2/exiv2/archive/refs/tags/v0.28.9/exiv2-v0.28.9.tar.gz", "check.v"],
+  #:sha256sums, ["700b76b97695b2fab4ef8c79619c68ae57d09e0c130724791cafbd39e0eb4aef", "843f1cdea2e40701daeb4f288da7c05f2c971edc6b87915070ebc62c242069d0"],
+  #:build, fn() {
+    ; musl does not provide CET; match the aports compiler configuration.
+    run("vinix-cmake", "exiv2-0.28.9", "build", "-DBUILD_SHARED_LIBS=ON",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DHAS_FCF_PROTECTION=OFF", "-DEXIV2_ENABLE_BMFF=ON", "-DEXIV2_ENABLE_BROTLI=ON",
+        "-DEXIV2_ENABLE_WEBREADY=ON", "-DEXIV2_ENABLE_CURL=ON", "-DEXIV2_ENABLE_INIH=ON",
+        "-DEXIV2_ENABLE_XMP=ON", "-DEXIV2_ENABLE_PNG=ON", "-DEXIV2_ENABLE_NLS=ON",
+        "-DEXIV2_ENABLE_VIDEO=ON", "-DEXIV2_BUILD_SAMPLES=OFF", "-DEXIV2_BUILD_UNIT_TESTS=OFF",
+        "-DCONAN_AUTO_INSTALL=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-exiv2", "check.v")
+  },
+  #:check, fn() {
+    run("./check-exiv2")
+    run("readelf", "-d", "build/lib/libexiv2.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/exiv2"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/exiv2/exiv2.hpp"))
+    run("install", "-Dm644", "exiv2-0.28.9/COPYING", string-append(pkgdir(), "/usr/share/licenses/exiv2/COPYING"))
+  })
