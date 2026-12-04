@@ -1,0 +1,42 @@
+defpkgbuild(libksysguard,
+  #:pkgname, "libksysguard",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma process, sensor, system statistics and monitoring QML libraries",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/libksysguard",
+  #:license, "GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-3.0-only AND BSD-2-Clause AND BSD-3-Clause AND CC0-1.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-1",
+              "kcoreaddons>=6.32.0-1", "kconfig>=6.32.0-1", "ki18n>=6.32.0-1",
+              "kauth>=6.32.0-1", "kservice>=6.32.0-1", "kpackage>=6.32.0-1",
+              "knewstuff>=6.32.0-1", "solid>=6.32.0-1", "zlib", "libdrm", "libudev-zero",
+              "libnl>=3.12.0-1", "lm-sensors>=3.6.2-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/libksysguard-6.7.6.tar.xz", "check.v"],
+  #:sha256sums, ["dba621dfdfeb36d8d55f9127803ff63d68929c224fb0639c8f90252df9855648", "63308ebda83df3a6bcc0d313f82b1c5639e476b857f4e845e5ef4282713060bb"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("KSysGuard requires matching Qt, KConfig, KPackage and KAuth host tools") }
+    run("vinix-cmake", "libksysguard-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF",
+        "-DENABLE_KAUTH_HELPER=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_libpcap=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-ksysguard", "check.v")
+  },
+  #:check, fn() {
+    run("./check-ksysguard")
+    run("grep", "-Fx", "ENABLE_KAUTH_HELPER:BOOL=ON", "build/CMakeCache.txt")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KSysGuard/KSysGuardConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/ksysguard/formatter/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/libksysguard"))
+    run("cp", "-R", "libksysguard-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/libksysguard/"))
+  })
