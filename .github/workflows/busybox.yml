@@ -815,18 +815,13 @@ jobs:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.llvm_resume_run }}
 
-      - name: Restore the LLVM build without changing its input checks
-        if: inputs.llvm_resume_run && startsWith(matrix.package_set, 'llvm')
-        run: |
-          v -cc gcc -gc none -o "$RUNNER_TEMP/llvm-recovery-inputs" tools/llvm-inputs.v
-          "$RUNNER_TEMP/llvm-recovery-inputs" --restore "$RUNNER_TEMP/llvm-recovery/llvm-build-state.tar" "$RUNNER_TEMP/llvm-suite-state"
-
       - name: Build the selected packages
         if: inputs.package_set != 'host-tools'
         env:
           PACKAGE_SET: ${{ matrix.package_set }}
           PROFILE_CANDIDATES: ${{ inputs.profile_candidates }}
           REQUESTED_PACKAGE_SET: ${{ inputs.package_set }}
+          LLVM_RECOVERY_ARCHIVE: ${{ inputs.llvm_resume_run && startsWith(matrix.package_set, 'llvm') && format('{0}/llvm-recovery/llvm-build-state.tar', runner.temp) || '' }}
         run: bash .github/workflows/busybox-build.sh "$PACKAGE_SET"
 
       - name: Upload the checked package and checksum

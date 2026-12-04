@@ -603,6 +603,9 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     [[ "$llvm_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
     llvm_state="$VINIX_LLVM_SUITE_STATE/$llvm_version/$VPAC_TARGET_ARCH"
     v -cc gcc -gc none -o "$work/bin/llvm-inputs" tools/llvm-inputs.v
+    if [[ -n "${LLVM_RECOVERY_ARCHIVE:-}" ]]; then
+      "$work/bin/llvm-inputs" --restore "$LLVM_RECOVERY_ARCHIVE" "$VINIX_LLVM_SUITE_STATE"
+    fi
     "$work/bin/llvm-inputs" "$(dirname "$VPAC_MAKEPKG_ROOT")/cache" "$llvm_state"
     # An explicit musl loader makes /proc/self/exe name that loader. Run cc1
     # in-process and supply the build's resources when testing the target driver.
