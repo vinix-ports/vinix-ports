@@ -138,6 +138,7 @@ libplacebo	vinix-ports/libplacebo	6.338.2-1
 libpng	vinix-ports/libpng	1.6.59-2
 libpsl	vinix-ports/libpsl	0.21.5-1
 libseccomp	vinix-ports/libseccomp	2.5.5-3
+libsecret	vinix-ports/libsecret	0.21.8.2-1
 libsm	vinix-ports/libsm	1.2.4-1
 libudev-zero	vinix-ports/libudev-zero	1.0.5-1
 libunistring	vinix-ports/libunistring	1.2-2
