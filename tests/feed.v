@@ -173,13 +173,15 @@ fn install(state string, url string, arch string, client string, packages []stri
 	root := os.join_path(client, 'root')
 	font_hook := '60-update-x11-misc-fonts.hook'
 	mask := os.join_path(client, 'hooks', font_hook)
-	if cross_sdk || build_sdk {
+	if cross_sdk || build_sdk || fakeroot {
 		// A compile-only SDK needs no bitmap font index. For a cross-architecture
-		// runtime check, run the generator through QEMU after libalpm's transaction.
+		// runtime check, run the generator through QEMU after the transaction.
+		// Fakeroot cannot grant chroot privileges to libalpm's target hook;
+		// prepare its actual index outside chroot after installing the runtime.
 		os.symlink('/dev/null', mask)!
 	}
 	defer {
-		if cross_sdk || build_sdk {
+		if cross_sdk || build_sdk || fakeroot {
 			os.rm(mask) or {}
 		}
 	}
@@ -218,11 +220,17 @@ fn install(state string, url string, arch string, client string, packages []stri
 		eprintln('Transient package download failure; retrying with the same verified cache (${attempt}/3)')
 		time.sleep(attempt * 2 * time.second)
 	}
-	if cross_sdk && os.is_file(os.join_path(root, 'usr/share/libalpm/hooks', font_hook)) {
+	if !build_sdk && (cross_sdk || fakeroot)
+		&& os.is_file(os.join_path(root, 'usr/share/libalpm/hooks', font_hook)) {
 		program := os.join_path(root, 'usr/bin/mkfontscale')
 		font_dir := os.join_path(root, 'usr/share/fonts/X11/misc')
-		print(output(['env', 'VPAC_TARGET_ARCH=' + arch, 'VPAC_MAKEPKG_ROOT=' + root, 'vinix-run',
-			program, '-b', '-s', '-l', font_dir])!)
+		if cross_sdk {
+			print(output(['env', 'VPAC_TARGET_ARCH=' + arch, 'VPAC_MAKEPKG_ROOT=' + root, 'vinix-run',
+				program, '-b', '-s', '-l', font_dir])!)
+		} else {
+			print(output([os.join_path(root, 'lib/ld-musl-' + arch + '.so.1'), '--library-path',
+				root + '/usr/lib:' + root + '/lib', program, '-b', '-s', '-l', font_dir])!)
+		}
 	}
 }
 
