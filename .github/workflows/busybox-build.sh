@@ -615,6 +615,11 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     kcmutils-host "$RUNNER_TEMP/kcmutils-host" "$QT_HOST_PATH" "$VPAC_MAKEPKG_ROOT" "$KF6_HOST_TOOLING"
     printf 'kcmutils_host_ready=true\n' >> "$GITHUB_OUTPUT"
   fi
+  if [[ "${NEEDS_KAUTH_HOST:-false}" == true ]]; then
+    v -cc gcc -gc none -o "$work/bin/kauth-host" tools/kauth-host.v
+    kauth-host "$RUNNER_TEMP/kauth-host" "$QT_HOST_PATH" "$KF6_HOST_TOOLING"
+    printf 'kauth_host_ready=true\n' >> "$GITHUB_OUTPUT"
+  fi
   if [[ "${NEEDS_KPACKAGE_HOST:-false}" == true ]]; then
     v -cc gcc -gc none -o "$work/bin/kpackage-host" tools/kpackage-host.v
     kpackage-host "$RUNNER_TEMP/kpackage-host" "$VPAC_MAKEPKG_ROOT" "$KF6_HOST_TOOLING"

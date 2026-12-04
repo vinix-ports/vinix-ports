@@ -1,0 +1,47 @@
+defpkgbuild(ktexteditor,
+  #:pkgname, "ktexteditor",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Kate text editing component with syntax highlighting and authorized system-file editing",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/ktexteditor",
+  #:license, "LGPL-2.0-or-later AND LGPL-2.1-or-later AND GPL-2.0-or-later AND BSD-3-Clause AND CC0-1.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-1",
+              "qt6-qtspeech>=6.12.1-1", "karchive>=6.32.0-2", "kconfig>=6.32.0-1",
+              "kguiaddons>=6.32.0-1", "ki18n>=6.32.0-1", "kio>=6.32.0-1", "kparts>=6.32.0-1",
+              "sonnet>=6.32.0-1", "syntax-highlighting>=6.32.0-1", "kcolorscheme>=6.32.0-1", "kauth>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/ktexteditor-6.32.0.tar.xz", "check.v"],
+  #:sha256sums, ["13d906ecac31158eb68a6d6315a64948a3e79282d6c9316e82fc38c86640d084",
+                 "3e75124a4aff42e8ce8ca4eb8ffdcd69a6718f542ab64bbed30e2822adc68157"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("KTextEditor requires matching Qt host tools") }
+    run("vinix-cmake", "ktexteditor-6.32.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DENABLE_KAUTH=ON", "-DENABLE_PCH=OFF", "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF",
+        "-DKDE_INSTALL_APP_TEMPLATES=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2", "--target", "KF6TextEditor", "katepart",
+        "ktexteditor_script_tester", "kauth_ktexteditor_helper", "ktexteditor6-plugin_kapptemplate", "pofiles", "tsfiles",
+        "org.kde.ktexteditor6.katetextbuffer.policy-customtarget", "katetextbuffertest", "range_test",
+        "undomanager_test", "plaintextsearch_test")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-ktexteditor", "check.v")
+  },
+  #:check, fn() {
+    run("grep", "-Fx", "ENABLE_KAUTH:BOOL=ON", "build/CMakeCache.txt")
+    run("./check-ktexteditor")
+    run("readelf", "-d", "build/bin/libKF6TextEditor.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6TextEditor/KF6TextEditorConfig.cmake"))
+    run("test", "-x", string-append(pkgdir(), "/usr/lib/libexec/kf6/kauth/kauth_ktexteditor_helper"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/polkit-1/actions/org.kde.ktexteditor6.katetextbuffer.policy"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/ktexteditor"))
+    run("cp", "-R", "ktexteditor-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/ktexteditor/"))
+  })
