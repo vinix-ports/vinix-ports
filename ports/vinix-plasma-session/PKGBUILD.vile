@@ -1,0 +1,30 @@
+defpkgbuild(vinix-plasma-session,
+  #:pkgname, "vinix-plasma-session",
+  #:pkgver, "0.1.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix account-manager launcher for an authenticated Plasma Xorg session",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/vinix-ports/vinix-ports",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["plasma-desktop>=6.7.6-1", "plasma-workspace>=6.7.6-1", "kwin-x11>=6.7.6-1",
+              "vinix-desktop>=20261202.4+7598ea62-1", "vinix-x11>=0.1.0-2", "vinix-release-x11",
+              "xauth", "dbus", "font-dejavu", "breeze>=6.7.6-1", "breeze-icons>=6.32.0-1",
+              "plasma-integration>=6.7.6-1", "qqc2-desktop-style>=6.32.0-1", "libx11"],
+  #:makedepends, ["linux-headers", "xorgproto"],
+  #:source, ["main.v", "https://raw.githubusercontent.com/vinix-ports/vinix/7598ea62a471958c705b7aca231b4b9837b8693f/LICENSE"],
+  #:sha256sums, ["523b6f657d9fb7f3f72c341b70f02039a88afb95bf4c829a2ec02ee14ebe675a",
+                 "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"],
+  #:build, fn() {
+    run("v", "-enable-globals", "-d", "no_backtrace", "-cc", "vinix-cc", "-gc", "none",
+        "-o", "vinix-plasma-session", "main.v")
+  },
+  #:check, fn() {
+    ; Entry-point checks do not qualify the native seat, greeter or full desktop.
+    run("vinix-run", "./vinix-plasma-session", "--version")
+    run("vinix-run", "./vinix-plasma-session", "--help")
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "vinix-plasma-session", string-append(pkgdir(), "/usr/bin/vinix-plasma-session"))
+    run("install", "-Dm644", "LICENSE", string-append(pkgdir(), "/usr/share/licenses/vinix-plasma-session/LICENSE"))
+  })
