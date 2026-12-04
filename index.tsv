@@ -237,9 +237,11 @@ pkgconf	vinix-ports/pkgconf	2.3.0-2
 plasma-activities	vinix-ports/plasma-activities	6.7.6-1
 plasma-wayland-protocols	vinix-ports/plasma-wayland-protocols	1.23.0-1
 qca	vinix-ports/qca	2.3.12-2
+qcoro	vinix-ports/qcoro	0.13.0-1
 qt6-qt5compat	vinix-ports/qt6-qt5compat	6.12.1-1
 qt6-qtbase	vinix-ports/qt6-qtbase	6.12.1-2
 qt6-qtdeclarative	vinix-ports/qt6-qtdeclarative	6.12.1-2
+qt6-qtpositioning	vinix-ports/qt6-qtpositioning	6.12.1-1
 qt6-qtsensors	vinix-ports/qt6-qtsensors	6.12.1-1
 qt6-qtserialport	vinix-ports/qt6-qtserialport	6.12.1-1
 qt6-qtshadertools	vinix-ports/qt6-qtshadertools	6.12.1-2
