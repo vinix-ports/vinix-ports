@@ -74,6 +74,7 @@ iso-codes	vinix-ports/iso-codes	4.20.1-2
 jansson	vinix-ports/jansson	2.14-1
 javascriptcoreglib	vinix-ports/javascriptcoreglib	2.54.4-1
 karchive	vinix-ports/karchive	6.32.0-2
+kbookmarks	vinix-ports/kbookmarks	6.32.0-1
 kcodecs	vinix-ports/kcodecs	6.32.0-2
 kcolorscheme	vinix-ports/kcolorscheme	6.32.0-1
 kcompletion	vinix-ports/kcompletion	6.32.0-1
