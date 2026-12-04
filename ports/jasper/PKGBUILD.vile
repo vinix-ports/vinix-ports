@@ -1,0 +1,29 @@
+defpkgbuild(jasper,
+  #:pkgname, "jasper",
+  #:pkgver, "4.2.8",
+  #:pkgrel, 1,
+  #:pkgdesc, "JPEG 2000 image codec and conversion tools",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://jasper-software.github.io/jasper/",
+  #:license, "JasPer-2.0",
+  #:depends, ["musl", "libjpeg-turbo"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/jasper-software/jasper/releases/download/version-4.2.8/jasper-4.2.8.tar.gz", "check.v"],
+  #:sha256sums, ["98058a94fbff57ec6e31dcaec37290589de0ba6f47c966f92654681a56c71fae", "775629669b8127393bfe8792a4b8d65ec0a93d99f4b3abc44028bb0b2cab192a"],
+  #:build, fn() {
+    run("vinix-cmake", "jasper-4.2.8", "build", "-DJAS_ENABLE_SHARED=ON", "-DJAS_PACKAGING=ON",
+        "-DJAS_ENABLE_CMAKE_PACKAGE_CONFIG=ON", "-DJAS_ENABLE_PROGRAMS=ON", "-DJAS_ENABLE_CXX=ON",
+        "-DJAS_ENABLE_LIBJPEG=ON", "-DJAS_ENABLE_LIBHEIF=OFF", "-DJAS_ENABLE_OPENGL=OFF",
+        "-DJAS_ENABLE_DOC=OFF", "-DJAS_ENABLE_LATEX=OFF", "-DJAS_ENABLE_MULTITHREADING_SUPPORT=ON",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-jasper", "check.v")
+  },
+  #:check, fn() { run("./check-jasper") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libjasper.so"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/jasper"))
+    run("install", "-Dm644", "jasper-4.2.8/LICENSE.txt", string-append(pkgdir(), "/usr/share/licenses/jasper/LICENSE.txt"))
+  })
