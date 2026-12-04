@@ -29,8 +29,8 @@ defpkgbuild(qt6-qttools,
     run("cmake", "--build", "build", "--parallel", "2")
   },
   #:check, fn() {
-    run("vinix-run", "--library-path", "build/lib", "build/bin/lrelease", "-version")
-    run("vinix-run", "--library-path", "build/lib", "build/bin/qtplugininfo", "--help")
+    run("vinix-run", "--library-path", "build/lib", "build/lib/qt6/bin/lrelease", "-version")
+    run("vinix-run", "--library-path", "build/lib", "build/lib/qt6/bin/qtplugininfo", "--help")
     run("readelf", "-d", "build/lib/libQt6UiTools.so")
     run("sh", "-ec", "LC_ALL=C readelf --program-headers --wide \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/lib/libQt6UiTools.so")
     run("readelf", "-d", "build/lib/libQt6Designer.so")
