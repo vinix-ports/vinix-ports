@@ -11,7 +11,7 @@ defpkgbuild(ktextwidgets,
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
   #:checkdepends, ["font-dejavu"],
   #:source, ["https://download.kde.org/stable/frameworks/6.32/ktextwidgets-6.32.0.tar.xz", "check.v"],
-  #:sha256sums, ["7d8bf911d600bd695d2c9a9bdd0ff26e40092195aa18926adf89aef46a330e84", "b034c0ad3c609672c984f0cbd42a828d86ed6ae895b98bc4852203ae6d5c7921"],
+  #:sha256sums, ["7d8bf911d600bd695d2c9a9bdd0ff26e40092195aa18926adf89aef46a330e84", "22b2294afa78b03ca7bdd704406e0397a52902465ce336522a90b3c3054c34c9"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     if not(string?(qt)) { error("KTextWidgets requires matching Qt host tools") }
