@@ -87,6 +87,7 @@ jansson	vinix-ports/jansson	2.14-1
 jasper	vinix-ports/jasper	4.2.8-1
 javascriptcoreglib	vinix-ports/javascriptcoreglib	2.54.4-1
 karchive	vinix-ports/karchive	6.32.0-2
+kauth	vinix-ports/kauth	6.32.0-1
 kbookmarks	vinix-ports/kbookmarks	6.32.0-1
 kcmutils	vinix-ports/kcmutils	6.32.0-1
 kcodecs	vinix-ports/kcodecs	6.32.0-2
@@ -260,6 +261,7 @@ netbase	vinix-ports/netbase	6.4-1
 nettle	vinix-ports/nettle	3.10.2-2
 nghttp2	vinix-ports/nghttp2	1.69.0-1
 npth	vinix-ports/npth	1.6-1
+openjpeg	vinix-ports/openjpeg	2.5.4-1
 openssh-client	vinix-ports/openssh-client	9.9p2-1
 openssh-server	vinix-ports/openssh-server	10.6p2-1
 openssl	vinix-ports/openssl	3.5.9-6
