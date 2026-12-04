@@ -29,7 +29,9 @@ fn verify(name string, version string, raw string, ring string, work string) ! {
 		'isDraft,tagName,assets,body', '--jq',
 		'{draft:.isDraft,tag_name:.tagName,assets:.assets,body:.body}'])!
 	release := json2.decode[Release](metadata)!
-	portlib.require(release.tag_name == version && release.assets.len == 4,
+	shared := release.assets.any(it.name == '${name}-${version}-any.pkg.tar.zst')
+	arches := if shared { ['any'] } else { ['x86_64', 'aarch64'] }
+	portlib.require(release.tag_name == version && release.assets.len == arches.len * 2,
 		'unexpected release tag or asset count')!
 	origins := release.body.split_into_lines().filter(it.starts_with('Ports commit: '))
 	portlib.require(origins.len == 1, 'release must identify its ports source revision')!
@@ -43,7 +45,7 @@ fn verify(name string, version string, raw string, ring string, work string) ! {
 	os.mkdir_all(work)!
 	os.write_file(work + '/release.json', metadata)!
 	mut receipts := []string{}
-	for arch in ['x86_64', 'aarch64'] {
+	for arch in arches {
 		filename := '${name}-${version}-${arch}.pkg.tar.zst'
 		original := os.join_path(raw, arch, name, filename)
 		digest := portlib.sha(original)!
