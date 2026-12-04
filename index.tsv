@@ -274,6 +274,7 @@ plasma-activities	vinix-ports/plasma-activities	6.7.6-1
 plasma-activities-stats	vinix-ports/plasma-activities-stats	6.7.6-1
 plasma-wayland-protocols	vinix-ports/plasma-wayland-protocols	1.23.0-1
 polkit	vinix-ports/polkit	128-1
+polkit-qt6	vinix-ports/polkit-qt6	0.201.1-1
 prison	vinix-ports/prison	6.32.0-1
 qca	vinix-ports/qca	2.3.12-2
 qcoro	vinix-ports/qcoro	0.13.0-1
