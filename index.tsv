@@ -3,6 +3,7 @@ package	repository	tag
 acl	vinix-ports/acl	2.3.2-1
 alsa-lib	vinix-ports/alsa-lib	1.2.15.3-1
 argp-standalone	vinix-ports/argp-standalone	1.5.0-1
+ark	vinix-ports/ark	26.08.3-1
 at-spi2-core	vinix-ports/at-spi2-core	2.58.3-1
 attica	vinix-ports/attica	6.32.0-1
 attr	vinix-ports/attr	2.5.2-3
