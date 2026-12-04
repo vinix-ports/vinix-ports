@@ -45,7 +45,7 @@ defpkgbuild(plasma-desktop,
         "-DCMAKE_DISABLE_FIND_PACKAGE_AccountsQt6=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_KAccounts6=ON",
         "-DKDE_INSTALL_LIBEXECDIR=libexec", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
         "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
-    run("cmake", "--build", "build", "--parallel", "2")
+    run("env", string-append("CCACHE_BASEDIR=", srcdir()), "cmake", "--build", "build", "--parallel", "2")
   },
   #:check, fn() {
     run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/bin", "build/bin/knetattach", "--version")

@@ -113,3 +113,41 @@
  if [ -f "@CMAKE_CURRENT_BINARY_DIR@/plasmax11-dev6.desktop" ]; then
    sudo install --mode=644 -D @CMAKE_CURRENT_BINARY_DIR@/plasmax11-dev6.desktop --target-directory=/usr/local/share/xsessions
  fi
+--- a/components/keyboardlayout/CMakeLists.txt
++++ b/components/keyboardlayout/CMakeLists.txt
+@@ -4,15 +4,20 @@
+         PROPERTIES INCLUDE layoutnames.h)
+
+ qt_add_dbus_interface(keyboardlayoutplugin_SRCS "org.kde.KeyboardLayouts.xml" keyboard_layout_interface)
+-qt_add_dbus_interface(keyboardlayoutplugin_SRCS "${KWIN_VIRTUALKEYBOARD_INTERFACE}" virtualkeyboard_interface)
++if (WITH_WAYLAND_SESSION)
++    qt_add_dbus_interface(keyboardlayoutplugin_SRCS "${KWIN_VIRTUALKEYBOARD_INTERFACE}" virtualkeyboard_interface)
++endif()
+
+ target_sources(keyboardlayoutplugin PRIVATE
+     keyboardlayout.cpp keyboardlayout.h
+     layoutnames.cpp layoutnames.h
+-    virtualkeyboard.cpp virtualkeyboard.h
+     ${keyboardlayoutplugin_SRCS}
+ )
+
++if (WITH_WAYLAND_SESSION)
++    target_sources(keyboardlayoutplugin PRIVATE virtualkeyboard.cpp virtualkeyboard.h)
++endif()
++
+ ecm_qt_declare_logging_category(keyboardlayoutplugin HEADER debug.h
+     IDENTIFIER KEYBOARD_LAYOUT
+     CATEGORY_NAME kde.keyboardlayout
+--- a/applets/CMakeLists.txt
++++ b/applets/CMakeLists.txt
+@@ -1,7 +1,9 @@
+ add_subdirectory(activitybar)
+ add_subdirectory(icon)
+ add_subdirectory(analog-clock)
+-add_subdirectory(manage-inputmethod)
++if (WITH_WAYLAND_SESSION)
++    add_subdirectory(manage-inputmethod)
++endif()
+ add_subdirectory(appmenu)
+ if (KSysGuard_FOUND)
+     add_subdirectory(systemmonitor)

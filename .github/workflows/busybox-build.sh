@@ -26,6 +26,10 @@ if [[ "$package_set" =~ ^llvm(17|18|19|20|21|22|23)$ ]]; then
   # Fixed paths let a saved object tree retain its exact sysroot and tool paths.
   work="$RUNNER_TEMP/llvm-build-$package_set"
   [[ ! -e "$work" ]]
+elif [[ "$package_set" == plasma-workspace || "$package_set" == plasma-desktop ]]; then
+  # Keep SDK paths stable so compiler-cache entries survive separate runs.
+  work="$RUNNER_TEMP/kde-build-$package_set"
+  [[ ! -e "$work" ]]
 else
   work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 fi

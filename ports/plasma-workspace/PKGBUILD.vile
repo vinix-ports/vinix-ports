@@ -34,7 +34,7 @@ defpkgbuild(plasma-workspace,
   #:source, ["https://download.kde.org/stable/plasma/6.7.6/plasma-workspace-6.7.6.tar.xz",
              "x11-session-options.patch", "check.v"],
   #:sha256sums, ["0ba0ec5228000273adeeabb92a8d6c7766f995829f984336aa0345430d372784",
-                 "a4d35ee9762dcd31723c266b2e6243be27479347d0cda87ff4d691748c15390a", "09f14fc2944b90a0453ec06320af07f67a9a7977f617eff73aa9c0a53c93a2a7"],
+                 "e06b7799f62cd548cdfa04105821a12073ceba0880bc26492473f462e1a17598", "09f14fc2944b90a0453ec06320af07f67a9a7977f617eff73aa9c0a53c93a2a7"],
   #:prepare, fn() {
     run("patch", "--batch", "--fuzz=0", "-p1", "-d", "plasma-workspace-6.7.6", "-i", "../x11-session-options.patch")
   },
@@ -54,7 +54,7 @@ defpkgbuild(plasma-workspace,
         "-DCMAKE_DISABLE_FIND_PACKAGE_AppStreamQt=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6DocTools=ON",
         "-DKDE_INSTALL_LIBEXECDIR=libexec", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
         "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
-    run("cmake", "--build", "build", "--parallel", "2")
+    run("env", string-append("CCACHE_BASEDIR=", srcdir()), "cmake", "--build", "build", "--parallel", "2")
     run("v", "-cc", "gcc", "-gc", "none", "-o", "check-workspace", "check.v")
   },
   #:check, fn() { run("./check-workspace") },

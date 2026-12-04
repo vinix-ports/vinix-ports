@@ -431,6 +431,9 @@ jobs:
               grep -Eq '^  #:makedepends, \[.*"gcc"' "ports/$PACKAGE_SET/PKGBUILD.vile"; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends g++-14
           fi
+          if [[ "$PACKAGE_SET" == plasma-workspace || "$PACKAGE_SET" == plasma-desktop ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends ccache
+          fi
           if [[ "$PACKAGE_SET" == shared-mime-info ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends shared-mime-info
           fi
@@ -875,6 +878,15 @@ jobs:
           path: ${{ runner.temp }}/sonnet-host/
           key: ubuntu-24.04-sonnet-host-${{ matrix.arch }}-${{ hashFiles('tools/sonnet-host.v', '.github/workflows/qt-host-tools.sh') }}
 
+      - name: Restore Plasma compiler objects
+        if: matrix.package_set == 'plasma-workspace' || matrix.package_set == 'plasma-desktop'
+        id: plasma-objects
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/kde-ccache/
+          key: plasma-objects-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.package_set }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: plasma-objects-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.package_set }}-
+
       - name: Build the selected packages
         id: package-build
         if: inputs.package_set != 'host-tools'
@@ -883,7 +895,27 @@ jobs:
           PROFILE_CANDIDATES: ${{ inputs.profile_candidates }}
           REQUESTED_PACKAGE_SET: ${{ inputs.package_set }}
           LLVM_RECOVERY_ARCHIVE: ${{ inputs.llvm_resume_run && startsWith(matrix.package_set, 'llvm') && format('{0}/llvm-recovery/llvm-build-state.tar', runner.temp) || '' }}
+          CMAKE_C_COMPILER_LAUNCHER: ${{ (matrix.package_set == 'plasma-workspace' || matrix.package_set == 'plasma-desktop') && 'ccache' || '' }}
+          CMAKE_CXX_COMPILER_LAUNCHER: ${{ (matrix.package_set == 'plasma-workspace' || matrix.package_set == 'plasma-desktop') && 'ccache' || '' }}
+          CCACHE_DIR: ${{ runner.temp }}/kde-ccache
+          CCACHE_MAXSIZE: 1G
+          CCACHE_COMPILERTYPE: gcc
+          CCACHE_COMPILERCHECK: content
+          CCACHE_EXTRAFILES: /usr/bin/gcc-14:/usr/bin/g++-14
         run: bash .github/workflows/busybox-build.sh "$PACKAGE_SET"
+
+      - name: Report Plasma compiler reuse
+        if: ${{ !cancelled() && (matrix.package_set == 'plasma-workspace' || matrix.package_set == 'plasma-desktop') }}
+        env:
+          CCACHE_DIR: ${{ runner.temp }}/kde-ccache
+        run: ccache --show-stats
+
+      - name: Preserve Plasma compiler objects after successful and failed builds
+        if: ${{ !cancelled() && steps.plasma-objects.outputs.cache-primary-key != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/kde-ccache/
+          key: ${{ steps.plasma-objects.outputs.cache-primary-key }}
 
       - name: Save the checked Sonnet language model generator
         if: ${{ !cancelled() && matrix.package_set == 'sonnet' && steps.sonnet-host.outputs.cache-hit != 'true' && steps.package-build.outputs.sonnet_host_ready == 'true' }}
