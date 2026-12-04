@@ -29,7 +29,7 @@ fn compile_bridge(source string, name string, binary string, arch string) ! {
 	if name == 'xinputcore' {
 		// Link the actual generated implementation into the terminal check;
 		// Rename its entry and module initializer to avoid the check's runtime.
-		run('vinix-cc', [...cc, '-Dmain=vinix_xinput_program_main',
+		run('vinix-cc', [...cc, '-g', '-Dmain=vinix_xinput_program_main',
 			'-D_vinit=vinix_xinput_program_vinit', '-c', '-o', 'vinix-xinput-check.o'])!
 	}
 	cc << libs
@@ -63,7 +63,7 @@ fn build() ! {
 	}
 	compile_bridge(source, 'xinputcore', 'vinix-xinput', arch)!
 	compile_bridge(source, 'winehost', 'vinix-wine-host', arch)!
-	run('v', ['-cc', 'vinix-cc', '-gc', 'none', '-d', 'no_backtrace', '-ldflags',
+	run('v', ['-cc', 'vinix-cc', '-gc', 'none', '-g', '-d', 'no_backtrace', '-ldflags',
 		os.abs_path('vinix-xinput-check.o') + ' -lXtst -lX11 -lXext -lxcb', '-o',
 		'check-inherited-console', 'check-inherited.v'])!
 	script := os.read_file(os.join_path(source, 'scripts', 'build-x11-aarch64.sh'))!
