@@ -225,7 +225,7 @@ libyaml	vinix-ports/libyaml	0.2.7-1
 libzip	vinix-ports/libzip	1.12.1-1
 limine	vinix-ports/limine	12.9.3-2
 linux-headers	vinix-ports/linux-headers	6.6-1
-linux-pam	vinix-ports/linux-pam	1.7.4-1
+linux-pam	vinix-ports/linux-pam	1.7.4-2
 llvm17	vinix-ports/llvm17	17.0.6-1
 llvm17-dev	vinix-ports/llvm17-dev	17.0.6-1
 llvm17-libs	vinix-ports/llvm17-libs	17.0.6-2
