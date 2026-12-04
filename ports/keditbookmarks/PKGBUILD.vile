@@ -11,7 +11,7 @@ defpkgbuild(keditbookmarks,
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "kdoctools>=6.32.0-1"],
   #:checkdepends, ["font-dejavu"],
   #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/keditbookmarks-26.08.3.tar.xz", "check.v"],
-  #:sha256sums, ["20897d43157deb6d7baa46cac3ea85757b685e25d97b0e2063e18c466bcfdf4a", "b2129c27f50d19880482e7bada6baa9bb3558dd3a518ef670e9f33cd2ad0acc2"],
+  #:sha256sums, ["20897d43157deb6d7baa46cac3ea85757b685e25d97b0e2063e18c466bcfdf4a", "7a1a594259e3d24a573c6c70b22ab31f0ef51a48e97f81bd39e21593fed0223d"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     docs := get-environment-variable("KDOCTOOLS_HOST_PATH")

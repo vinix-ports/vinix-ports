@@ -11,7 +11,7 @@ defpkgbuild(kdf,
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "kdoctools>=6.32.0-1"],
   #:checkdepends, ["font-dejavu"],
   #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/kdf-26.08.3.tar.xz", "check.v"],
-  #:sha256sums, ["7a72a2a79d57d6aa75cae58548db10a54f0bf46ea08b5dea2c9a7edfc8ff7d6f", "08213a76d8030859319296d26c152bd38cddbef59b846466e84feb26d6c40f1b"],
+  #:sha256sums, ["7a72a2a79d57d6aa75cae58548db10a54f0bf46ea08b5dea2c9a7edfc8ff7d6f", "40422966c8771cfc15834a82cf86fbc6232b1c4780f4fab3471ef7b3e5c25f6c"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     docs := get-environment-variable("KDOCTOOLS_HOST_PATH")

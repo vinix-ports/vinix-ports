@@ -14,12 +14,18 @@ fn main() {
 	os.setenv('XDG_DATA_DIRS', root + '/usr/share', true)
 	os.setenv('QT_QPA_PLATFORM', 'offscreen', true)
 	os.setenv('QT_QPA_FONTDIR', root + '/usr/share/fonts/dejavu', true)
-	version := os.exec(['timeout', '30s', 'dbus-run-session', '--', 'vinix-run', '--library-path',
-		'build/bin', 'build/bin/' + name, '--version'])
-	print(version.output)
-	assert version.exit_code == 0 && version.output.contains('26.08.3'), 'actual application version check failed'
+	// Upstream registers its CLI options before setting the application version.
+	// Its supported --help and --author options still exercise the real program.
 	help := os.exec(['timeout', '30s', 'dbus-run-session', '--', 'vinix-run', '--library-path',
 		'build/bin', 'build/bin/' + name, '--help'])
 	print(help.output)
 	assert help.exit_code == 0 && help.output.contains('--help'), 'actual application help check failed'
+	author := os.exec(['timeout', '30s', 'dbus-run-session', '--', 'vinix-run', '--library-path',
+		'build/bin', 'build/bin/' + name, '--author'])
+	print(author.output)
+	assert author.exit_code == 0 && author.output.contains('Michael Kropfberger'), 'actual author option failed'
+	tray := os.exec(['timeout', '30s', 'dbus-run-session', '--', 'vinix-run', '--library-path',
+		'build/bin', 'build/bin/kwikdisk', '--help'])
+	print(tray.output)
+	assert tray.exit_code == 0 && tray.output.contains('--help'), 'actual tray application help failed'
 }

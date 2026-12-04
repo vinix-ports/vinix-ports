@@ -23,7 +23,7 @@ fn main() {
 	print(help.output)
 	assert help.exit_code == 0 && help.output.contains('--help'), 'actual application help check failed'
 	result := os.exec(['timeout', '120s', 'dbus-run-session', '--', 'vinix-run', '--library-path',
-		'build/bin', 'build/src/kbookmarkmodel/tests/kbookmarkmodeltest'])
+		'build/bin', 'build/bin/kbookmarkmodeltest'])
 	print(result.output)
 	assert result.exit_code == 0 && result.output.contains('PASS   :') && result.output.contains('Totals:') && result.output.contains('0 failed, 0 skipped'), 'upstream bookmark model tests failed'
 }
