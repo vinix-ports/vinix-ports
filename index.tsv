@@ -25,9 +25,9 @@ cairo	vinix-ports/cairo	1.18.4-1
 curl	vinix-ports/curl	8.14.1-1
 dbus	vinix-ports/dbus	1.16.4-1
 dbus-glib	vinix-ports/dbus-glib	0.116-1
+desktop-file-utils	vinix-ports/desktop-file-utils	0.28-1
 docbook-xml	vinix-ports/docbook-xml	4.5-1
 docbook-xsl-nons	vinix-ports/docbook-xsl-nons	1.79.2-1
-desktop-file-utils	vinix-ports/desktop-file-utils	0.28-1
 duktape	vinix-ports/duktape	2.7.0-1
 elementary-xfce-icon-theme	vinix-ports/elementary-xfce-icon-theme	0.23-1
 elfutils	vinix-ports/elfutils	0.191-1
@@ -88,8 +88,8 @@ kconfigwidgets	vinix-ports/kconfigwidgets	6.32.0-1
 kcoreaddons	vinix-ports/kcoreaddons	6.32.0-1
 kcrash	vinix-ports/kcrash	6.32.0-1
 kdbusaddons	vinix-ports/kdbusaddons	6.32.0-2
-kdecoration	vinix-ports/kdecoration	6.7.6-1
 kdeclarative	vinix-ports/kdeclarative	6.32.0-1
+kdecoration	vinix-ports/kdecoration	6.7.6-1
 kded	vinix-ports/kded	6.32.0-1
 kdoctools	vinix-ports/kdoctools	6.32.0-1
 kglobalaccel	vinix-ports/kglobalaccel	6.32.0-1
@@ -104,6 +104,7 @@ kirigami	vinix-ports/kirigami	6.32.0-1
 kitemmodels	vinix-ports/kitemmodels	6.32.0-1
 kitemviews	vinix-ports/kitemviews	6.32.0-2
 kjobwidgets	vinix-ports/kjobwidgets	6.32.0-1
+knewstuff	vinix-ports/knewstuff	6.32.0-1
 knighttime	vinix-ports/knighttime	6.7.6-1
 knotifications	vinix-ports/knotifications	6.32.0-1
 kpackage	vinix-ports/kpackage	6.32.0-1
@@ -187,7 +188,6 @@ libxinerama	vinix-ports/libxinerama	1.1.6-1
 libxkbcommon	vinix-ports/libxkbcommon	1.13.2-1
 libxkbfile	vinix-ports/libxkbfile	1.1.3-1
 libxml2	vinix-ports/libxml2	2.13.9-1
-libxslt	vinix-ports/libxslt	1.1.43-1
 libxmu	vinix-ports/libxmu	1.2.1-1
 libxpm	vinix-ports/libxpm	3.5.19-1
 libxpresent	vinix-ports/libxpresent	1.0.2-1
@@ -196,6 +196,7 @@ libxrender	vinix-ports/libxrender	0.9.11-1
 libxres	vinix-ports/libxres	1.2.3-1
 libxscrnsaver	vinix-ports/libxscrnsaver	1.2.5-1
 libxshmfence	vinix-ports/libxshmfence	1.3.2-2
+libxslt	vinix-ports/libxslt	1.1.43-1
 libxt	vinix-ports/libxt	1.3.1-1
 libxtst	vinix-ports/libxtst	1.2.5-2
 libxv	vinix-ports/libxv	1.0.12-1
@@ -262,6 +263,7 @@ scanelf	vinix-ports/scanelf	1.3.8-1
 sdl2	vinix-ports/sdl2	2.32.10-1
 shared-mime-info	vinix-ports/shared-mime-info	2.4-1
 solid	vinix-ports/solid	6.32.0-1
+sonnet	vinix-ports/sonnet	6.32.0-1
 spirv-headers	vinix-ports/spirv-headers	1.3.296.0-1
 spirv-tools	vinix-ports/spirv-tools	1.3.296.0-1
 sqlite	vinix-ports/sqlite	3.48.0-1
