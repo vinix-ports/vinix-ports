@@ -1,0 +1,18 @@
+--- a/ConfigureChecks.cmake
++++ b/ConfigureChecks.cmake
+@@ -1,6 +1,15 @@
+ set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules ${CMAKE_MODULE_PATH} )
+ 
+ pkg_get_variable(XKBDIR xkeyboard-config xkb_base)
++# xkeyboard-config can include pc_sysrootdir in xkb_base already. Keep the
++# runtime location guest-absolute and apply CMAKE_SYSROOT only to the check.
++if (CMAKE_CROSSCOMPILING AND CMAKE_SYSROOT)
++    string(FIND "${XKBDIR}" "${CMAKE_SYSROOT}/" _xkb_sysroot_prefix)
++    if (_xkb_sysroot_prefix EQUAL 0)
++        file(RELATIVE_PATH XKBDIR "${CMAKE_SYSROOT}" "${XKBDIR}")
++        string(PREPEND XKBDIR "/")
++    endif()
++endif()
+ if (NOT XKBDIR)
+     message(FATAL_ERROR "Couldn't find xkb_base using pkg-config: is xkeyboard-config installed?")
+ elseif (CMAKE_CROSSCOMPILING)
