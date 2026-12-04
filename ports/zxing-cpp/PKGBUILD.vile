@@ -9,9 +9,12 @@ defpkgbuild(zxing-cpp,
   #:license, "Apache-2.0",
   #:depends, ["gcc-libs>=14.2.0-5"],
   #:makedepends, ["gcc", "linux-headers"],
-  #:source, ["zxing-cpp-2.3.0.tar.gz::https://github.com/zxing-cpp/zxing-cpp/archive/refs/tags/v2.3.0.tar.gz", "prepare.v", "roundtrip.v"],
-  #:sha256sums, ["64e4139103fdbc57752698ee15b5f0b0f7af9a0331ecbdc492047e0772c417ba", "07e91b3593122ed603777999c1c5824dcab7a1d5f96cf8eb4a695880e986cdd1", "c0e1203654f3567ad51b432806c29504e8586a749098f89b0d0ee2a30fdee091"],
+  #:source, ["zxing-cpp-2.3.0.tar.gz::https://github.com/zxing-cpp/zxing-cpp/archive/refs/tags/v2.3.0.tar.gz", "zint-7a9fdd6cd00cd5bfd0082705d934c13ef84f25e1.tar.gz::https://codeload.github.com/zint/zint/tar.gz/7a9fdd6cd00cd5bfd0082705d934c13ef84f25e1", "prepare.v", "roundtrip.v"],
+  #:sha256sums, ["64e4139103fdbc57752698ee15b5f0b0f7af9a0331ecbdc492047e0772c417ba", "f433274a5ee962030645f338b11875c14bba7d488e559e7687dea492c3d41652", "07e91b3593122ed603777999c1c5824dcab7a1d5f96cf8eb4a695880e986cdd1", "c0e1203654f3567ad51b432806c29504e8586a749098f89b0d0ee2a30fdee091"],
   #:prepare, fn() {
+    ; The release tarball preserves libzint symlinks but omits the submodule.
+    ; Freeze precisely the upstream gitlink rather than downloading a branch.
+    run("cp", "-a", "zint-7a9fdd6cd00cd5bfd0082705d934c13ef84f25e1/.", "zxing-cpp-2.3.0/zint/")
     run("v", "-cc", "gcc", "-gc", "none", "run", "prepare.v")
   },
   #:build, fn() {
