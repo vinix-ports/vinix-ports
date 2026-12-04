@@ -405,7 +405,7 @@ fn main() {
 		exit(2)
 	}
 	if os.args.len > 2 {
-		eprintln('usage: qt-widgets-guest [--quick-software|--quick-opengl|--quick-opengl-basic]')
+		eprintln('usage: qt-widgets-guest [--quick-software|--quick-opengl|--quick-opengl-basic|--quick-opengl-no-vsync]')
 		exit(2)
 	}
 	mode := if os.args.len == 1 { '' } else { os.args[1] }
@@ -413,13 +413,19 @@ fn main() {
 		os.setenv('QSG_RENDER_LOOP', 'basic', true)
 		println('VINIX QT REQUESTED BASIC RENDER LOOP')
 	}
+	if mode == '--quick-opengl-no-vsync' {
+		os.setenv('QSG_NO_VSYNC', '1', true)
+		os.setenv('vblank_mode', '0', true)
+		println('VINIX QT REQUESTED OPENGL WITHOUT VBLANK WAITING')
+	}
 	demo := match mode {
 		'' { Demo.widgets }
 		'--quick-software' { Demo.quick_software }
 		'--quick-opengl' { Demo.quick_opengl }
 		'--quick-opengl-basic' { Demo.quick_opengl }
+		'--quick-opengl-no-vsync' { Demo.quick_opengl }
 		else {
-			eprintln('usage: qt-widgets-guest [--quick-software|--quick-opengl|--quick-opengl-basic]')
+			eprintln('usage: qt-widgets-guest [--quick-software|--quick-opengl|--quick-opengl-basic|--quick-opengl-no-vsync]')
 			exit(2)
 		}
 	}

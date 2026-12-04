@@ -57,7 +57,9 @@ fn recheck(base string, root string, fixture string, output string, payload []st
 	checked(['xorriso', '-as', 'mkisofs', '-R', '-r', '-b', 'boot/limine-bios-cd.bin', '-no-emul-boot',
 		'-boot-load-size', '4', '-boot-info-table', '-o', iso, os.join_path(output, 'image')], output)!
 	log := os.join_path(output, 'serial.log')
-	checked(['timeout', '360s', 'qemu-system-x86_64', '-machine', 'q35', '-vga', 'std', '-cdrom',
+	// BIOS loading of the complete diagnostic SDK can take over six minutes.
+	// This bounds boot time; the in-guest rendering assertions keep their own deadlines.
+	checked(['timeout', '600s', 'qemu-system-x86_64', '-machine', 'q35', '-vga', 'std', '-cdrom',
 		iso, '-boot', 'd', '-accel', 'kvm', '-cpu', 'host', '-m', '4096', '-smp', '2', '-nic',
 		'none', '-display', 'none', '-monitor', 'none', '-serial', 'file:' + log, '-no-reboot'], output)!
 	if 'VPAC FIXTURE GUEST PASS' !in os.read_lines(log)!.map(it.trim_space()) {
