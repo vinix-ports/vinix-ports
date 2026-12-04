@@ -13,6 +13,7 @@ import time
 #include <linux/fb.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <unistd.h>
 #flag -lX11
 #flag -lXtst
 
@@ -188,15 +189,22 @@ fn displayed_pixel(x int, y int) !u32 {
 }
 
 fn proc_excerpt(path string, limit int) {
-	if body := os.read_file(path) {
-		println('VINIX QT TASK FILE ${path}\n' + body[..if body.len < limit {
-			body.len
-		} else {
-			limit
-		}])
-	} else {
-		eprintln('VINIX QT TASK FILE ${path}: ${err}')
+	println('VINIX QT TASK READING ${path}')
+	fd := C.open(path.str, C.O_RDONLY | C.O_CLOEXEC)
+	if fd < 0 {
+		eprintln('VINIX QT TASK FILE ${path}: open failed')
+		return
 	}
+	defer { C.close(fd) }
+	// A procfs file need not have a seekable size or stable EOF. Issue one
+	// bounded read rather than reading a live pseudo-file until EOF.
+	mut buffer := []u8{len: limit}
+	count := int(C.read(fd, buffer.data, usize(limit)))
+	if count < 0 {
+		eprintln('VINIX QT TASK FILE ${path}: read failed')
+		return
+	}
+	println('VINIX QT TASK FILE ${path}\n' + buffer[..count].bytestr())
 }
 
 fn dump_qt_tasks() {
@@ -207,16 +215,22 @@ fn dump_qt_tasks() {
 		name := os.read_file(base + '/comm') or { continue }
 		if name.trim_space() !in ['qml', 'qml6', 'Xorg'] { continue }
 		println('VINIX QT TASK SNAPSHOT BEGIN ${pid} ${name.trim_space()}')
-		proc_excerpt(base + '/maps', 131072)
 		mut tasks := os.ls(base + '/task') or { []string{} }
 		tasks.sort()
 		for i, tid in tasks {
 			if i >= 64 { break }
 			if tid == '' || tid.bytes().any(it < `0` || it > `9`) { continue }
-			for entry in ['comm', 'status', 'syscall', 'user_stack'] {
+			for entry in ['comm', 'status', 'syscall'] {
 				proc_excerpt(base + '/task/' + tid + '/' + entry, 8192)
 			}
 		}
+		// Collect every syscall before requesting remote memory samples.
+		for i, tid in tasks {
+			if i >= 64 { break }
+			if tid == '' || tid.bytes().any(it < `0` || it > `9`) { continue }
+			proc_excerpt(base + '/task/' + tid + '/user_stack', 8192)
+		}
+		if name.trim_space() != 'Xorg' { proc_excerpt(base + '/maps', 131072) }
 		println('VINIX QT TASK SNAPSHOT END ${pid}')
 	}
 }
