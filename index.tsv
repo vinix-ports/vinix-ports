@@ -87,11 +87,13 @@ ki18n	vinix-ports/ki18n	6.32.0-1
 kiconthemes	vinix-ports/kiconthemes	6.32.0-1
 kitemmodels	vinix-ports/kitemmodels	6.32.0-1
 kitemviews	vinix-ports/kitemviews	6.32.0-2
+kjobwidgets	vinix-ports/kjobwidgets	6.32.0-1
 knotifications	vinix-ports/knotifications	6.32.0-1
 kpackage	vinix-ports/kpackage	6.32.0-1
 kservice	vinix-ports/kservice	6.32.0-1
 kwidgetsaddons	vinix-ports/kwidgetsaddons	6.32.0-2
 kwindowsystem	vinix-ports/kwindowsystem	6.32.0-1
+kxmlgui	vinix-ports/kxmlgui	6.32.0-1
 lcms2	vinix-ports/lcms2	2.19.1-1
 libarchive	vinix-ports/libarchive	3.8.11-1
 libass	vinix-ports/libass	0.17.5-1
