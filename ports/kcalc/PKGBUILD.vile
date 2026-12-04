@@ -1,0 +1,37 @@
+defpkgbuild(kcalc,
+  #:pkgname, "kcalc",
+  #:pkgver, "26.08.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE scientific calculator with arbitrary precision arithmetic",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/utilities/kcalc",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "dbus", "gmp>=6.3.0-3", "mpfr>=4.2.1-6", "mpc>=1.3.1-4", "kcoreaddons>=6.32.0-1", "kcrash>=6.32.0-1", "kcolorscheme>=6.32.0-1", "kconfig>=6.32.0-1", "kconfigwidgets>=6.32.0-1", "kguiaddons>=6.32.0-1", "ki18n>=6.32.0-1", "kiconthemes>=6.32.0-1", "knotifications>=6.32.0-1", "kxmlgui>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "kdoctools>=6.32.0-1"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/kcalc-26.08.3.tar.xz", "check.v"],
+  #:sha256sums, ["234817c21817d604da78e204bd040027a7dad390bd67ecd38cd819135f6d7736", "a0b8eae9f7c22f474ad6dc8d4fd7c86b9a135c337983fb39ba2c4e4a3626839f"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    docs := get-environment-variable("KDOCTOOLS_HOST_PATH")
+    if not(and(string?(qt), string?(docs))) { error("KDE utilities require matching Qt and documentation host tools") }
+    run("vinix-cmake", "kcalc-26.08.3", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        string-append("-DKDOCTOOLS_TARGETSFILE=", docs, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6DocTools=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_SeleniumWebDriverATSPI=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-app", "check.v")
+  },
+  #:check, fn() { run("./check-app", "kcalc") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kcalc"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/applications/org.kde.kcalc.desktop"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kcalc"))
+    run("cp", "-R", "kcalc-26.08.3/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kcalc/"))
+  })
