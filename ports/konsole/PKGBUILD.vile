@@ -14,9 +14,11 @@ defpkgbuild(konsole,
   #:sha256sums, ["3189d1d048300fbe0628eab001b8ea11bfd6fe4fb6c0bbabc7c5aa0461dad430", "b1438ab3b075e99ad5712f550bc3cd9c7f318ed45f4173d0b7cee9d40b2c2e5f"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
-    if not(string?(qt)) { error("Konsole requires matching Qt, KConfig and documentation host tools") }
+    docs := get-environment-variable("KDOCTOOLS_HOST_PATH")
+    if not(and(string?(qt), string?(docs))) { error("Konsole requires matching Qt, KConfig and documentation host tools") }
     run("vinix-cmake", "konsole-26.08.3", "build", string-append("-DQT_HOST_PATH=", qt),
         string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        string-append("-DKDOCTOOLS_TARGETSFILE=", docs, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
         "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
         "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_SHARED_LIBS=ON",
         "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF", "-DUSE_DBUS=ON", "-DWITH_X11=ON",
