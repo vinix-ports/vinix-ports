@@ -31,7 +31,8 @@ fn failure_evidence(command []string, root string, destination string, output st
 	if os.is_file(recipe) { os.cp(recipe, case_dir + '/PKGBUILD.vile')! }
 	trace := os.exec(['timeout', '60s', 'gdb', '--batch', '-ex', 'set pagination off', '-ex',
 		'set disable-randomization off', '-ex', 'run', '-ex', 'thread apply all bt', '-ex',
-		'info sharedlibrary', '--args', ...command])
+		'info sharedlibrary', '-ex', 'info proc mappings', '-ex', 'info registers', '--args',
+		...command])
 	os.write_file(case_dir + '/backtrace.log', trace.output)!
 	eprintln(trace.output)
 	os.write_file(case_dir + '/backtrace-status.txt', trace.exit_code.str() + '\n')!
