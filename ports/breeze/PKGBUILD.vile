@@ -27,11 +27,11 @@ defpkgbuild(breeze,
     for-each(fn(file) {
       run("readelf", "-d", file)
       run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", file)
-    }, list("build/bin/libbreeze6.so", "build/bin/liborg.kde.breeze.so"))
+    }, list("build/bin/breeze6.so", "build/bin/org.kde.breeze.so"))
   },
   #:package, fn() {
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
-    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/styles/libbreeze6.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/styles/breeze6.so"))
     run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/Breeze/BreezeConfig.cmake"))
     run("test", "-x", string-append(pkgdir(), "/usr/bin/breeze-settings6"))
     run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/breeze"))

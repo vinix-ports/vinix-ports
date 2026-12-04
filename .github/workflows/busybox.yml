@@ -341,6 +341,7 @@ jobs:
       NEEDS_KCONFIG_HOST: ${{ contains(fromJSON('["kconfig","kcompletion","kwallet","kdoctools","kio","kglobalacceld","knighttime","kcmutils","libplasma","breeze"]'), matrix.package_set) }}
       NEEDS_DOC_HOST: ${{ contains(fromJSON('["kdoctools","kio"]'), matrix.package_set) }}
       NEEDS_KCM_HOST: ${{ contains(fromJSON('["kcmutils","breeze"]'), matrix.package_set) }}
+      NEEDS_KPACKAGE_HOST: ${{ contains(fromJSON('["libplasma"]'), matrix.package_set) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

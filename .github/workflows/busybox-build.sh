@@ -615,6 +615,10 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     kcmutils-host "$RUNNER_TEMP/kcmutils-host" "$QT_HOST_PATH" "$VPAC_MAKEPKG_ROOT" "$KF6_HOST_TOOLING"
     printf 'kcmutils_host_ready=true\n' >> "$GITHUB_OUTPUT"
   fi
+  if [[ "${NEEDS_KPACKAGE_HOST:-false}" == true ]]; then
+    v -cc gcc -gc none -o "$work/bin/kpackage-host" tools/kpackage-host.v
+    kpackage-host "$RUNNER_TEMP/kpackage-host" "$VPAC_MAKEPKG_ROOT" "$KF6_HOST_TOOLING"
+  fi
   release_packages=("$package_set")
   if [[ "$package_set" =~ ^llvm(17|18|19|20|21|22|23)$ ]]; then
     # Keep object trees outside vpac's disposable source workspace. Each
