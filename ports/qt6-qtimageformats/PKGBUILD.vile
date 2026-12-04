@@ -11,7 +11,7 @@ defpkgbuild(qt6-qtimageformats,
   #:makedepends, ["gcc", "linux-headers"],
   #:checkdepends, ["font-dejavu"],
   #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtimageformats-everywhere-src-6.12.1.tar.xz", "check.v"],
-  #:sha256sums, ["20a40732228cf0734c5b2335d4a816c1cab97dcdcc6d13073c0b1065e1c6c608", "ff864a94f5a17c766d8487523bae5272a2c35be637d485739e998ebc1f9ae824"],
+  #:sha256sums, ["20a40732228cf0734c5b2335d4a816c1cab97dcdcc6d13073c0b1065e1c6c608", "76b55d4568f7a5cb92879ffdce6d4ceb7d639fcb85504b61a15aa03240e57b4a"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     if not(string?(qt)) { error("Qt ImageFormats requires matching Qt host tools") }
@@ -25,8 +25,8 @@ defpkgbuild(qt6-qtimageformats,
   },
   #:check, fn() {
     run("./check-imageformats")
-    run("readelf", "-d", "build/plugins/imageformats/libqtiff.so")
-    run("readelf", "-d", "build/plugins/imageformats/libqwebp.so")
+    run("readelf", "-d", "build/lib/qt6/plugins/imageformats/libqtiff.so")
+    run("readelf", "-d", "build/lib/qt6/plugins/imageformats/libqwebp.so")
   },
   #:package, fn() {
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
