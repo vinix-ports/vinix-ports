@@ -1,0 +1,36 @@
+defpkgbuild(kstatusnotifieritem,
+  #:pkgname, "kstatusnotifieritem",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE system tray icons with D-Bus status notifier and X11 support",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kstatusnotifieritem",
+  #:license, "LGPL-2.0-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "dbus", "libx11", "kwindowsystem>=6.32.0-2"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kstatusnotifieritem-6.32.0.tar.xz"],
+  #:sha256sums, ["46c9ebf7d5319a2bde9123427edb277b871740f4f79f65e79a382dde7e1891d9"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("KStatusNotifierItem requires matching Qt host tools") }
+    run("vinix-cmake", "kstatusnotifieritem-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DBUILD_PYTHON_BINDINGS=OFF", "-DUSE_DBUS=ON", "-DWITHOUT_X11=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6StatusNotifierItem.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6StatusNotifierItem.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6StatusNotifierItem/KF6StatusNotifierItemConfig.cmake"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kstatusnotifieritem"))
+    run("cp", "-R", "kstatusnotifieritem-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kstatusnotifieritem/"))
+  })

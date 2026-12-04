@@ -1,0 +1,40 @@
+defpkgbuild(kunitconversion,
+  #:pkgname, "kunitconversion",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE physical unit and currency conversion library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kunitconversion",
+  #:license, "LGPL-2.0-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "ki18n>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kunitconversion-6.32.0.tar.xz"],
+  #:sha256sums, ["af5e72a5cf7ee3d036e045441fc84a5e9c142be6d46bd36c1490d1cec5e7ecfd"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("KUnitConversion requires matching Qt host tools") }
+    run("vinix-cmake", "kunitconversion-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF",
+        "-DBUILD_PYTHON_BINDINGS=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/bin", "build/bin/valuetest")
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/bin", "build/bin/categorytest")
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/bin", "build/bin/convertertest")
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/bin", "build/bin/currencytableinittest")
+    run("readelf", "-d", "build/bin/libKF6UnitConversion.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6UnitConversion.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6UnitConversion/KF6UnitConversionConfig.cmake"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kunitconversion"))
+    run("cp", "-R", "kunitconversion-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kunitconversion/"))
+  })
