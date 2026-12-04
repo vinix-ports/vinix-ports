@@ -11,7 +11,7 @@ defpkgbuild(konsole,
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto", "kdoctools>=6.32.0-1"],
   #:checkdepends, ["font-dejavu"],
   #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/konsole-26.08.3.tar.xz", "check.v"],
-  #:sha256sums, ["3189d1d048300fbe0628eab001b8ea11bfd6fe4fb6c0bbabc7c5aa0461dad430", "b1438ab3b075e99ad5712f550bc3cd9c7f318ed45f4173d0b7cee9d40b2c2e5f"],
+  #:sha256sums, ["3189d1d048300fbe0628eab001b8ea11bfd6fe4fb6c0bbabc7c5aa0461dad430", "bc613287e62fcff29d4c8c05698d548b80423fcc4b5e203174e58816ff2c2b58"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     docs := get-environment-variable("KDOCTOOLS_HOST_PATH")

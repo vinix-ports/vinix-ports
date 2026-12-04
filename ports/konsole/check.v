@@ -19,6 +19,6 @@ fn main() {
 	checked('build/bin/konsole', ['--version'], false) or { panic(err) }
 	for name in ['CharacterTest', 'CharacterWidthTest', 'TerminalCharacterDecoderTest', 'ScreenTest',
 		'Vt102EmulationTest'] {
-		checked('build/src/autotests/' + name, [], true) or { panic(err) }
+		checked('build/bin/' + name, [], true) or { panic(err) }
 	}
 }
