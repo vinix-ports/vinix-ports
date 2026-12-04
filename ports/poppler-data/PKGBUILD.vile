@@ -1,0 +1,29 @@
+defpkgbuild(poppler-data,
+  #:pkgname, "poppler-data",
+  #:pkgver, "0.4.12",
+  #:pkgrel, 1,
+  #:pkgdesc, "PDF character maps and encoding tables for Poppler",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:any],
+  #:url, "https://poppler.freedesktop.org/",
+  #:license, "BSD-3-Clause AND GPL-2.0-only AND MIT",
+  #:source, ["https://poppler.freedesktop.org/poppler-data-0.4.12.tar.gz"],
+  #:sha256sums, ["c835b640a40ce357e1b83666aabd95edffa24ddddd49b8daff63adb851cdab74"],
+  #:build, fn() {
+    run("make", "-C", "poppler-data-0.4.12", "prefix=/usr")
+  },
+  #:check, fn() {
+    run("grep", "-Fx", "prefix=/usr", "poppler-data-0.4.12/poppler-data.pc")
+    for-each(fn(table) {
+      run("test", "-s", string-append("poppler-data-0.4.12/", table))
+    }, list("unicodeMap/KOI8-R", "cidToUnicode/Adobe-Japan1", "nameToUnicode/Greek",
+            "cMap/Adobe-CNS1/UniCNS-UTF16-H", "cMap/Adobe-GB1/UniGB-UTF16-H",
+            "cMap/Adobe-Japan1/UniJIS-UTF16-H", "cMap/Adobe-Korea1/UniKS-UTF16-H"))
+  },
+  #:package, fn() {
+    run("make", "-C", "poppler-data-0.4.12", "prefix=/usr", string-append("DESTDIR=", pkgdir()), "install")
+    for-each(fn(license) {
+      run("install", "-Dm644", string-append("poppler-data-0.4.12/", license),
+          string-append(pkgdir(), "/usr/share/licenses/poppler-data/", license))
+    }, list("COPYING", "COPYING.adobe", "COPYING.gpl2"))
+  })
