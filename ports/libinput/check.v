@@ -8,8 +8,8 @@ struct C.libinput {}
 struct C.libinput_event {}
 
 struct C.libinput_interface {
-	open_restricted  fn (&char, int, voidptr) int
-	close_restricted fn (int, voidptr)
+	open_restricted  fn (&char, i32, voidptr) i32
+	close_restricted fn (i32, voidptr)
 }
 
 fn C.libinput_path_create_context(callbacks &C.libinput_interface, data voidptr) &C.libinput
@@ -23,11 +23,11 @@ fn C.libinput_resume(input &C.libinput) int
 fn C.libinput_ref(input &C.libinput) &C.libinput
 fn C.libinput_unref(input &C.libinput) &C.libinput
 
-fn deny_open(_ &char, _ int, _ voidptr) int {
+fn deny_open(_ &char, _ i32, _ voidptr) i32 {
 	return -13
 }
 
-fn unexpected_close(_ int, _ voidptr) {
+fn unexpected_close(_ i32, _ voidptr) {
 	assert false, 'an empty input context must not open device descriptors'
 }
 
