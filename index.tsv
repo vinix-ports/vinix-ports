@@ -82,6 +82,8 @@ kcoreaddons	vinix-ports/kcoreaddons	6.32.0-1
 kcrash	vinix-ports/kcrash	6.32.0-1
 kdbusaddons	vinix-ports/kdbusaddons	6.32.0-2
 kdecoration	vinix-ports/kdecoration	6.7.6-1
+kdeclarative	vinix-ports/kdeclarative	6.32.0-1
+kded	vinix-ports/kded	6.32.0-1
 kglobalaccel	vinix-ports/kglobalaccel	6.32.0-1
 kguiaddons	vinix-ports/kguiaddons	6.32.0-1
 ki18n	vinix-ports/ki18n	6.32.0-1
