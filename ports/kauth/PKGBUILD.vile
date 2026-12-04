@@ -1,0 +1,46 @@
+defpkgbuild(kauth,
+  #:pkgname, "kauth",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE authorization framework with Polkit and D-Bus helpers",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kauth",
+  #:license, "LGPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND CC0-1.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "kcoreaddons>=6.32.0-1",
+              "kwindowsystem>=6.32.0-1", "polkit-qt6>=0.201.1-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kauth-6.32.0.tar.xz"],
+  #:sha256sums, ["5bcdb298a2ee84bca93a989247fd6d6e34a1e1029caae17705a85b8ac4dbe837"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("KAuth requires matching Qt host tools") }
+    run("vinix-cmake", "kauth-6.32.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DKAUTH_BACKEND_NAME=POLKITQT6-1", "-DKAUTH_HELPER_BACKEND_NAME=DBUS",
+        "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    ; Upstream action-contract tests use their test backend; installed plugins must be real.
+    run("grep", "-Fx", "KAUTH_BACKEND_NAME:STRING=POLKITQT6-1", "build/CMakeCache.txt")
+    run("grep", "-Fx", "KAUTH_HELPER_BACKEND_NAME:STRING=DBUS", "build/CMakeCache.txt")
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/bin",
+        "build/bin/KAuthSetupActionTest")
+    run("vinix-run", "--library-path", "build/bin", "build/bin/kauth-policy-gen",
+        "kauth-6.32.0/autotests/foo_actions.actions", "generated-foo.policy")
+    run("cmake", "-E", "compare_files", "generated-foo.policy", "kauth-6.32.0/autotests/foo.policy")
+    run("readelf", "-d", "build/bin/kauth_backend_plugin.so")
+    run("readelf", "-d", "build/bin/kauth_helper_plugin.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6Auth/KF6AuthConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/kf6/kauth/backend/kauth_backend_plugin.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/kf6/kauth/helper/kauth_helper_plugin.so"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kauth"))
+    run("cp", "-R", "kauth-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kauth/"))
+  })
