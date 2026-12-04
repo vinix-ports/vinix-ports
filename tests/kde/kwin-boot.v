@@ -25,7 +25,9 @@ fn main() {
 		assert !os.exists(client + '/root/' + path) && !os.is_link(client + '/root/' + path), 'unexpected compiler or offline repository in the runtime root: ' + path
 	}
 	root := output + '/root'
-	checked(['cp', '-a', '--reflink=auto', '--', client + '/root', root], output)!
+	// This root is read only after staging. Unlink init before replacing it;
+	// keep the signed client files intact while reusing their bytes.
+	checked(['cp', '-al', '--', client + '/root', root], output)!
 	for dir in ['dev', 'proc', 'sys', 'tmp', 'run', 'etc', 'sbin'] {
 		os.mkdir_all(root + '/' + dir)!
 	}
@@ -44,9 +46,11 @@ fn main() {
 	}
 	os.write_file(output + '/image/boot/limine.conf', 'timeout: 0\nserial: yes\nverbose: yes\n/Native KWin Xorg\n' +
 		'    protocol: limine\n    kernel_path: boot():/boot/vinix\n    resolution: 1024x768x32\n' +
-		'    kaslr: no\n    module_path: boot():/boot/initramfs.tar.gz\n    cmdline: vinix.disk=live\n')!
-	checked(['tar', '--format=ustar', '--owner=0', '--group=0', '-czf',
-		output + '/image/boot/initramfs.tar.gz', '-C', root, '.'], output)!
+		'    kaslr: no\n    module_path: boot():/boot/initramfs.tar\n    cmdline: vinix.disk=live\n')!
+	// Match the release builder's uncompressed initramfs format. Qualification
+	// of the kernel's optional gzip decoder is separate from the desktop check.
+	checked(['tar', '--format=ustar', '--owner=0', '--group=0', '-cf',
+		output + '/image/boot/initramfs.tar', '-C', root, '.'], output)!
 	checked(['xorriso', '-as', 'mkisofs', '-R', '-r', '-b', 'boot/limine-bios-cd.bin', '-no-emul-boot',
 		'-boot-load-size', '4', '-boot-info-table', '-o', output + '/guest.iso', output + '/image'], output)!
 	checked(['timeout', '240s', 'qemu-system-x86_64', '-machine', 'q35', '-vga', 'std', '-cdrom',
