@@ -1,0 +1,36 @@
+defpkgbuild(kidletime,
+  #:pkgname, "kidletime",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE idle time detection with XSync, XScreenSaver and Wayland backends",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kidletime",
+  #:license, "LGPL-2.1-or-later AND GPL-2.0-or-later AND MIT",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "libx11", "libxext", "libxscrnsaver", "libxcb", "wayland>=1.26.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto", "wayland-protocols>=1.49-1", "plasma-wayland-protocols>=1.23.0-1"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kidletime-6.32.0.tar.xz"],
+  #:sha256sums, ["a7b53ff5a5f80bf8b8869b377de11594c9e5bccf84064c96efd6bab16974c1be"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("KIdleTime requires matching Qt and Wayland host tools") }
+    run("vinix-cmake", "kidletime-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DWITH_X11=ON", "-DWITH_WAYLAND=ON", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6IdleTime.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6IdleTime.so")
+    run("sh", "-ec", "grep -F '#define HAVE_XSYNC 1' build/src/config-kidletime.h; grep -F '#define HAVE_XSCREENSAVER 1' build/src/config-kidletime.h")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6IdleTime/KF6IdleTimeConfig.cmake"))
+    run("test", "-d", string-append(pkgdir(), "/usr/lib/qt6/plugins/kf6/org.kde.kidletime.platforms"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kidletime"))
+    run("cp", "-R", "kidletime-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kidletime/"))
+  })

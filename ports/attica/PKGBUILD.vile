@@ -1,0 +1,33 @@
+defpkgbuild(attica,
+  #:pkgname, "attica",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE Open Collaboration Services client library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/attica",
+  #:license, "LGPL-2.0-or-later AND (LGPL-2.1-only OR LGPL-3.0-only)",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/attica-6.32.0.tar.xz"],
+  #:sha256sums, ["4f2b525649c6a23924bdf2647e9cd6c591285d33d8d4f01db45b37622e3b839b"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("Attica requires matching Qt host tools") }
+    run("vinix-cmake", "attica-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DATTICA_STATIC_BUILD=OFF", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6Attica.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6Attica.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6Attica/KF6AtticaConfig.cmake"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/attica"))
+    run("cp", "-R", "attica-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/attica/"))
+  })
