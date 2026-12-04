@@ -27,13 +27,22 @@ fn roundtrip(name string) {
 	defer { C.sensors_free_chip_name(&chip) }
 	mut buffer := []u8{len: 128}
 	length := C.sensors_snprintf_chip_name(&char(buffer.data), usize(buffer.len), &chip)
-	assert length == name.len && buffer[..length].bytestr() == name
+	assert length > 0 && length < buffer.len, 'invalid formatted chip-name length: ' + length.str()
+	printed := buffer[..length].bytestr()
+	assert length == name.len && printed == name, 'chip-name roundtrip: expected "' + name + '" got "' + printed + '" (' + length.str() + ')'
 }
 
 fn main() {
-	for name in ['coretemp-isa-0000', 'nct6775-isa-0290', 'tmp102-i2c-2-48', 'acpitz-acpi-0'] {
+	for name in ['tmp102-i2c-2-48', 'lm78-i2c-10-5e', 'vinixspi-spi-3-7', 'vinixhid-hid-4-1'] {
 		roundtrip(name)
 	}
+	// Parsing an ISA selector leaves a wildcard bus number. Formatting accepts
+	// concrete detected chips only, so the public API must reject that selector.
+	mut selector := C.sensors_chip_name{}
+	assert C.sensors_parse_chip_name(c'coretemp-isa-0000', &selector) == 0
+	defer { C.sensors_free_chip_name(&selector) }
+	mut buffer := []u8{len: 128}
+	assert C.sensors_snprintf_chip_name(&char(buffer.data), usize(buffer.len), &selector) < 0
 	mut invalid := C.sensors_chip_name{}
 	assert C.sensors_parse_chip_name(c'vinix-notabus-zzzz', &invalid) < 0
 	println('libsensors chip-name parsing, formatting and invalid-name rejection passed; hardware readings are not qualified')

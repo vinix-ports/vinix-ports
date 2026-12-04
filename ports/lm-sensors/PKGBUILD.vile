@@ -10,7 +10,7 @@ defpkgbuild(lm-sensors,
   #:depends, ["musl"],
   #:makedepends, ["linux-headers"],
   #:source, ["lm-sensors-3.6.2.tar.gz::https://github.com/lm-sensors/lm-sensors/archive/refs/tags/V3-6-2.tar.gz", "check.v"],
-  #:sha256sums, ["c6a0587e565778a40d88891928bf8943f27d353f382d5b745a997d635978a8f0", "2bd1de724f75428da30eb6ec21bfff93fa03874b7b9a7faf218e0791e188524f"],
+  #:sha256sums, ["c6a0587e565778a40d88891928bf8943f27d353f382d5b745a997d635978a8f0", "524519940a0dccb7c3ce4eb0bc52eb936d6f4bd887f5eb89cf712e695faa9123"],
   #:build, fn() {
     run("make", "-C", "lm-sensors-3-6-2", "-j2", "PREFIX=/usr", "CC=vinix-cc",
         "BUILD_STATIC_LIB=0", "LIBICONV=", "all-lib", "all-prog-sensors")
