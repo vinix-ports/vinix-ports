@@ -22,7 +22,8 @@ defpkgbuild(linux-pam,
         "-Dpam_userdb=disabled", "-Dgetlogin=disabled")
     run("vinix-ninja", "pam-build", "all")
     run("v", "-d", "no_backtrace", "-gc", "none", "-cc", "vinix-cc",
-        "-cflags", "-ILinux-PAM-1.7.4/libpam/include -Ipam-build/libpam/include -Lpam-build/libpam",
+        "-cflags", string-append("-I", srcdir(), "/Linux-PAM-1.7.4/libpam/include -I", srcdir(),
+                                 "/pam-build/libpam/include -L", srcdir(), "/pam-build/libpam"),
         "-o", "check-pam-fds", "check.v")
   },
   #:check, fn() {
