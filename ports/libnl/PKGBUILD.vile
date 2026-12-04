@@ -1,0 +1,35 @@
+defpkgbuild(libnl,
+  #:pkgname, "libnl",
+  #:pkgver, "3.12.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Netlink message, address and routing libraries",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/thom311/libnl",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz",
+              "musl-headers.patch", "check.v"],
+  #:sha256sums, ["fc51ca7196f1a3f5fdf6ffd3864b50f4f9c02333be28be4eeca057e103c0dd18", "d787017fdf108c98bf2d0010004cc38040ed7f0734265b197117ffdb4f140f97", "dc24184e3bd8e574741a3a9505a5624e1dd4aca5bde78d3a862c568e8d345b3c"],
+  #:prepare, fn() {
+    ; Alpine libnl3's musl UAPI compatibility patch, applied to the pinned source.
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "libnl-3.12.0", "-i", "../musl-headers.patch")
+  },
+  #:build, fn() {
+    run("vinix-configure", "libnl-3.12.0/configure", "--disable-static", "--disable-cli")
+    run("make", "-j2")
+    run("v", "-d", "no_backtrace", "-cc", "vinix-cc", "-gc", "none",
+        "-cflags", string-append("-I", srcdir(), "/libnl-3.12.0/include -I", srcdir(),
+                                 "/include -L", srcdir(), "/lib/.libs"),
+        "-o", "check-libnl", "check.v")
+  },
+  #:check, fn() {
+    ; These API checks do not claim native kernel netlink coverage.
+    run("vinix-run", "--library-path", "lib/.libs", "./check-libnl")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/libnl-route-3.0.pc"))
+    run("install", "-Dm644", "libnl-3.12.0/COPYING", string-append(pkgdir(), "/usr/share/licenses/libnl/COPYING"))
+  })
