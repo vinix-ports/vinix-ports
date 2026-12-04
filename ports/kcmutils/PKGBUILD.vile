@@ -1,0 +1,40 @@
+defpkgbuild(kcmutils,
+  #:pkgname, "kcmutils",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE settings module libraries, QML integration and standalone module shell",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kcmutils",
+  #:license, "LGPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "kio>=6.32.0-1", "kitemviews>=6.32.0-2", "kconfigwidgets>=6.32.0-1", "kcoreaddons>=6.32.0-1", "kguiaddons>=6.32.0-1", "ki18n>=6.32.0-1", "kxmlgui>=6.32.0-1", "kwidgetsaddons>=6.32.0-2", "kirigami>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kcmutils-6.32.0.tar.xz"],
+  #:sha256sums, ["473395787e6921d37298e191cc1718f8818f630b98bdf312583ad25606f6a09e"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    tooling := get-environment-variable("KF6_HOST_TOOLING")
+    if not(and(string?(qt), string?(tooling))) { error("KCMUtils requires matching Qt and native KDE generators") }
+    run("vinix-cmake", "kcmutils-6.32.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    for-each(fn(lib) {
+      file := string-append("build/bin/libKF6KCMUtils", lib, ".so")
+      run("readelf", "-d", file)
+      run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", file)
+    }, list("", "Core", "Quick"))
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/bin", "build/bin/kcmshell6", "--help")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kcmshell6"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6KCMUtils/KF6KCMUtilsConfig.cmake"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kcmutils"))
+    run("cp", "-R", "kcmutils-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kcmutils/"))
+  })
