@@ -177,10 +177,11 @@ fn check_suite(version string, state string) ! {
 		output := state + '/probe-' + language
 		os.write_file(source, code)!
 		compiler := if language == 'c' { 'clang' } else { 'clang++' }
-		mut args := ['--sysroot=' + root,
+		mut args := ['-fintegrated-cc1',
+			'-resource-dir=' + state + '/target/lib/clang/' + version.all_before('.'),
+			'--sysroot=' + root,
 			'--gcc-install-dir=' + root + '/usr/lib/gcc/' + arch + '-linux-musl/14.2.0',
-			'--ld-path=' + wrapper, '-Wl,--eh-frame-hdr', '-Wl,-rpath-link,' + root + '/usr/lib',
-			source, '-o', output]
+			'--ld-path=' + wrapper, '-Wl,--eh-frame-hdr', '-Wl,-rpath-link,' + root + '/usr/lib']
 		if arch == 'aarch64' { args << '-Wl,-z,max-page-size=16384' }
 		if language == 'cpp' {
 			// SDK GCC installs its headers under /usr/include/c++, outside its libdir.
@@ -188,7 +189,12 @@ fn check_suite(version string, state string) ! {
 			args << ['-isystem', headers, '-isystem', headers + '/' + arch + '-linux-musl', '-isystem',
 				headers + '/backward']
 		}
-		checked(target_command(state, compiler, args))!
+		// LLVM 17–19 disables integrated cc1 when compilation and linking are
+		// in the same driver invocation. Keep them separate so the explicit SDK
+		// loader is never mistaken for the compiler subprocess.
+		object := output + '.o'
+		checked(target_command(state, compiler, [...args, '-c', source, '-o', object]))!
+		checked(target_command(state, compiler, [...args, object, '-o', output]))!
 		checked(['vinix-run', output])!
 	}
 	os.write_file(state + '/checked', version + '\n')!
@@ -240,10 +246,12 @@ fn main() {
 	base := os.getenv_opt('VINIX_LLVM_SUITE_STATE') or { os.abs_path('llvm-state') }
 	state := base + '/' + version + '/' + os.getenv('VPAC_TARGET_ARCH')
 	match os.args[1] {
-		'prepare' { prepare(os.args[3]) or {
-			eprintln(err)
-			exit(1)
-		} }
+		'prepare' {
+			prepare(os.args[3]) or {
+				eprintln(err)
+				exit(1)
+			}
+		}
 		'build' {
 			build(version, os.real_path(os.args[3]), state) or {
 				eprintln(err)
