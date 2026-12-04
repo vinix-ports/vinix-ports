@@ -1,0 +1,36 @@
+defpkgbuild(kdialog,
+  #:pkgname, "kdialog",
+  #:pkgver, "26.08.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE dialog boxes and D-Bus progress dialogs",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/utilities/kdialog",
+  #:license, "GPL-2.0-or-later AND GFDL-1.2-only",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "kdbusaddons>=6.32.0-2", "kguiaddons>=6.32.0-1", "kiconthemes>=6.32.0-1", "kio>=6.32.0-1", "knotifications>=6.32.0-1", "ktextwidgets>=6.32.0-1", "kwindowsystem>=6.32.0-2", "libx11>=1.8.10-1", "dbus"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/kdialog-26.08.3.tar.xz", "check.v"],
+  #:sha256sums, ["64cbdf30d29f26c0535d66494a3032860e700922deb44b3839e2ab171e639a66", "bb7dbb6534834887b49c48ee6b23674afd18397d817946f4d5346a68b5bd570b"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("KDialog requires matching Qt host tools") }
+    run("vinix-cmake", "kdialog-26.08.3", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_X11=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-app", "check.v")
+  },
+  #:check, fn() { run("./check-app", "kdialog") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kdialog"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kdialog_progress_helper"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/applications/org.kde.kdialog.desktop"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kdialog"))
+    run("cp", "-R", "kdialog-26.08.3/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kdialog/"))
+  })

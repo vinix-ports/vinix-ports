@@ -1,0 +1,39 @@
+defpkgbuild(kdf,
+  #:pkgname, "kdf",
+  #:pkgver, "26.08.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE disk space viewer, mount tray and System Settings module",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/utilities/kdf",
+  #:license, "GPL-2.0-or-later AND GFDL-1.2-only",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "kcmutils>=6.32.0-1", "kconfigwidgets>=6.32.0-1", "kcoreaddons>=6.32.0-1", "ki18n>=6.32.0-1", "kiconthemes>=6.32.0-1", "kjobwidgets>=6.32.0-1", "kio>=6.32.0-1", "knotifications>=6.32.0-1", "kservice>=6.32.0-1", "kstatusnotifieritem>=6.32.0-1", "kwidgetsaddons>=6.32.0-2", "kxmlgui>=6.32.0-1", "kcrash>=6.32.0-1", "dbus"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "kdoctools>=6.32.0-1"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/kdf-26.08.3.tar.xz", "check.v"],
+  #:sha256sums, ["7a72a2a79d57d6aa75cae58548db10a54f0bf46ea08b5dea2c9a7edfc8ff7d6f", "08213a76d8030859319296d26c152bd38cddbef59b846466e84feb26d6c40f1b"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    docs := get-environment-variable("KDOCTOOLS_HOST_PATH")
+    if not(and(string?(qt), string?(docs))) { error("KDE utilities require matching Qt and documentation host tools") }
+    run("vinix-cmake", "kdf-26.08.3", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        string-append("-DKDOCTOOLS_TARGETSFILE=", docs, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6DocTools=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_SeleniumWebDriverATSPI=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-app", "check.v")
+  },
+  #:check, fn() { run("./check-app", "kdf") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kdf"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_kdf.so"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kwikdisk"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/applications/org.kde.kdf.desktop"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kdf"))
+    run("cp", "-R", "kdf-26.08.3/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kdf/"))
+  })
