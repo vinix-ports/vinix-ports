@@ -18,12 +18,12 @@ defpkgbuild(libssh,
         "-DWITH_STATIC_LIB=OFF", "-DUNIT_TESTING=OFF")
     run("cmake", "--build", "build", "--parallel", "2")
     run("v", "-os", "linux", "-cc", "vinix-cc", "-gc", "none", "-d", "no_backtrace",
-        "-cflags", string-append("-I", srcdir(), "/libssh-0.12.2/include -I", srcdir(), "/build/include -L", srcdir(), "/build/src"),
+        "-cflags", string-append("-I", srcdir(), "/libssh-0.12.2/include -I", srcdir(), "/build/include -L", srcdir(), "/build/lib"),
         "-o", "ssh-probe", "probe.v")
   },
   #:check, fn() {
-    run("vinix-run", "--library-path", "build/src", "./ssh-probe")
-    run("readelf", "-d", "build/src/libssh.so")
+    run("vinix-run", "--library-path", "build/lib", "./ssh-probe")
+    run("readelf", "-d", "build/lib/libssh.so")
   },
   #:package, fn() {
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
