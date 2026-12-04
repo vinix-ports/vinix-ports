@@ -10,9 +10,9 @@ defpkgbuild(llvm22,
   #:depends, ["musl", "gcc>=14.2.0-5", "gcc-libs>=14.2.0-5", "libffi", "libxml2", "ncurses", "zlib", "zstd"],
   #:makedepends, ["gcc", "linux-headers"],
   #:source, ["https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/llvm-project-22.1.8.src.tar.xz",
-             "build.v::https://raw.githubusercontent.com/vinix-ports/vinix-ports/2e0e0ebeae7f3d9559eeb53e96ff90028157c4cc/tools/vinix-llvm-suite.v"],
+             "build.v::https://raw.githubusercontent.com/vinix-ports/vinix-ports/a9da09028fb3e0aa1176ec64c5197f8fa8eb3e8e/tools/vinix-llvm-suite.v"],
   #:sha256sums, ["922f1817a0df7b1489272d18134ee0087a8b068828f87ac63b9861b1a9965888",
-                 "cd7eac57e173abff34d3b053017d1bb060da0526786a478ef33253a502d37027"],
+                 "de3b17f1bbedc421a5323078bad8491b825147c3e0c9971f45361629196bfea0"],
   #:prepare, fn() {
     run("v", "-cc", "gcc", "-gc", "none", "-o", "llvm-suite", "build.v")
     run("./llvm-suite", "prepare", "22.1.8", "llvm-project-22.1.8.src")
