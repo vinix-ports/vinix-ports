@@ -9,11 +9,35 @@ import time
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/extensions/XTest.h>
+#include <fcntl.h>
+#include <linux/fb.h>
+#include <sys/ioctl.h>
+#include <sys/mman.h>
 #flag -lX11
 #flag -lXtst
 
 @[typedef]
 struct C.XImage {}
+
+struct C.fb_bitfield {
+	offset u32
+	length u32
+}
+
+struct C.fb_var_screeninfo {
+	xres           u32
+	yres           u32
+	xoffset        u32
+	yoffset        u32
+	bits_per_pixel u32
+	red            C.fb_bitfield
+	green          C.fb_bitfield
+	blue           C.fb_bitfield
+}
+
+struct C.fb_fix_screeninfo {
+	line_length u32
+}
 
 @[typedef]
 struct C.Display {}
@@ -46,6 +70,9 @@ fn C.XFree(voidptr) int
 fn C.XCloseDisplay(voidptr) int
 fn C.XTestFakeMotionEvent(voidptr, int, int, int, u64) int
 fn C.XTestFakeButtonEvent(voidptr, u32, int, u64) int
+fn C.ioctl(int, u64, voidptr) int
+fn C.mmap(voidptr, u64, int, int, int, i64) voidptr
+fn C.munmap(voidptr, u64) int
 
 enum Demo {
 	widgets
@@ -136,6 +163,30 @@ fn pixel(display voidptr, window u64, x int, y int) !u64 {
 	return C.XGetPixel(image, 0, 0) & 0xffffff
 }
 
+fn displayed_pixel(x int, y int) !u32 {
+	fd := C.open(c'/dev/fb0', C.O_RDONLY)
+	require(fd >= 0, 'cannot open framebuffer for the diagnostic sample')!
+	defer { C.close(fd) }
+	mut info := C.fb_var_screeninfo{}
+	mut fixed := C.fb_fix_screeninfo{}
+	require(C.ioctl(fd, C.FBIOGET_VSCREENINFO, &info) == 0
+		&& C.ioctl(fd, C.FBIOGET_FSCREENINFO, &fixed) == 0, 'cannot query the framebuffer')!
+	require(x >= 0 && y >= 0 && u32(x) < info.xres && u32(y) < info.yres
+		&& info.xres <= 16384 && info.yres <= 16384 && info.bits_per_pixel == 32
+		&& info.red.length == 8 && info.green.length == 8 && info.blue.length == 8,
+		'framebuffer pixel format is outside this diagnostic')!
+	pitch := if fixed.line_length == 0 { info.xres * 4 } else { fixed.line_length }
+	require(pitch >= info.xres * 4 && pitch <= 65536 && pitch % 4 == 0
+		&& info.xoffset == 0 && info.yoffset == 0, 'unsupported framebuffer pitch or offset')!
+	length := u64(pitch) * info.yres
+	memory := C.mmap(unsafe { nil }, length, C.PROT_READ, C.MAP_SHARED, fd, 0)
+	require(memory != unsafe { voidptr(-1) }, 'cannot map the framebuffer read-only')!
+	defer { C.munmap(memory, length) }
+	value := unsafe { (&u32(memory))[u64(y) * (pitch / 4) + u64(x)] }
+	return ((value >> info.red.offset) & 255) << 16 | ((value >> info.green.offset) & 255) << 8 |
+		((value >> info.blue.offset) & 255)
+}
+
 fn check_quick_input(display voidptr, window u64) ! {
 	mut geometry_root := u64(0)
 	mut x, mut y := 0, 0
@@ -172,6 +223,13 @@ fn check_quick_input(display voidptr, window u64) ! {
 		if observed == 0x20b050 {
 			clicked = true
 			break
+		}
+	}
+	if !clicked && os.uname().sysname == 'Vinix' {
+		if color := displayed_pixel(x + 10, y + 250) {
+			println('VINIX QT DISPLAYED FRAMEBUFFER AFTER CLICK ${color:06x}; XGetImage ${observed:06x}')
+		} else {
+			eprintln('VINIX QT FRAMEBUFFER DIAGNOSTIC: ${err}')
 		}
 	}
 	require(clicked, 'Qt Quick did not react to an X11 click; last background ${observed:x}, animation ${square:x}')!
