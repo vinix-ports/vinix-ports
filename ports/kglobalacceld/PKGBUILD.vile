@@ -31,7 +31,7 @@ defpkgbuild(kglobalacceld,
   #:package, fn() {
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
     run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KGlobalAccelD/KGlobalAccelDConfig.cmake"))
-    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/org.kde.kglobalacceld.platforms/libKGlobalAccelDXcb.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/org.kde.kglobalacceld.platforms/KGlobalAccelDXcb.so"))
     run("rm", "-rf", string-append(pkgdir(), "/usr/lib/systemd/user"))
     run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kglobalacceld"))
     run("cp", "-R", "kglobalacceld-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kglobalacceld/"))
