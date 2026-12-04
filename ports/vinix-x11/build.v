@@ -26,6 +26,11 @@ fn compile_bridge(source string, name string, binary string, arch string) ! {
 	mut cc := ['-std=gnu11', '-O2', '-D__vinix__', '-DVINIX_XINPUT_V_RUNTIME=1', '-I', bridge,
 		'-ffreestanding', '-fno-builtin', '-fwrapv', '-fno-strict-aliasing', '-static-libgcc',
 		generated]
+	if name == 'xinputcore' {
+		// Link the actual generated implementation into the terminal check;
+		// only rename its application entry point to keep the check's main.
+		run('vinix-cc', [...cc, '-Dmain=vinix_xinput_program_main', '-c', '-o', 'vinix-xinput-check.o'])!
+	}
 	cc << libs
 	cc << ['-o', binary]
 	run('vinix-cc', cc)!
@@ -57,6 +62,9 @@ fn build() ! {
 	}
 	compile_bridge(source, 'xinputcore', 'vinix-xinput', arch)!
 	compile_bridge(source, 'winehost', 'vinix-wine-host', arch)!
+	run('v', ['-cc', 'vinix-cc', '-gc', 'none', '-d', 'no_backtrace', '-ldflags',
+		os.abs_path('vinix-xinput-check.o') + ' -lXtst -lX11 -lXext -lxcb', '-o',
+		'check-inherited-console', 'check-inherited.v'])!
 	script := os.read_file(os.join_path(source, 'scripts', 'build-x11-aarch64.sh'))!
 	release_config(script, 'XORGEOF', 'xorg.conf')!
 	release_config(script, 'XINITEOF', 'xinitrc')!

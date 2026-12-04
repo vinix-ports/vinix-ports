@@ -4,7 +4,7 @@ repo := string-append("vinix-", revision)
 defpkgbuild(vinix-x11,
   #:pkgname, "vinix-x11",
   #:pkgver, "0.1.0",
-  #:pkgrel, 2,
+  #:pkgrel, 3,
   #:pkgdesc, "Vinix X11 input bridge, embedded Wine display host and release configuration",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -13,13 +13,19 @@ defpkgbuild(vinix-x11,
   #:depends, ["libxtst", "libxdamage", "libx11", "libxext", "libxcb"],
   #:makedepends, ["musl", "linux-headers", "xorgproto"],
   #:backup, ["etc/X11/xorg.conf", "root/.xinitrc"],
-  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision), "build.v"),
+  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision), "build.v", "inherited-console.patch", "check-inherited.v"),
   #:sha256sums, ["2b4e6f02a7bc1882e72b8408928033a5857e61ab1a1625e10d6873409f4be749",
-                 "e420b354e61a0db37e3bf82ce090e5172c66f1a01e3fffb519a363572523eaca"],
+                 "f3615262e2ae843b009c1e98574d3312a67bb5baddffa03431a1a1e087ae21e9",
+                 "4006a0c36ecfee1d2583b1d01596fb3f13b7955b9f68b3811ab818b6bd22222c",
+                 "8932bffd052e8f4778efa6e12a672a1f32d4c31b218853f082e42ecbbf5afb47"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", repo, "-i", "../inherited-console.patch")
+  },
   #:build, fn() {
     run("env", "VFLAGS=-gc none", "v", "-cc", "gcc", "run", "build.v", repo)
   },
   #:check, fn() {
+    run("vinix-run", "./check-inherited-console")
     run("readelf", "-d", "vinix-xinput")
     run("readelf", "-d", "vinix-wine-host")
     run("grep", "-Fq", "/dev/fb0", "xorg.conf")

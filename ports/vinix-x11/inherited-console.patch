@@ -1,0 +1,43 @@
+--- a/build-support/xorg-server/xinputcore/native.v
++++ b/build-support/xorg-server/xinputcore/native.v
+@@ -28,6 +28,10 @@
+ fn C.XSetErrorHandler(ErrorHandler) ErrorHandler
+ fn C.XTestQueryExtension(voidptr, &i32, &i32, &i32, &i32) i32
+ fn C.open(&char, i32, ...voidptr) i32
++fn C.dup(i32) i32
++fn C.fcntl(i32, i32, ...voidptr) i32
++fn C.isatty(i32) i32
++fn C.strcmp(&char, &char) i32
+ fn C.tcgetattr(i32, &C.termios) i32
+ fn C.tcsetattr(i32, i32, &C.termios) i32
+ fn C.nanosleep(&C.timespec, &C.timespec) i32
+@@ -79,7 +83,28 @@
+     }
+ }
+ @[export: 'vxi_open_device']
+-pub fn native_open_device(path &char) i32 { return C.open(path, C.O_RDONLY | C.O_NONBLOCK) }
++pub fn native_open_device(path &char) i32 {
++    fd := C.open(path, C.O_RDONLY | C.O_NONBLOCK)
++    if fd >= 0 { return fd }
++    // The login manager may hand the authorized console down on stdin.
++    // Duplicating it grants nothing beyond that existing descriptor.
++    // The kernel still revokes a seat-gated handle when the seat changes.
++    failure := C.errno
++    if unsafe { C.strcmp(path, c'/dev/console') } != 0 || C.isatty(0) == 0 {
++        C.errno = failure
++        return -1
++    }
++    inherited := C.dup(0)
++    if inherited < 0 { return -1 }
++    flags := C.fcntl(inherited, C.F_GETFL)
++    if flags < 0 || C.fcntl(inherited, C.F_SETFL, flags | C.O_NONBLOCK) < 0 {
++        failure_flags := C.errno
++        C.close(inherited)
++        C.errno = failure_flags
++        return -1
++    }
++    return inherited
++}
+ @[export: 'vxi_raw_keyboard']
+ pub fn native_raw_keyboard(fd i32) i32 {
+     if fd < 0 { return 0 }
