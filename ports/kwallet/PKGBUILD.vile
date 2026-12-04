@@ -1,0 +1,43 @@
+defpkgbuild(kwallet,
+  #:pkgname, "kwallet",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE encrypted wallets, Secret Service daemon and compatibility services",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kwallet",
+  #:license, "BSD-3-Clause AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND LGPL-3.0-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "dbus", "qca>=2.3.12-1", "libsecret>=0.21.8.2-1", "libgcrypt", "kcolorscheme>=6.32.0-1", "kconfig>=6.32.0-1", "kcoreaddons>=6.32.0-1", "kcrash>=6.32.0-1", "kdbusaddons>=6.32.0-2", "ki18n>=6.32.0-1", "knotifications>=6.32.0-1", "kwidgetsaddons>=6.32.0-2", "kwindowsystem>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kwallet-6.32.0.tar.xz"],
+  #:sha256sums, ["d68f74617519d1ebc88f152c29d51333f600b9f0aa8757c0a4fe49a40a5107fa"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("KWallet requires matching Qt host tools and the native KConfig compiler") }
+    run("vinix-cmake", "kwallet-6.32.0", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DBUILD_KSECRETD=ON", "-DBUILD_KWALLETD=ON", "-DBUILD_KWALLET_QUERY=ON", "-DWITH_X11=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    for-each(fn(file) {
+      run("readelf", "-d", file)
+      run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", file)
+    }, list("build/bin/libKF6Wallet.so", "build/bin/libKF6WalletBackend.so", "build/bin/kwalletd6", "build/bin/ksecretd"))
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/bin", "build/bin/kwallet-query", "--help")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/ksecretd"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kwalletd6"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/dbus-1/services/org.kde.kwalletd6.service"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/xdg-desktop-portal/portals/kwallet.portal"))
+    run("rm", "-rf", string-append(pkgdir(), "/usr/lib/systemd/user"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kwallet"))
+    run("cp", "-R", "kwallet-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kwallet/"))
+  })
