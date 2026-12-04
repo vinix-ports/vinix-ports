@@ -18,6 +18,8 @@ defpkgbuild(kio,
     run("vinix-cmake", "kio-6.32.0", "build",
         string-append("-DQT_HOST_PATH=", qt),
         string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        ; find_file() otherwise roots the host tooling directory into the target SDK.
+        string-append("-DKDOCTOOLS_TARGETSFILE=", host, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
         "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6DocTools=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6Wallet=ON",
         "-DCMAKE_REQUIRE_FIND_PACKAGE_ACL=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_LibMount=ON",
         "-DKIOCORE_ONLY=OFF", "-DKIOGUI_ONLY=OFF", "-DUSE_DBUS=ON", "-DWITH_X11=ON",
