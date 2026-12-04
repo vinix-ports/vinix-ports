@@ -1,0 +1,32 @@
+defpkgbuild(djvulibre,
+  #:pkgname, "djvulibre",
+  #:pkgver, "3.5.30",
+  #:pkgrel, 1,
+  #:pkgdesc, "DjVu document codec, C and C++ libraries, encoders and rendering tools",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://djvu.sourceforge.net/",
+  #:license, "GPL-2.0-only",
+  #:depends, ["gcc-libs>=14.2.0-5", "libjpeg-turbo>=3.2.1-1", "libtiff>=4.7.2-1"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://downloads.sourceforge.net/djvu/djvulibre-3.5.30.tar.gz", "recursive-open.patch", "check.v"],
+  #:sha256sums, ["ee5e457d4cfebe566f94b99e5e3d3cc7f5c79ddb741c2ac2ba2e456f00329644", "73e476cdb8af46bf94b208b9170679aaba165d54247d435e6a58e874ae85109c", "f61ad24167ee5d1b50e6bf70e7e5943021e959fa527ebf9fbe77d291623896e4"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "djvulibre-3.5.30", "-i", "../recursive-open.patch")
+  },
+  #:build, fn() {
+    run("mkdir", "build")
+    run("env", "--chdir=build", "vinix-configure", "../djvulibre-3.5.30/configure",
+        "--enable-shared", "--disable-static", "--disable-desktopfiles", "--enable-xmltools")
+    run("make", "-C", "build", "-j2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-djvu", "check.v")
+  },
+  #:check, fn() { run("./check-djvu") },
+  #:package, fn() {
+    run("make", "-C", "build", string-append("DESTDIR=", pkgdir()), "install")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libdjvulibre.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/libdjvu/ddjvuapi.h"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/ddjvuapi.pc"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/ddjvu"))
+    run("install", "-Dm644", "djvulibre-3.5.30/COPYING", string-append(pkgdir(), "/usr/share/licenses/djvulibre/COPYING"))
+  })
