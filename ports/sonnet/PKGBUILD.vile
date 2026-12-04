@@ -1,0 +1,41 @@
+defpkgbuild(sonnet,
+  #:pkgname, "sonnet",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE Hunspell spell checking with widgets, QML and language detection models",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/sonnet",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "hunspell>=1.7.3-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/sonnet-6.32.0.tar.xz"],
+  #:sha256sums, ["cae2686b18f41bde6494f353e1dccc5f045e9748b63175a9ff539b3bc93466f1"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    parser := get-environment-variable("SONNET_PARSETRIGRAMS")
+    if not(and(string?(qt), string?(parser))) { error("Sonnet requires matching Qt tools and the checked native trigram generator") }
+    run("vinix-cmake", "sonnet-6.32.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        string-append("-DPARSETRIGRAMS_EXECUTABLE=", parser),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF",
+        "-DSONNET_USE_WIDGETS=ON", "-DSONNET_USE_QML=ON", "-DSONNET_NO_BACKENDS=OFF",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_HUNSPELL=ON", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    for-each(fn(test) {
+      run("env", "QT_QPA_PLATFORM=offscreen", string-append("QT_PLUGIN_PATH=", srcdir(), "/build/bin"),
+          "vinix-run", "--library-path", "build/bin", string-append("build/bin/", test))
+    }, list("test_filter", "test_settings"))
+    for-each(fn(lib) { run("readelf", "-d", string-append("build/bin/libKF6Sonnet", lib, ".so")) }, list("Core", "Ui"))
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/kf6/sonnet/sonnet_hunspell.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/sonnet/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/sonnet"))
+    run("cp", "-R", "sonnet-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/sonnet/"))
+  })

@@ -619,6 +619,12 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     v -cc gcc -gc none -o "$work/bin/kpackage-host" tools/kpackage-host.v
     kpackage-host "$RUNNER_TEMP/kpackage-host" "$VPAC_MAKEPKG_ROOT" "$KF6_HOST_TOOLING"
   fi
+  if [[ "$package_set" == sonnet ]]; then
+    v -cc gcc -gc none -o "$work/bin/sonnet-host" tools/sonnet-host.v
+    sonnet-host "$RUNNER_TEMP/sonnet-host" "$QT_HOST_PATH"
+    export SONNET_PARSETRIGRAMS="$RUNNER_TEMP/sonnet-host/build/bin/parsetrigrams6"
+    printf 'sonnet_host_ready=true\n' >> "$GITHUB_OUTPUT"
+  fi
   release_packages=("$package_set")
   if [[ "$package_set" =~ ^llvm(17|18|19|20|21|22|23)$ ]]; then
     # Keep object trees outside vpac's disposable source workspace. Each
