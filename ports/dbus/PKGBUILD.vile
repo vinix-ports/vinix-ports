@@ -1,26 +1,44 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else { "x86_64" }
+v-arch := if string=?(arch, "aarch64") { "arm64" } else { "amd64" }
+helpers := "vinix-ports-b36df774d083fcd4c36ff3b30f7c2887e3019991"
+accounts := "vinix-7598ea62a471958c705b7aca231b4b9837b8693f"
+
 defpkgbuild(dbus,
   #:pkgname, "dbus",
   #:pkgver, "1.16.4",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "D-Bus message bus and client library",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.freedesktop.org/wiki/Software/dbus/",
   #:license, "AFL-2.1 OR GPL-2.0-or-later",
-  #:depends, ["musl", "expat"],
+  #:depends, ["musl", "expat", "vinix-accounts>=0.1.0-2"],
   #:makedepends, ["linux-headers"],
-  #:source, ["https://dbus.freedesktop.org/releases/dbus/dbus-1.16.4.tar.xz"],
-  #:sha256sums, ["d08b05526c2cb7966a5fb79210d6112b1aca3d135f315c1b302e14b4b0297dac"],
+  #:source, ["https://dbus.freedesktop.org/releases/dbus/dbus-1.16.4.tar.xz",
+             "vinix-ports-helpers.tar.gz::https://codeload.github.com/vinix-ports/vinix-ports/tar.gz/b36df774d083fcd4c36ff3b30f7c2887e3019991",
+             "vinix-account-source.tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/7598ea62a471958c705b7aca231b4b9837b8693f"],
+  #:sha256sums, ["d08b05526c2cb7966a5fb79210d6112b1aca3d135f315c1b302e14b4b0297dac",
+                 "f3ca5118e24d78052554d3106d8a946058f544a441764da22734262d9386f2c0",
+                 "1fa9134d8450267ff652f0131493979620168a37057eccd80a41e50c41469252"],
   #:build, fn() {
     run("vinix-meson", "dbus-1.16.4", "build", "--wrap-mode=nodownload", "--auto-features=disabled",
         "-Depoll=enabled", "-Dinotify=enabled", "-Dmodular_tests=disabled", "-Duser_session=false",
         "-Druntime_dir=/run")
     run("vinix-ninja", "build", "all")
+    paths := string-append("@vlib|", srcdir(), "/", accounts, "|", srcdir(), "/", accounts, "/tools/accounts")
+    run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc", "-gc", "none",
+        "-d", "no_backtrace", "-d", "no_segfault_handler", "-cflags", "-static -O2",
+        "-path", paths, "-o", "vinix-dbus-launch", string-append(helpers, "/tools/dbus-launch"))
   },
   #:check, fn() {
     run("vinix-run", "--library-path", "build/dbus", "build/bus/dbus-daemon", "--version")
   },
   #:package, fn() {
     run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("mv", string-append(pkgdir(), "/usr/bin/dbus-daemon"),
+        string-append(pkgdir(), "/usr/libexec/vinix-dbus-daemon"))
+    run("install", "-Dm755", "vinix-dbus-launch", string-append(pkgdir(), "/usr/bin/dbus-daemon"))
+    run("test", "-x", string-append(pkgdir(), "/usr/libexec/dbus-daemon-launch-helper"))
     run("install", "-Dm644", "dbus-1.16.4/COPYING", string-append(pkgdir(), "/usr/share/licenses/dbus/COPYING"))
   })
