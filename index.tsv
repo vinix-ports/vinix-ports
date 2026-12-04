@@ -114,7 +114,7 @@ keditbookmarks	vinix-ports/keditbookmarks	26.08.3-1
 kfilemetadata	vinix-ports/kfilemetadata	6.32.0-1
 kfind	vinix-ports/kfind	26.08.3-1
 kglobalaccel	vinix-ports/kglobalaccel	6.32.0-1
-kglobalacceld	vinix-ports/kglobalacceld	6.7.6-1
+kglobalacceld	vinix-ports/kglobalacceld	6.7.6-2
 kguiaddons	vinix-ports/kguiaddons	6.32.0-1
 kholidays	vinix-ports/kholidays	6.32.0-1
 ki18n	vinix-ports/ki18n	6.32.0-1
@@ -297,6 +297,7 @@ plasma-activities	vinix-ports/plasma-activities	6.7.6-1
 plasma-activities-stats	vinix-ports/plasma-activities-stats	6.7.6-1
 plasma-integration	vinix-ports/plasma-integration	6.7.6-1
 plasma-wayland-protocols	vinix-ports/plasma-wayland-protocols	1.23.0-1
+plasma-workspace	vinix-ports/plasma-workspace	6.7.6-1
 plasma5support	vinix-ports/plasma5support	6.7.6-1
 polkit	vinix-ports/polkit	128-1
 polkit-kde-agent	vinix-ports/polkit-kde-agent	6.7.6-1
