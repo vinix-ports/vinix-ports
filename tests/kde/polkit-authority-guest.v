@@ -8,6 +8,10 @@ import time
 #include <fcntl.h>
 #include <grp.h>
 #include <signal.h>
+#include <poll.h>
+#include <stdlib.h>
+#include <termios.h>
+#include <sys/ioctl.h>
 #include <sys/reboot.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
@@ -27,6 +31,30 @@ fn C.alarm(seconds u32) u32
 fn C.reboot(command int) int
 fn C.syscall(number i64, ...) i64
 fn C._exit(code int)
+fn C.posix_openpt(flags int) int
+fn C.grantpt(fd int) int
+fn C.unlockpt(fd int) int
+fn C.ptsname(fd int) &char
+fn C.setsid() int
+fn C.ioctl(fd int, request u64, ...) int
+fn C.poll(fds &C.pollfd, count u64, timeout int) int
+fn C.tcgetattr(fd int, attrs &C.termios) int
+
+struct C.termios {
+	c_lflag u32
+}
+
+struct C.pollfd {
+mut:
+	fd      int
+	events  i16
+	revents i16
+}
+
+struct Agent {
+	pid    int
+	master int
+}
 
 struct Login {
 	pid     int
@@ -171,6 +199,181 @@ fn selector(subject Login, uid u32) !string {
 	return subject.pid.str() + ',' + fields[19] + ',' + uid.str()
 }
 
+fn agent(subject Login) !Agent {
+	master := C.posix_openpt(C.O_RDWR | C.O_NOCTTY | C.O_CLOEXEC)
+	require(master >= 0 && C.grantpt(master) == 0 && C.unlockpt(master) == 0, 'cannot create agent PTY')!
+	name := unsafe { cstring_to_vstring(C.ptsname(master)) }
+	os.chown(name, 1000, 1000)!
+	os.chmod(name, 0o600)!
+	mut ready := [2]i32{}
+	require(C.pipe(&ready[0]) == 0, 'cannot create agent registration channel')!
+	process := selector(subject, 1000)!.split(',')[..2].join(',')
+	pid := C.fork()
+	require(pid >= 0, 'cannot fork authentication agent')!
+	if pid == 0 {
+		C.close(ready[0])
+		if C.setsid() < 0 { C._exit(120) }
+		slave := C.open(&char(name.str), C.O_RDWR)
+		if slave < 0 || C.ioctl(slave, C.TIOCSCTTY, int(0)) < 0 { C._exit(121) }
+		for target in 0 .. 3 {
+			if C.dup2(slave, target) < 0 { C._exit(122) }
+		}
+		if slave > 2 { C.close(slave) }
+		C.close(master)
+		drop(1000)
+		os.setenv('LC_ALL', 'C', true)
+		os.execvp('/usr/bin/pkttyagent', ['--process', process, '--notify-fd', ready[1].str()]) or { C._exit(123) }
+		C._exit(124)
+	}
+	C.close(ready[1])
+	mut event := C.pollfd{ fd: ready[0], events: i16(C.POLLIN | C.POLLHUP) }
+	require(C.poll(&event, 1, 15000) > 0, 'authentication agent registration timed out')!
+	mut byte := [1]u8{}
+	require(C.read(ready[0], &byte[0], 1) == 0, 'agent notification protocol failed')!
+	C.close(ready[0])
+	mut status := i32(0)
+	require(C.waitpid(pid, &status, C.WNOHANG) == 0, 'authentication agent exited before registration')!
+	return Agent{pid, master}
+}
+
+fn pending_processes() {
+	for name in os.ls('/proc') or { return } {
+		if name.len == 0 || !name.bytes().all(it >= `0` && it <= `9`) { continue }
+		path := '/proc/' + name
+		exe := os.readlink(path + '/exe') or { continue }
+		if !exe.contains('auth') && !exe.contains('polkit') && !exe.contains('pkttyagent') {
+			continue
+		}
+		eprintln('VINIX POLKIT PENDING ' + name + ' ' + exe)
+		status := os.read_file(path + '/status') or { continue }
+		for line in status.split_into_lines() {
+			if line.starts_with('State:') || line.starts_with('PPid:') || line.starts_with('Uid:')
+				|| line.starts_with('Threads:') {
+				eprintln(line)
+			}
+		}
+		eprintln(os.read_file(path + '/stat') or { '' })
+	}
+}
+
+fn challenge(subject Login, handler Agent, password string, expected_prompts bool, expected_status i32) ! {
+	mut output := [2]i32{}
+	require(C.pipe(&output[0]) == 0, 'cannot create authorization result channel')!
+	process := selector(subject, 1000)!
+	pid := C.fork()
+	require(pid >= 0, 'cannot fork interactive authorization')!
+	if pid == 0 {
+		C.close(output[0])
+		if C.dup2(output[1], 1) < 0 || C.dup2(output[1], 2) < 0 { C._exit(120) }
+		C.close(output[1])
+		C.close(handler.master)
+		C.alarm(100)
+		drop(1000)
+		os.execvp('/usr/bin/pkcheck', ['--action-id', 'org.vinix.fixture.authenticate', '--process',
+			process, '--allow-user-interaction']) or { C._exit(121) }
+		C._exit(122)
+	}
+	C.close(output[1])
+	mut transcript := ''
+	mut prompts := 0
+	mut completed := false
+	mut snapshots := 0
+	mut status := i32(0)
+	deadline := time.sys_mono_now() + i64(105 * time.second)
+	for time.sys_mono_now() < deadline {
+		remaining := deadline - time.sys_mono_now()
+		if (snapshots == 0 && remaining < i64(85 * time.second))
+			|| (snapshots == 1 && remaining < i64(40 * time.second)) {
+			pending_processes()
+			snapshots++
+		}
+		mut event := C.pollfd{ fd: handler.master, events: i16(C.POLLIN) }
+		available := C.poll(&event, 1, 100)
+		require(available >= 0, 'authentication PTY poll failed')!
+		if available > 0 && event.revents & i16(C.POLLIN) != 0 {
+			mut block := [1024]u8{}
+			count := C.read(handler.master, &block[0], sizeof(block))
+			require(count > 0 && transcript.len + count < 32768, 'invalid authentication agent output')!
+			chunk := block[..int(count)].bytestr()
+			transcript += chunk
+			eprint(chunk)
+			visible := transcript.split_into_lines().filter(!it.trim_space().starts_with('polkit-agent-helper-1:')).join('\n')
+			new_prompts := visible.count('Password:')
+			if new_prompts > prompts {
+				require(expected_prompts && new_prompts == prompts + 1 && new_prompts <= 3,
+					'unexpected authentication prompt')!
+				// The upstream listener prints the prompt before TCSAFLUSH.
+				// Wait for its no-echo state so that flush cannot discard input.
+				mut no_echo := false
+				ready_by := time.sys_mono_now() + i64(5 * time.second)
+				for time.sys_mono_now() < ready_by {
+					mut attrs := C.termios{}
+					if C.tcgetattr(handler.master, &attrs) == 0 && attrs.c_lflag & u32(C.ECHO) == 0 {
+						no_echo = true
+						break
+					}
+					time.sleep(10 * time.millisecond)
+				}
+				require(no_echo, 'authentication terminal did not enter no-echo mode')!
+				reply := password + '\n'
+				require(C.write(handler.master, reply.str, u64(reply.len)) == reply.len, 'cannot answer authentication prompt')!
+				prompts = new_prompts
+			}
+		}
+		waited := C.waitpid(pid, &status, C.WNOHANG)
+		require(waited >= 0, 'cannot reap authorization command')!
+		if waited == pid {
+			completed = true
+			break
+		}
+	}
+	if !completed {
+		C.kill(pid, C.SIGKILL)
+		C.waitpid(pid, &status, 0)
+		return error('authorization conversation timed out: ' + transcript)
+	}
+	result := read_all(output[0])!
+	C.close(output[0])
+	eprintln('VINIX POLKIT PASSWORD CASE prompts=' + prompts.str() + ' status=' + status.str() + ': ' + result)
+	if status != expected_status || (prompts > 0) != expected_prompts {
+		eprintln(transcript)
+		return error('unexpected authentication result')
+	}
+}
+
+fn authenticate(first Login, second Login) ! {
+	// This is an isolated guest-only account, never a deployment credential.
+	secret := 'native-polkit-fixture-only'
+	probe := capture(1000, '/pam-fds-probe', [])!
+	print(probe.output)
+	require(probe.status == 0 && probe.output.contains('PAM fork helper closed inherited descriptors and preserved its parent table'),
+		'native PAM descriptor sanitizer failed its bounded fork check')!
+	start_daemon('/usr/sbin/vinix-authd', ['--foreground'], '/run/authd.log')!
+	for _ in 0 .. 100 {
+		if os.exists('/run/vinix/auth.sock') { break }
+		time.sleep(100 * time.millisecond)
+	}
+	require(os.exists('/run/vinix/auth.sock'), 'native authentication service did not start')!
+	eprintln('VINIX POLKIT PASSWORD service ready at ' + time.sys_mono_now().str())
+	handler := agent(first)!
+	eprintln('VINIX POLKIT PASSWORD agent registered at ' + time.sys_mono_now().str())
+	defer {
+		C.kill(handler.pid, C.SIGTERM)
+		mut status := i32(0)
+		C.waitpid(handler.pid, &status, 0)
+		C.close(handler.master)
+	}
+	challenge(first, handler, secret, true, 0)!
+	challenge(first, handler, '', false, 0)!
+	write_proc('/proc/sys/kernel/seat_session', second.session.str())!
+	check(1000, first, 'org.vinix.fixture.authenticate', 256)!
+	write_proc('/proc/sys/kernel/seat_session', first.session.str())!
+	check(1000, first, 'org.vinix.fixture.authenticate', 512)!
+	challenge(first, handler, 'incorrect-fixture-secret', true, 256)!
+	check(1000, first, 'org.vinix.fixture.authenticate', 512)!
+	eprintln('VINIX POLKIT NATIVE PASSWORD PASS')
+}
+
 fn verify() ! {
 	require(os.uname().sysname == 'Vinix', 'requires actual Vinix kernel')!
 	version := capture(1000, '/usr/bin/dbus-daemon', ['--version'])!
@@ -252,6 +455,7 @@ fn verify() ! {
 	}
 	require(credentials.status == 0 && credentials.output.trim_space() == 'uid=' + bus_uid.str() + ' euid=0',
 		'native setuid execution did not preserve the service real UID and gain effective root')!
+	if os.exists('/authentication-fixture') { authenticate(first, second)! }
 }
 
 fn main() {
@@ -274,6 +478,8 @@ fn main() {
 		eprintln('VINIX POLKIT AUTHORITY GUEST FAIL: ' + err.msg())
 		eprintln(os.read_file('/run/dbus.log') or { '' })
 		eprintln(os.read_file('/run/polkit.log') or { '' })
+		eprintln(os.read_file('/run/authd.log') or { '' })
+		eprintln(os.read_file('/var/log/vinix/auth.log') or { '' })
 		C.reboot(C.RB_POWER_OFF)
 		C._exit(1)
 	}

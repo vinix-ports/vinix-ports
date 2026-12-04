@@ -1,6 +1,7 @@
 module main
 
 import os
+import accountcore
 
 fn checked(args []string, output string) !string {
 	mut log := os.open_append(output + '/commands.log')!
@@ -48,6 +49,12 @@ fn boot(args []string) ! {
 	os.mkdir_all(output + '/root')!
 	os.write_file(output + '/commands.log', '')!
 	root := output + '/root'
+	if os.getenv('VINIX_POLKIT_PASSWORD_FIXTURE') == '1' {
+		os.write_file(root + '/authentication-fixture', 'Isolated native password qualification.\n')!
+		probe := os.getenv('VINIX_PAM_FDS_PROBE')
+		if !os.is_file(probe) { return error('password fixture requires VINIX_PAM_FDS_PROBE') }
+		copy_entry(probe, root + '/pam-fds-probe')!
+	}
 	if os.getenv('VINIX_POLKIT_DIRECT_DAEMON') == '1' {
 		os.write_file(root + '/root-polkit-start', 'Direct root startup; activation and PAM remain separately unqualified.\n')!
 	}
@@ -92,7 +99,14 @@ fn boot(args []string) ! {
 		'native-admin:x:1000:1000:Test administrator:/home/native-admin:/bin/sh\n' +
 		'native-other:x:1001:1001:Other test user:/home/native-other:/bin/sh\n')!
 	os.write_file(root + '/etc/group', 'root:x:0:\nwheel:x:10:native-admin\nnative-admin:x:1000:\nnative-other:x:1001:\n')!
-	os.write_file(root + '/etc/shadow', 'root:!:0:0:99999:7:::\nnative-admin:*:0::::::\nnative-other:*:0::::::\n')!
+	// Generate the isolated fixture's normal-cost hash on the host. The actual
+	// shipped authd still performs password verification inside native Vinix.
+	admin_hash := if os.getenv('VINIX_POLKIT_PASSWORD_FIXTURE') == '1' {
+		accountcore.hash_password('native-polkit-fixture-only'.bytes(), accountcore.default_cost)!
+	} else {
+		'*'
+	}
+	os.write_file(root + '/etc/shadow', 'root:!:0:0:99999:7:::\nnative-admin:' + admin_hash + ':0::::::\nnative-other:*:0::::::\n')!
 	os.chmod(root + '/etc/shadow', 0o600)!
 	os.chmod(root + '/tmp', 0o1777)!
 	os.write_file(root + '/etc/machine-id', '19f7504d63d04746893f819f319fd488\n')!
@@ -100,7 +114,10 @@ fn boot(args []string) ! {
 	policy := '<?xml version="1.0"?><!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">\n' +
 		'<policyconfig><action id="org.vinix.fixture.active"><description>Native session fixture</description>' +
 		'<message>Native fixture</message><defaults><allow_any>yes</allow_any><allow_inactive>no</allow_inactive>' +
-		'<allow_active>yes</allow_active></defaults></action></policyconfig>\n'
+		'<allow_active>yes</allow_active></defaults></action>' +
+		'<action id="org.vinix.fixture.authenticate"><description>Native password fixture</description>' +
+		'<message>Authenticate isolated fixture</message><defaults><allow_any>no</allow_any>' +
+		'<allow_inactive>no</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults></action></policyconfig>\n'
 	os.write_file(root + '/usr/share/polkit-1/actions/org.vinix.fixture.policy', policy)!
 	image := output + '/image'
 	for name in ['vinix', 'limine-bios.sys', 'limine-bios-cd.bin'] {
@@ -114,7 +131,8 @@ fn boot(args []string) ! {
 	checked(['xorriso', '-as', 'mkisofs', '-R', '-r', '-b', 'boot/limine-bios-cd.bin', '-no-emul-boot',
 		'-boot-load-size', '4', '-boot-info-table', '-o', output + '/guest.iso', image], output)!
 	log := output + '/serial.log'
-	checked(['timeout', '120s', 'qemu-system-x86_64', '-machine', 'q35', '-vga', 'std', '-cdrom',
+	limit := if os.getenv('VINIX_POLKIT_PASSWORD_FIXTURE') == '1' { '360s' } else { '120s' }
+	checked(['timeout', limit, 'qemu-system-x86_64', '-machine', 'q35', '-vga', 'std', '-cdrom',
 		output + '/guest.iso', '-boot', 'd', '-accel', 'kvm', '-cpu', 'host', '-m', '2048', '-smp',
 		'2', '-nic', 'none', '-display', 'none', '-monitor',
 		'unix:' + output + '/monitor.sock,server=on,wait=off', '-serial', 'file:' + log, '-no-reboot'], output)!
@@ -122,6 +140,10 @@ fn boot(args []string) ! {
 	if 'VINIX POLKIT AUTHORITY GUEST PASS' !in text.split_into_lines().map(it.trim_space())
 		|| text.contains('KERNEL PANIC') || text.contains('VINIX POLKIT AUTHORITY GUEST FAIL') {
 		return error('actual Vinix authority qualification failed: ' + log)
+	}
+	if os.getenv('VINIX_POLKIT_PASSWORD_FIXTURE') == '1'
+		&& 'VINIX POLKIT NATIVE PASSWORD PASS' !in text.split_into_lines().map(it.trim_space()) {
+		return error('native password qualification did not pass: ' + log)
 	}
 	println('Actual Vinix system bus and Polkit session authorization passed: ' + log)
 }
