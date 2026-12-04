@@ -1,0 +1,46 @@
+defpkgbuild(gwenview,
+  #:pkgname, "gwenview",
+  #:pkgver, "26.08.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE image viewer with metadata, color management and annotation tools",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://apps.kde.org/gwenview/",
+  #:license, "GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtsvg", "qt6-qtmultimedia",
+    "qt6-qtimageformats>=6.12.1-1", "kimageannotator>=0.7.2-1", "exiv2>=0.28.9-1",
+    "libjpeg-turbo", "libpng", "libtiff", "lcms2", "libx11", "wayland",
+    "kio", "kitemmodels", "ki18n", "kparts", "kwindowsystem", "kiconthemes", "knotifications",
+    "kguiaddons", "kwidgetsaddons", "kcrash", "plasma-activities"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto", "wayland-protocols", "kdoctools>=6.32.0-1"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/gwenview-26.08.3.tar.xz", "check.v"],
+  #:sha256sums, ["14cd907c8290e49450e2e26dd894854eaed3a7d5dc383c744ab7cc4728ea2bee", "b29bba455cb7df6899feb08fb7397aff80fa212eabad5e1d88973e822f9927da"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    docs := get-environment-variable("KDOCTOOLS_HOST_PATH")
+    if not(and(string?(qt), string?(docs))) { error("Gwenview requires matching Qt, KConfig and documentation host tools") }
+    run("vinix-cmake", "gwenview-26.08.3", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        string-append("-DKDOCTOOLS_TARGETSFILE=", docs, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_SHARED_LIBS=ON",
+        "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF", "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6DocTools=ON",
+        "-DGWENVIEW_IMAGEANNOTATOR=ON", "-DGWENVIEW_SEMANTICINFO_BACKEND=None",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2", "--target", "all",
+        "transformimageoperationtest", "jpegcontenttest", "imagemetainfomodeltest", "timeutilstest")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-gwenview", "check.v")
+  },
+  #:check, fn() {
+    run("./check-gwenview")
+    run("readelf", "-d", "build/bin/gwenview")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/gwenview"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/applications/org.kde.gwenview.desktop"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/gwenview"))
+    run("cp", "-R", "gwenview-26.08.3/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/gwenview/"))
+  })
