@@ -298,6 +298,7 @@ pixman	vinix-ports/pixman	0.43.4-1
 pkgconf	vinix-ports/pkgconf	2.3.0-2
 plasma-activities	vinix-ports/plasma-activities	6.7.6-1
 plasma-activities-stats	vinix-ports/plasma-activities-stats	6.7.6-1
+plasma-desktop	vinix-ports/plasma-desktop	6.7.6-1
 plasma-integration	vinix-ports/plasma-integration	6.7.6-1
 plasma-wayland-protocols	vinix-ports/plasma-wayland-protocols	1.23.0-1
 plasma-workspace	vinix-ports/plasma-workspace	6.7.6-1
