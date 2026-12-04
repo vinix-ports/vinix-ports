@@ -1,0 +1,115 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -11,6 +11,8 @@
+ set(QT_MIN_VERSION "6.10.0")
+ set(KF6_MIN_VERSION "6.26.0")
+ option(WITH_X11_SESSION "Build and install X11 session (deprecated)" ON)
++option(WITH_WAYLAND_SESSION "Build and install Wayland session" ON)
++option(BUILD_GEOTIMEZONED "Build automatic timezone service using NetworkManager" ON)
+ option(INSTALL_SDDM_WAYLAND_SESSION OFF)
+ option(WITH_X11 "Build with X11 support. Building without is experimental" ON)
+ 
+@@ -100,7 +102,7 @@
+ )
+ 
+ # there's no NetworkManager on FreeBSD'
+-if (LINUX)
++if (LINUX AND BUILD_GEOTIMEZONED)
+     find_package(KF6NetworkManagerQt ${KF6_MIN_VERSION} CONFIG REQUIRED)
+ endif()
+ 
+@@ -124,7 +126,11 @@
+    TYPE REQUIRED)
+ pkg_check_modules(DBus dbus-1 REQUIRED IMPORTED_TARGET)
+ 
+-find_package(KWinDBusInterface CONFIG REQUIRED)
++if (WITH_WAYLAND_SESSION)
++    find_package(KWinDBusInterface CONFIG REQUIRED)
++else()
++    find_package(KWinX11DBusInterface CONFIG REQUIRED)
++endif()
+ find_package(ScreenSaverDBusInterface CONFIG REQUIRED)
+ 
+ # Used in kcm_autostart
+@@ -440,7 +446,7 @@
+ 
+ add_subdirectory(kioworkers)
+ add_subdirectory(ktimezoned)
+-if(TARGET KF6::NetworkManagerQt)
++if(BUILD_GEOTIMEZONED AND TARGET KF6::NetworkManagerQt)
+     add_subdirectory(geotimezoned)
+ endif()
+ add_subdirectory(menu)
+--- a/startkde/CMakeLists.txt
++++ b/startkde/CMakeLists.txt
+@@ -33,11 +33,13 @@
+     MUTATORS
+ )
+ 
+-add_executable(startplasma-wayland ${START_PLASMA_COMMON_SRCS} startplasma-wayland.cpp)
++if (WITH_WAYLAND_SESSION)
++    add_executable(startplasma-wayland ${START_PLASMA_COMMON_SRCS} startplasma-wayland.cpp)
+ 
+-target_link_libraries(startplasma-wayland PRIVATE
+-    startplasma
+-)
++    target_link_libraries(startplasma-wayland PRIVATE
++        startplasma
++    )
++endif()
+ 
+ if (WITH_X11_SESSION)
+     add_executable(startplasma-x11 ${START_PLASMA_COMMON_SRCS} startplasma-x11.cpp kcheckrunning/kcheckrunning.cpp)
+@@ -61,7 +63,9 @@
+ 
+ configure_file(config-startplasma.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/config-startplasma.h)
+ 
+-install(TARGETS startplasma-wayland ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
++if (WITH_WAYLAND_SESSION)
++    install(TARGETS startplasma-wayland ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
++endif()
+ if (WITH_X11_SESSION)
+     install(TARGETS startplasma-x11 ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+ endif()
+--- a/login-sessions/CMakeLists.txt
++++ b/login-sessions/CMakeLists.txt
+@@ -1,10 +1,12 @@
+ ## For Plasma end users
+ 
+-configure_file(plasmawayland.desktop.cmake ${CMAKE_CURRENT_BINARY_DIR}/plasma.desktop)
+-install(FILES
+-        ${CMAKE_CURRENT_BINARY_DIR}/plasma.desktop
+-        DESTINATION ${KDE_INSTALL_DATADIR}/wayland-sessions
+-)
++if (WITH_WAYLAND_SESSION)
++    configure_file(plasmawayland.desktop.cmake ${CMAKE_CURRENT_BINARY_DIR}/plasma.desktop)
++    install(FILES
++            ${CMAKE_CURRENT_BINARY_DIR}/plasma.desktop
++            DESTINATION ${KDE_INSTALL_DATADIR}/wayland-sessions
++    )
++endif()
+ 
+ if(WITH_X11_SESSION)
+     configure_file(plasmax11.desktop.cmake ${CMAKE_CURRENT_BINARY_DIR}/plasmax11.desktop)
+@@ -19,5 +21,7 @@
+ if(WITH_X11_SESSION)
+     configure_file(plasmax11-dev.desktop.cmake ${CMAKE_CURRENT_BINARY_DIR}/plasmax11-dev6.desktop)
+ endif()
+-configure_file(plasmawayland-dev.desktop.cmake ${CMAKE_CURRENT_BINARY_DIR}/plasmawayland-dev6.desktop)
++if (WITH_WAYLAND_SESSION)
++    configure_file(plasmawayland-dev.desktop.cmake ${CMAKE_CURRENT_BINARY_DIR}/plasmawayland-dev6.desktop)
++endif()
+ configure_file(install-sessions.sh.cmake ${CMAKE_CURRENT_BINARY_DIR}/install-sessions.sh)
+--- a/login-sessions/install-sessions.sh.cmake
++++ b/login-sessions/install-sessions.sh.cmake
+@@ -7,7 +7,9 @@
+ set -e
+ 
+ # Make built-from-source sessions appear in login screen
+-sudo install --mode=644 -D @CMAKE_CURRENT_BINARY_DIR@/plasmawayland-dev6.desktop --target-directory=/usr/local/share/wayland-sessions
++if [ -f "@CMAKE_CURRENT_BINARY_DIR@/plasmawayland-dev6.desktop" ]; then
++  sudo install --mode=644 -D @CMAKE_CURRENT_BINARY_DIR@/plasmawayland-dev6.desktop --target-directory=/usr/local/share/wayland-sessions
++fi
+ if [ -f "@CMAKE_CURRENT_BINARY_DIR@/plasmax11-dev6.desktop" ]; then
+   sudo install --mode=644 -D @CMAKE_CURRENT_BINARY_DIR@/plasmax11-dev6.desktop --target-directory=/usr/local/share/xsessions
+ fi
