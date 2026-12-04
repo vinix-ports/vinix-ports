@@ -1,0 +1,33 @@
+defpkgbuild(kquickcharts,
+  #:pkgname, "kquickcharts",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE Qt Quick charts, data sources and desktop chart controls",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/kquickcharts",
+  #:license, "LGPL-2.1-or-later AND BSD-2-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "kirigami>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "qt6-qtshadertools>=6.12.1-2"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/kquickcharts-6.32.0.tar.xz", "check.v"],
+  #:sha256sums, ["9f676e504f73fa43e394833e514522baac3f3ca2b8c63908eef7f6bdf1053046", "391a50cb7ebf25d390fbfd64fcc2cae9c8a1d26fe74c37e2f4a8e820670ab6c6"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("KQuickCharts requires matching Qt, QML and shader host tools") }
+    run("vinix-cmake", "kquickcharts-6.32.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF",
+        "-DBUILD_EXAMPLES=OFF", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-charts", "check.v")
+  },
+  #:check, fn() { run("./check-charts") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6QuickCharts/KF6QuickChartsConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/quickcharts/qmldir"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/quickcharts/controls/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kquickcharts"))
+    run("cp", "-R", "kquickcharts-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kquickcharts/"))
+  })
