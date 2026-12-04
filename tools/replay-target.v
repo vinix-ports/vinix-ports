@@ -85,7 +85,11 @@ fn target_link(name string, link string, source string, sdk string, root string)
 		if allowed(plain, source, sdk) {
 			target = plain
 		} else {
-			portlib.require(portlib.within(name, sdk) && safe_path(plain),
+			// CMake can create installed executable aliases inside the build tree.
+			// They name the target filesystem, never the replay runner's /usr.
+			guest_alias := portlib.within(name, source)
+				&& (plain.starts_with('usr/bin/') || plain.starts_with('usr/libexec/'))
+			portlib.require((portlib.within(name, sdk) || guest_alias) && safe_path(plain),
 				'absolute source link leaves the captured build: ' + name + ' -> ' + link)!
 			// An absolute link in a target filesystem names its own SDK root.
 			target = sdk + '/' + plain
@@ -110,6 +114,12 @@ fn self_test() ! {
 		'/staging/' + sdk + '/usr/lib/liba.so.1', 'relative SDK link changed meaning')!
 	portlib.require(target_link(sdk + '/lib64', '/usr/lib', source, sdk, '/staging')! ==
 		'/staging/' + sdk + '/usr/lib', 'absolute guest link was not rebased')!
+	portlib.require(target_link(source + '/build/alias', '/usr/bin/application', source, sdk,
+		'/staging')! == '/staging/' + sdk + '/usr/bin/application',
+		'installed executable alias escaped the replay SDK')!
+	if _ := target_link(source + '/bad', '/home/runner/untracked', source, sdk, '/staging') {
+		return error('uncaptured host link accepted')
+	}
 	if _ := target_link(source + '/bad', '../../../../../../etc/passwd', source, sdk, '/staging') {
 		return error('escaping symlink accepted')
 	}
@@ -228,9 +238,10 @@ fn replay(args []string) !int {
 		paths[path] = true
 	}
 	reader.close()
-	os.write_file(output + '/unresolved-links.tsv', unresolved.str())!
+	unresolved_text := unresolved.str()
+	os.write_file(output + '/unresolved-links.tsv', unresolved_text)!
 	if unresolved_count != 0 {
-		return error('Snapshot has ${unresolved_count} unresolved external links:\n' + unresolved.str())
+		return error('Snapshot has ${unresolved_count} unresolved external links:\n' + unresolved_text)
 	}
 	checker := if name == 'djvulibre' { 'check-djvu' } else { 'check-workspace' }
 	portlib.require(source + '/' + checker in paths && sdk + '/lib/ld-musl-' + arch + '.so.1' in paths,
