@@ -7,7 +7,7 @@ repo := string-append("vinix-", revision)
 kernel := string-append(repo, "/kernel")
 image := "vinix-image"
 requested := get-environment-variable("VINIX_KERNEL_FROM_SOURCE")
-from-source := if string?(requested) { string=?(requested, "1") } else { false }
+from-source := if string?(requested) { string=?(requested, "1") } else { #f }
 
 defpkgbuild(vinix-kernel,
   #:pkgname, "vinix-kernel",
