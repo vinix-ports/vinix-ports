@@ -1,0 +1,31 @@
+defpkgbuild(plasma-activities-stats,
+  #:pkgname, "plasma-activities-stats",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma activity usage statistics and resource queries",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/plasma-activities-stats",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "plasma-activities>=6.7.6-1", "kconfig>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/plasma-activities-stats-6.7.6.tar.xz"],
+  #:sha256sums, ["ec187d1e213e970314d7fffc94c2493978529b498b89adede6d057304abb5f22"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Plasma Activities Stats requires matching Qt host tools") }
+    run("vinix-cmake", "plasma-activities-stats-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libPlasmaActivitiesStats.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libPlasmaActivitiesStats.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/plasma-activities-stats"))
+    run("cp", "-R", "plasma-activities-stats-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/plasma-activities-stats/"))
+  })
