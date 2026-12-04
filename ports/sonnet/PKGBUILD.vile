@@ -26,8 +26,13 @@ defpkgbuild(sonnet,
     run("cmake", "--build", "build", "--parallel", "2")
   },
   #:check, fn() {
+    ; The upstream settings test expects a dictionary language, not QLocale::C.
+    ; Keep its settings isolated from the build runner's account.
+    run("install", "-d", "sonnet-check-home")
     for-each(fn(test) {
-      run("env", "QT_QPA_PLATFORM=offscreen", string-append("QT_PLUGIN_PATH=", srcdir(), "/build/bin"),
+      run("env", "LC_ALL=en_US.UTF-8", "LANG=en_US.UTF-8",
+          string-append("HOME=", srcdir(), "/sonnet-check-home"),
+          "QT_QPA_PLATFORM=offscreen", string-append("QT_PLUGIN_PATH=", srcdir(), "/build/bin"),
           "vinix-run", "--library-path", "build/bin", string-append("build/bin/", test))
     }, list("test_filter", "test_settings"))
     for-each(fn(lib) { run("readelf", "-d", string-append("build/bin/libKF6Sonnet", lib, ".so")) }, list("Core", "Ui"))
