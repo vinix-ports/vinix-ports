@@ -8,7 +8,10 @@ fn main() {
 	os.setenv('HOME', os.abs_path('test-home'), true)
 	os.setenv('XDG_CACHE_HOME', os.abs_path('test-home/cache'), true)
 	os.setenv('XDG_DATA_DIRS', root + '/usr/share', true)
-	os.setenv('QT_QPA_PLATFORM', 'offscreen', true)
+	// ScreenPool uses a QX11Application display while constructing the shell,
+	// before CLI parsing. The offscreen plugin exposes no usable X11 display.
+	assert os.getenv('DISPLAY') != '', 'Workspace probes require an X11 test display'
+	os.setenv('QT_QPA_PLATFORM', 'xcb', true)
 	os.setenv('QT_QUICK_BACKEND', 'software', true)
 	os.setenv('QT_QPA_FONTDIR', root + '/usr/share/fonts/dejavu', true)
 	cache := os.read_file('build/CMakeCache.txt')!.split_into_lines()
