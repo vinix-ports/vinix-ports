@@ -1,0 +1,26 @@
+defpkgbuild(setxkbmap,
+  #:pkgname, "setxkbmap",
+  #:pkgver, "1.3.5",
+  #:pkgrel, 1,
+  #:pkgdesc, "Configure X11 keyboard layouts with the X Keyboard Extension",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://xorg.freedesktop.org/",
+  #:license, "MIT",
+  #:depends, ["libx11", "libxkbfile", "libxrandr", "xkeyboard-config"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://www.x.org/releases/individual/app/setxkbmap-1.3.5.tar.xz", "check.v"],
+  #:sha256sums, ["360193cecc93f906d8383a8fb5c1f3a7eed35e6ced0e118a64ee56ae13c88cac", "78e11475c4c7d6c901b7972f51ce08bf9c4c37afd061f92925754f018032a92d"],
+  #:build, fn() {
+    run("vinix-configure", "setxkbmap-1.3.5/configure", "--with-xkb-config-root=/usr/share/X11/xkb")
+    run("make", "-j2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-layouts", "check.v")
+  },
+  #:check, fn() {
+    run("xvfb-run", "-a", "./check-layouts")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("install", "-Dm644", "setxkbmap-1.3.5/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/setxkbmap/COPYING"))
+  })
