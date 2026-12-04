@@ -31,3 +31,17 @@
  
  add_subdirectory(workspaceoptions)
  if (KF6Baloo_FOUND)
+--- a/kcms/touchpad/CMakeLists.txt
++++ b/kcms/touchpad/CMakeLists.txt
+@@ -52,10 +52,10 @@
+     PUBLIC
+     Qt::Core
+     KF6::XmlGui
++    KF6::I18n
+     PRIVATE
+     KF6::ConfigCore
+     KF6::WindowSystem
+-    KF6::I18n
+ )
+ 
+ add_subdirectory(backends)

@@ -26,7 +26,7 @@ defpkgbuild(plasma-desktop,
                   "kdoctools>=6.32.0-1", "qt6-qtshadertools>=6.12.1-2",
                   "xorg-server>=21.1.16-2", "xf86-input-libinput>=1.5.0-1"],
   #:source, ["https://download.kde.org/stable/plasma/6.7.6/plasma-desktop-6.7.6.tar.xz", "kwin-x11-interface.patch", "xkb-sysroot.patch", "x11-input-kcms.patch"],
-  #:sha256sums, ["e59d7c9c4240a2bd65e5060a42cf3035fc5724c7c64700cde928bf2eb627b806", "36cacddf2b30920276e8da16f2c2f4d7e973d7f95dfc4f6d41ce4b8b03b518ab", "2b16d727d39150cdee3060fc2c7c6ed87d93901580c966cb27c7a190bb209664", "c6d0db1816f2a8f2dc6eb41bd173ad50b13feca1c7e80d44384b16dfae992bc7"],
+  #:sha256sums, ["e59d7c9c4240a2bd65e5060a42cf3035fc5724c7c64700cde928bf2eb627b806", "36cacddf2b30920276e8da16f2c2f4d7e973d7f95dfc4f6d41ce4b8b03b518ab", "2b16d727d39150cdee3060fc2c7c6ed87d93901580c966cb27c7a190bb209664", "ef9830bb98944e7e4a37c86785c17a8cff134a995589446cc5b15802b34295cd"],
   #:prepare, fn() {
     run("patch", "--batch", "--fuzz=0", "-p1", "-d", "plasma-desktop-6.7.6", "-i", "../kwin-x11-interface.patch")
     run("patch", "--batch", "--fuzz=0", "-p1", "-d", "plasma-desktop-6.7.6", "-i", "../xkb-sysroot.patch")
