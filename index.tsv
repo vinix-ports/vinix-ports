@@ -37,6 +37,7 @@ expat	vinix-ports/expat	2.11.0-2
 extra-cmake-modules	vinix-ports/extra-cmake-modules	6.32.0-1
 ffmpeg	vinix-ports/ffmpeg	7.1.5-1
 file	vinix-ports/file	5.46-1
+flite	vinix-ports/flite	2.2-1
 font-alias	vinix-ports/font-alias	1.0.5-1
 font-cursor-misc	vinix-ports/font-cursor-misc	1.0.4-1
 font-dejavu	vinix-ports/font-dejavu	2.37-1
@@ -130,6 +131,7 @@ libbsd	vinix-ports/libbsd	0.12.2-2
 libcanberra	vinix-ports/libcanberra	0.30-1
 libcap	vinix-ports/libcap	2.78-2
 libdisplay-info	vinix-ports/libdisplay-info	0.3.0-1
+libdmtx	vinix-ports/libdmtx	0.7.8-1
 libdrm	vinix-ports/libdrm	2.4.123-1
 libedit	vinix-ports/libedit	20240808.3.1-1
 libelf	vinix-ports/libelf	0.191-2
@@ -157,6 +159,7 @@ libplacebo	vinix-ports/libplacebo	6.338.2-1
 libplasma	vinix-ports/libplasma	6.7.6-1
 libpng	vinix-ports/libpng	1.6.59-2
 libpsl	vinix-ports/libpsl	0.21.5-1
+libqrencode	vinix-ports/libqrencode	4.1.1-1
 libseccomp	vinix-ports/libseccomp	2.5.5-3
 libsecret	vinix-ports/libsecret	0.21.8.2-1
 libsm	vinix-ports/libsm	1.2.4-1
