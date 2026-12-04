@@ -36,7 +36,7 @@ defpkgbuild(libinput,
         string-append(pkgdir(), "/usr/bin/libinput"), string-append(pkgdir(), "/usr/share/man/man1"))
     for-each(fn(name) {
       run("install", "-Dm755", string-append("build/", name), string-append(pkgdir(), "/usr/bin/", name))
-    }, ["libinput-quirks", "libinput-list-devices", "libinput-debug-events", "libinput-debug-tablet", "libinput-debug-tablet-pad"])
+    }, list("libinput-quirks", "libinput-list-devices", "libinput-debug-events", "libinput-debug-tablet", "libinput-debug-tablet-pad"))
     run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/libinput.pc"))
     run("test", "-s", string-append(pkgdir(), "/usr/include/libinput.h"))
     run("install", "-Dm644", "libinput-1.32.0/COPYING", string-append(pkgdir(), "/usr/share/licenses/libinput/COPYING"))
