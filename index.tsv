@@ -208,10 +208,17 @@ libyaml	vinix-ports/libyaml	0.2.7-1
 limine	vinix-ports/limine	12.9.3-2
 linux-headers	vinix-ports/linux-headers	6.6-1
 linux-pam	vinix-ports/linux-pam	1.7.4-1
+llvm17	vinix-ports/llvm17	17.0.6-1
 llvm17-dev	vinix-ports/llvm17-dev	17.0.6-1
 llvm17-libs	vinix-ports/llvm17-libs	17.0.6-2
+llvm18	vinix-ports/llvm18	18.1.8-1
+llvm19	vinix-ports/llvm19	19.1.7-1
 llvm19-dev	vinix-ports/llvm19-dev	19.1.4-1
 llvm19-libs	vinix-ports/llvm19-libs	19.1.4-2
+llvm20	vinix-ports/llvm20	20.1.8-1
+llvm21	vinix-ports/llvm21	21.1.8-1
+llvm22	vinix-ports/llvm22	22.1.8-1
+llvm23	vinix-ports/llvm23	23.1.7-1
 lz4	vinix-ports/lz4	1.10.0-1
 make	vinix-ports/make	4.4.1-4
 mesa	vinix-ports/mesa	24.2.8-1
