@@ -294,6 +294,9 @@ elif [[ "$package_set" == desktop-runtime || "$package_set" == desktop-init ||
   [[ "${#roots[@]}" -gt 0 ]]
   if [[ "$package_set" != desktop-profile ]]; then
     v -cc gcc -gc none -o "$work/bin/vinix-cc" tools/vinix-cc.v
+    if [[ "$package_set" == vinix-x11 ]]; then
+      v -cc gcc -gc none -o "$work/bin/vinix-run" tools/vinix-run.v
+    fi
     if [[ "$package_set" == desktop-init ]]; then roots+=(linux-headers); fi
   fi
   client="$work/sdk-$package_set"
