@@ -73,6 +73,7 @@ jobs:
             ${{ runner.temp }}/target-replay/source-run.json
             ${{ runner.temp }}/target-replay/source-artifact.json
             ${{ runner.temp }}/target-replay/rebased-links.tsv
+            ${{ runner.temp }}/target-replay/unresolved-links.tsv
             ${{ runner.temp }}/target-replay/replay.log
             ${{ runner.temp }}/target-replay/replay-status.txt
             ${{ runner.temp }}/target-replay/evidence/

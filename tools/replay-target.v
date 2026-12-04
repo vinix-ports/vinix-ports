@@ -86,7 +86,7 @@ fn target_link(name string, link string, source string, sdk string, root string)
 			target = plain
 		} else {
 			portlib.require(portlib.within(name, sdk) && safe_path(plain),
-				'absolute source link leaves the captured build')!
+				'absolute source link leaves the captured build: ' + name + ' -> ' + link)!
 			// An absolute link in a target filesystem names its own SDK root.
 			target = sdk + '/' + plain
 		}
@@ -203,6 +203,9 @@ fn replay(args []string) !int {
 	reader := portlib.open_archive(archive)!
 	mut paths := map[string]bool{}
 	mut links := map[string]string{}
+	mut unresolved := strings.new_builder(4096)
+	unresolved.writeln('link\ttarget\treason')
+	mut unresolved_count := 0
 	extracted := output + '/root'
 	for {
 		member, exists := reader.next()!
@@ -215,11 +218,20 @@ fn replay(args []string) !int {
 			portlib.require(allowed(member.hardlink, source, sdk), 'snapshot hardlink leaves captured roots')!
 		}
 		if member.symlink() {
-			links[path] = target_link(path, member.link, source, sdk, extracted)!
+			if target := target_link(path, member.link, source, sdk, extracted) {
+				links[path] = target
+			} else {
+				unresolved.write_string(portlib.tsv_row([path, member.link, err.msg()]))
+				unresolved_count++
+			}
 		}
 		paths[path] = true
 	}
 	reader.close()
+	os.write_file(output + '/unresolved-links.tsv', unresolved.str())!
+	if unresolved_count != 0 {
+		return error('Snapshot has ${unresolved_count} unresolved external links:\n' + unresolved.str())
+	}
 	checker := if name == 'djvulibre' { 'check-djvu' } else { 'check-workspace' }
 	portlib.require(source + '/' + checker in paths && sdk + '/lib/ld-musl-' + arch + '.so.1' in paths,
 		'snapshot lacks the original checker or target loader')!
