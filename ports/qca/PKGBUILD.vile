@@ -1,0 +1,38 @@
+defpkgbuild(qca,
+  #:pkgname, "qca",
+  #:pkgver, "2.3.12",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt 6 cryptographic architecture with OpenSSL and libgcrypt providers",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/libraries/qca",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qt5compat>=6.12.1-1", "openssl", "libgcrypt"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/qca/2.3.12/qca-2.3.12.tar.xz"],
+  #:sha256sums, ["d4a2b3aa0272d73ea0c4cd2140960177fa34ddc2030e59a48ecfb80c757572c3"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("QCA requires matching Qt host tools") }
+    run("vinix-cmake", "qca-2.3.12", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_WITH_QT6=ON",
+        "-DBUILD_SHARED_LIBS=ON", "-DBUILD_TESTS=ON", "-DBUILD_TOOLS=ON", "-DBUILD_PLUGINS=ossl;gcrypt",
+        "-DQCA_PLUGINS_INSTALL_DIR=/usr/lib/qca-qt6", "-DQCA_LIBRARY_INSTALL_DIR=/usr/lib")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    plugins := string-append(srcdir(), "/build/lib/qca-qt6")
+    run("readelf", "-d", "build/lib/libqca-qt6.so")
+    run("test", "-s", "build/lib/qca-qt6/crypto/libqca-ossl.so")
+    run("test", "-s", "build/lib/qca-qt6/crypto/libqca-gcrypt.so")
+    run("env", string-append("QCA_PLUGIN_PATH=", plugins), "vinix-run", "--library-path", "build/lib", "build/bin/hashunittest")
+    run("env", string-append("QCA_PLUGIN_PATH=", plugins), "vinix-run", "--library-path", "build/lib", "build/bin/cipherunittest")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qca-qt6/crypto/libqca-ossl.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qca-qt6/crypto/libqca-gcrypt.so"))
+    run("install", "-Dm644", "qca-2.3.12/COPYING", string-append(pkgdir(), "/usr/share/licenses/qca/COPYING"))
+  })
