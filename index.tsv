@@ -342,6 +342,7 @@ vinix-pkg	vinix-ports/vinix-pkg	1.0.0-2
 vinix-release	vinix-ports/vinix-release	0.1.0-2
 vinix-release-desktop	vinix-ports/vinix-release-desktop	20261130-6
 vinix-release-x11	vinix-ports/vinix-release-x11	20261128-1
+vinix-screenlock-auth	vinix-ports/vinix-screenlock-auth	20261204.1+9f09958-1
 vinix-security-tools	vinix-ports/vinix-security-tools	20261202.2+2316a0c4-1
 vinix-volume	vinix-ports/vinix-volume	20261202.2+2316a0c4-1
 vinix-x11	vinix-ports/vinix-x11	0.1.0-2

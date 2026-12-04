@@ -1,0 +1,42 @@
+defpkgbuild(kscreenlocker,
+  #:pkgname, "kscreenlocker",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma screen locker, greeter and settings with native Vinix PAM authentication",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/kscreenlocker",
+  #:license, "GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2",
+              "kcrash>=6.32.0-1", "kcmutils>=6.32.0-1", "kio>=6.32.0-1", "kglobalaccel>=6.32.0-1",
+              "ki18n>=6.32.0-1", "kidletime>=6.32.0-1", "knotifications>=6.32.0-1", "solid>=6.32.0-1",
+              "kwindowsystem>=6.32.0-2", "kxmlgui>=6.32.0-1", "ksvg>=6.32.0-1", "kconfig>=6.32.0-1",
+              "kpackage>=6.32.0-1", "libplasma>=6.7.6-1", "libkscreen>=6.7.6-1", "layer-shell-qt>=6.7.6-1",
+              "wayland>=1.26.0-1", "libx11", "libxi", "libxcb", "xcb-util", "xcb-util-keysyms",
+              "linux-pam>=1.7.4-2", "vinix-screenlock-auth>=20261204.1+9f09958-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/kscreenlocker-6.7.6.tar.xz", "check.v"],
+  #:sha256sums, ["4ee322c1eacb134be698c7cc87b6a1436ec8f65ed8fad0b655f751210f5a66f5", "c20b30f9b0502706adf650bbcfb2a945b62693f942251150fed9b9417f80d474"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Screen locker requires matching Qt, QML, KConfig and KCM host tools") }
+    run("vinix-cmake", "kscreenlocker-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF",
+        "-DKSCREENLOCKER_PAM_SERVICE=vinix-screenlock", "-DKDE_INSTALL_LIBEXECDIR=libexec",
+        "-DCMAKE_DISABLE_FIND_PACKAGE_loginctl=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_ConsoleKit=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-screenlocker", "check.v")
+  },
+  #:check, fn() { run("./check-screenlocker") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KScreenLocker/KScreenLockerConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/ScreenSaverDBusInterface/ScreenSaverDBusInterfaceConfig.cmake"))
+    run("test", "-x", string-append(pkgdir(), "/usr/libexec/kscreenlocker_greet"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kscreenlocker"))
+    run("cp", "-R", "kscreenlocker-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kscreenlocker/"))
+  })

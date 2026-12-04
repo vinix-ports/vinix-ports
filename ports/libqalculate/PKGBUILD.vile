@@ -1,0 +1,32 @@
+defpkgbuild(libqalculate,
+  #:pkgname, "libqalculate",
+  #:pkgver, "5.11.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qalculate arbitrary-precision calculator library, definitions and qalc CLI",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://qalculate.github.io/",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "gmp>=6.3.0-3", "mpfr", "libxml2", "curl", "icu>=79.1-1", "readline"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/Qalculate/libqalculate/releases/download/v5.11.0/libqalculate-5.11.0.tar.gz",
+             "pkgconfig-dependencies.patch", "check.v"],
+  #:sha256sums, ["6217a634eeb9659ebb4080c265dfab47d8f8dd4c33394b48fd5a1f83ef4538c4", "2d5a44a759289c17a29ce479cf2bc0815f923a0498ac6c2c84d516635f37e81c", "dae7c806a74b5eda17892414f2ae30dc6fa79cb8d6a3ae601933dffb1801488b"],
+  #:prepare, fn() {
+    ; Resolve private dependency flags through pkg-config instead of embedding SDK paths.
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "libqalculate-5.11.0", "-i", "../pkgconfig-dependencies.patch")
+  },
+  #:build, fn() {
+    run("env", "CXX_FOR_BUILD=g++", "vinix-configure", "libqalculate-5.11.0/configure", "--disable-static",
+        "--enable-textport", "--enable-unittests", "--with-libcurl", "--with-icu", "--with-readline")
+    run("make", "-j2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-qalculate", "check.v")
+  },
+  #:check, fn() { run("./check-qalculate") },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/qalc"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/qalculate/functions.xml"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/libqalculate.pc"))
+    run("install", "-Dm644", "libqalculate-5.11.0/COPYING", string-append(pkgdir(), "/usr/share/licenses/libqalculate/COPYING"))
+  })

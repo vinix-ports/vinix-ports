@@ -1,0 +1,12 @@
+--- a/libqalculate.pc.in
++++ b/libqalculate.pc.in
+@@ -7,6 +7,6 @@
+ Description: libqalculate
+ Version: @VERSION@
+-Libs.private: @LIBCURL_LIBS@ @ICU_LIBS@ @LTLIBINTL@ @LTLIBICONV@ -lgmp -lmpfr -lpthread
+-Requires.private: libxml-2.0 >= 2.3.8
++Libs.private: @LTLIBINTL@ @LTLIBICONV@ -lpthread
++Requires.private: gmp mpfr libxml-2.0 >= 2.3.8 libcurl icu-uc
+ Libs: -L${libdir} -lqalculate
+-Cflags: @LIBCURL_CFLAGS@ @ICU_CFLAGS@ -I${includedir}
++Cflags: -I${includedir}
