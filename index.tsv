@@ -102,7 +102,7 @@ kservice	vinix-ports/kservice	6.32.0-1
 ksvg	vinix-ports/ksvg	6.32.0-1
 ktexttemplate	vinix-ports/ktexttemplate	6.32.0-1
 kwidgetsaddons	vinix-ports/kwidgetsaddons	6.32.0-2
-kwindowsystem	vinix-ports/kwindowsystem	6.32.0-1
+kwindowsystem	vinix-ports/kwindowsystem	6.32.0-2
 kxmlgui	vinix-ports/kxmlgui	6.32.0-1
 lcms2	vinix-ports/lcms2	2.19.1-1
 libarchive	vinix-ports/libarchive	3.8.11-1
