@@ -8,6 +8,30 @@ fn cmake_value(value string) string {
 	return '"' + value.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$') + '"'
 }
 
+fn compare_sources(source string, saved_source string, root string) ! {
+	style := os.join_path(source, '.clang-format')
+	saved_style := os.join_path(saved_source, '.clang-format')
+	module_file := os.join_path(root, 'usr/share/ECM/kde-modules/KDEClangFormat.cmake')
+	if !os.exists(style) && !os.is_link(style) && os.is_file(saved_style)
+		&& !os.is_link(saved_style) && os.is_file(module_file)
+		&& os.read_file(saved_style)!.contains('This file got automatically created by ECM, do not edit') {
+		// ECM creates this source-side file during configure. Reproduce it from
+		// the freshly verified SDK instead of excluding it from the comparison
+		// or trusting a cached file that could contain arbitrary changes.
+		original := os.getwd()
+		os.chdir(source)!
+		result := os.exec(['cmake', '-P', module_file])
+		os.chdir(original)!
+		if result.exit_code != 0 {
+			return error('cannot reproduce ECM formatting configuration: ' + result.output)
+		}
+	}
+	comparison := os.exec(['diff', '-qr', '--no-dereference', source, saved_source])
+	if comparison.exit_code != 0 {
+		return error('checkpoint sources differ from the verified recipe inputs: ${comparison.output}')
+	}
+}
+
 // Reuse a completed build only after comparing its patched source with the
 // newly checksum-verified source and checking the original target toolchain.
 fn checkpoint_paths(source string, build string, root string, arch string) !(string, string) {
@@ -24,10 +48,7 @@ fn checkpoint_paths(source string, build string, root string, arch string) !(str
 		|| !os.is_file(os.join_path(saved_build, 'CMakeCache.txt')) {
 		return error('checkpoint target architecture or SDK differs from this build')
 	}
-	comparison := os.exec(['diff', '-qr', '--no-dereference', os.real_path(source), saved_source])
-	if comparison.exit_code != 0 {
-		return error('checkpoint sources differ from the verified recipe inputs: ${comparison.output}')
-	}
+	compare_sources(os.real_path(source), saved_source, root)!
 	// Configure at the original absolute path; downstream recipe commands can
 	// build, check and install through the new workspace's directory link.
 	os.symlink(saved_build, build)!
@@ -95,6 +116,14 @@ fn setup(args []string) ! {
 }
 
 fn main() {
+	if os.args.len == 5 && os.args[1] == '--compare-sources' {
+		compare_sources(os.real_path(os.args[2]), os.real_path(os.args[3]), os.real_path(os.args[4])) or {
+			eprintln(err)
+			exit(1)
+		}
+		println('Complete source comparison passed')
+		return
+	}
 	setup(os.args[1..]) or {
 		eprintln(err)
 		exit(1)

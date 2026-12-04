@@ -679,6 +679,9 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     checkpoint="$RUNNER_TEMP/workspace-checkpoint"
     "$work/bin/replay-target" "$KDE_RESUME_RUN" plasma-workspace "$VPAC_TARGET_ARCH" \
       "$checkpoint" checkpoint
+    v -cc gcc -gc none -o "$work/bin/checkpoint-source-tests" tests/kde/checkpoint-sources.v
+    "$work/bin/checkpoint-source-tests" "$work/bin/vinix-cmake" "$VPAC_MAKEPKG_ROOT" \
+      "$checkpoint/source-tests"
     export VINIX_CMAKE_CHECKPOINT
     VINIX_CMAKE_CHECKPOINT="$(cat "$checkpoint/checkpoint-source.txt")"
     [[ -d "$VINIX_CMAKE_CHECKPOINT/build" ]]

@@ -946,6 +946,7 @@ jobs:
             ${{ runner.temp }}/workspace-checkpoint/input/build.json
             ${{ runner.temp }}/workspace-checkpoint/input/PKGBUILD.vile
             ${{ runner.temp }}/workspace-checkpoint/input/SHA256SUMS
+            ${{ runner.temp }}/workspace-checkpoint/source-tests/*.log
             ${{ runner.temp }}/workspace-checkpoint/sdk-comparison.log
             ${{ runner.temp }}/workspace-checkpoint/checkpoint-source.txt
           if-no-files-found: warn
