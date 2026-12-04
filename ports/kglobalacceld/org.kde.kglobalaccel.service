@@ -1,3 +1,3 @@
 [D-BUS Service]
 Name=org.kde.kglobalaccel
-Exec=/usr/bin/kglobalacceld
+Exec=/usr/lib/libexec/kglobalacceld

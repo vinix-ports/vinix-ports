@@ -26,7 +26,7 @@ fn main() {
 	root := os.getenv('VPAC_MAKEPKG_ROOT')
 	assert os.is_abs_path(root) && os.getenv('DISPLAY') != ''
 	service := os.read_file('org.kde.kglobalaccel.service')!
-	assert service == '[D-BUS Service]\nName=org.kde.kglobalaccel\nExec=/usr/bin/kglobalacceld\n'
+	assert service == '[D-BUS Service]\nName=org.kde.kglobalaccel\nExec=/usr/lib/libexec/kglobalacceld\n'
 	assert !os.exists('activation')
 	os.mkdir_all('activation/services')!
 	directory := os.abs_path('activation')
@@ -34,7 +34,7 @@ fn main() {
 	bridge := os.executable()
 	assert !bridge.contains_any(' \t\r\n"\\')
 	os.write_file(directory + '/services/org.kde.kglobalaccel.service',
-		service.replace('Exec=/usr/bin/kglobalacceld', 'Exec=' + bridge + ' --activate'))!
+		service.replace('Exec=/usr/lib/libexec/kglobalacceld', 'Exec=' + bridge + ' --activate'))!
 	os.write_file(directory + '/bus.conf', '<busconfig><type>session</type><listen>unix:path=' +
 		directory + '/bus</listen><servicedir>' + directory + '/services</servicedir>' +
 		'<policy context="default"><allow send_destination="*"/><allow receive_sender="*"/>' +

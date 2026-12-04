@@ -16,6 +16,22 @@ const revisions = {
 const metadata_files = ['.PKGINFO', '.BUILDINFO', '.MTREE']
 const release_packager = 'diviocity <diviocity@vlang.io>'
 const packager_field = '  #:packager, "' + release_packager + '",'
+const shortcut_service = 'usr/share/dbus-1/services/org.kde.kglobalaccel.service'
+const shortcut_service_old = '[D-BUS Service]\nName=org.kde.kglobalaccel\nExec=/usr/bin/kglobalacceld\n'
+const shortcut_service_new = '[D-BUS Service]\nName=org.kde.kglobalaccel\nExec=/usr/lib/libexec/kglobalacceld\n'
+
+fn shortcut_recipe(original string) string {
+	anchor := '    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kglobalacceld"))'
+	guards := '    run("test", "-x", string-append(pkgdir(), "/usr/lib/libexec/kglobalacceld"))\n' +
+		'    run("grep", "-Fx", "Exec=/usr/lib/libexec/kglobalacceld",\n' +
+		'        string-append(pkgdir(), "/usr/share/dbus-1/services/org.kde.kglobalaccel.service"))\n'
+	return original.replace('  #:pkgrel, 2,', '  #:pkgrel, 3,')
+		.replace('bfac645450fd1d0723ef137c02326f6dabad76fc006b37a2032e0308af316542',
+			'065fd837d07ddb545a6953fadeeb55c2699b765d3cccedf6b44c4953d123884a')
+		.replace('69b1898887e3ba1fda0932f4f63361f676712685411711d9f55823e410816a71',
+			'02798ebf2fa8d47ff288bdf281b1d92c1400c89e5dd8a03a3f83720a7b971f8d')
+		.replace(anchor, guards + anchor)
+}
 
 struct Entry {
 	kind    string
@@ -116,17 +132,19 @@ fn main() {
 }
 
 fn run() ! {
-	options := portlib.args(os.args[1..], 'repack-public-modes.v ARCH PACKAGE COVERAGE OLD_RECIPE RECIPE OUTPUT [--packager-only|--desktop-compiler|--x11-reuse|--compiler-runtime-abi]', 6, 6, [
+	options := portlib.args(os.args[1..], 'repack-public-modes.v ARCH PACKAGE COVERAGE OLD_RECIPE RECIPE OUTPUT [--packager-only|--desktop-compiler|--x11-reuse|--compiler-runtime-abi|--kglobalacceld-service]', 6, 6, [
 		'packager-only',
 		'desktop-compiler',
 		'x11-reuse',
 		'compiler-runtime-abi',
+		'kglobalacceld-service',
 	], [])!
 	packager_only := options.has('packager-only')
 	desktop_compiler := options.has('desktop-compiler')
 	x11_reuse := options.has('x11-reuse')
 	runtime_abi := options.has('compiler-runtime-abi')
-	preserve_payload := packager_only || desktop_compiler || x11_reuse || runtime_abi
+	shortcut_fix := options.has('kglobalacceld-service')
+	preserve_payload := packager_only || desktop_compiler || x11_reuse || runtime_abi || shortcut_fix
 	arch := if packager_only && options.pos[0] == 'any' {
 		'any'
 	} else {
@@ -134,7 +152,8 @@ fn run() ! {
 	}
 	name := options.pos[1]
 	source := if name == 'mesa-gallium-sdk' { 'mesa' } else { name }
-	portlib.require(['packager-only', 'desktop-compiler', 'x11-reuse', 'compiler-runtime-abi'].filter(options.has(it)).len <= 1,
+	portlib.require(['packager-only', 'desktop-compiler', 'x11-reuse', 'compiler-runtime-abi',
+		'kglobalacceld-service'].filter(options.has(it)).len <= 1,
 		'choose one metadata update')!
 	portlib.require(if desktop_compiler {
 		name in ['gcc', 'gcc-libs']
@@ -151,7 +170,20 @@ fn run() ! {
 	portlib.require(portlib.sha(original)! == row['archive_sha256'] && portlib.sha(old_recipe)! == row['recipe_sha256'],
 		'${name}: original archive or recipe checksum changed')!
 	old_version := row['version']
-	new_version := if runtime_abi {
+	new_version := if shortcut_fix {
+		portlib.require(name == 'kglobalacceld' && old_version == '6.7.6-2'
+			&& row['recipe_sha256'] == 'c060c7a0675674dda1e7c9b718aed85ae4f630b29cc06794e1f6a8b894b312ec',
+			'the service fix requires the released KGlobalAccelD 6.7.6-2 recipe')!
+		digest := if arch == 'x86_64' {
+			'c4c55870e69ce0a25cc7f33eb421f2a7b71ab15660fb32525c59371420fcee60'
+		} else {
+			'7eda29223e1f121f1358c64f2c01fe42b68f8d14b427f0a1086043c4250dc730'
+		}
+		portlib.require(row['archive_sha256'] == digest
+			&& os.read_file(recipe)! == shortcut_recipe(os.read_file(old_recipe)!),
+			'KGlobalAccelD reuse permits only the release, service path, checker and package guards')!
+		'6.7.6-3'
+	} else if runtime_abi {
 		portlib.require(name == 'gcc' && old_version == '14.2.0-4',
 			'the runtime ABI update requires the released GCC 14.2.0-4 archive')!
 		original_recipe := os.read_file(old_recipe)!
@@ -234,13 +266,15 @@ fn run() ! {
 	info = replace_field(info, 'pkgver', old_version, new_version)!
 	build = replace_field(build, 'pkgver', old_version, new_version)!
 	build = replace_field(build, 'pkgbuild_sha256sum', row['recipe_sha256'], portlib.sha(recipe)!)!
-	if runtime_abi {
+	if runtime_abi || shortcut_fix {
 		replace_field(info, 'packager', release_packager, release_packager)!
 		replace_field(build, 'packager', release_packager, release_packager)!
-		dependencies := portlib.metadata(info)['depend'].filter(it.starts_with('gcc-libs'))
-		portlib.require(dependencies == ['gcc-libs=14.2.0-3'],
-			'the compiler archive has an unexpected runtime dependency')!
-		info = info.replace('\ndepend = gcc-libs=14.2.0-3\n', '\ndepend = gcc-libs>=14.2.0-4\n')
+		if runtime_abi {
+			dependencies := portlib.metadata(info)['depend'].filter(it.starts_with('gcc-libs'))
+			portlib.require(dependencies == ['gcc-libs=14.2.0-3'],
+				'the compiler archive has an unexpected runtime dependency')!
+			info = info.replace('\ndepend = gcc-libs=14.2.0-3\n', '\ndepend = gcc-libs>=14.2.0-4\n')
+		}
 	} else if preserve_payload {
 		packagers := portlib.metadata(info)['packager']
 		portlib.require(packagers.len == 1 && packagers[0] in ['Vinix bootstrap', 'vpac'],
@@ -285,6 +319,18 @@ fn run() ! {
 			changed[path] = mode
 		}
 	}
+	if shortcut_fix {
+		service_path := os.join_path(root, shortcut_service)
+		portlib.reject_symlink(root, shortcut_service)!
+		portlib.require(before[shortcut_service].kind == 'file'
+			&& os.read_file(service_path)! == shortcut_service_old
+			&& before['usr/lib/libexec/kglobalacceld'].kind == 'file'
+			&& before['usr/lib/libexec/kglobalacceld'].mode & 0o111 != 0,
+			'unexpected original service or missing installed daemon')!
+		os.write_file(service_path, shortcut_service_new)!
+		entry := before[shortcut_service]
+		expected[shortcut_service] = Entry{entry.kind, entry.mode, portlib.sha(service_path)!}
+	}
 	os.write_file(os.join_path(root, '.PKGINFO'), info)!
 	os.write_file(os.join_path(root, '.BUILDINFO'), build)!
 	member_list := os.join_path(work, 'members')
@@ -324,6 +370,9 @@ fn run() ! {
 		return err
 	}
 	println('${name} ${new_version} ${arch}: verified ${expected.len} paths, ${changed.len} mode changes')
+	if shortcut_fix {
+		println('Corrected only ${shortcut_service}; every other payload byte, mode and link is unchanged')
+	}
 	for path in portlib.keys(changed) {
 		println('${before[path].mode:04o}\t${changed[path]:04o}\t${path}')
 	}

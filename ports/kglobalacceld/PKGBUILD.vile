@@ -1,7 +1,7 @@
 defpkgbuild(kglobalacceld,
   #:pkgname, "kglobalacceld",
   #:pkgver, "6.7.6",
-  #:pkgrel, 2,
+  #:pkgrel, 3,
   #:pkgdesc, "KDE global shortcut daemon and X11 backend for KWin and Plasma",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -13,7 +13,7 @@ defpkgbuild(kglobalacceld,
   #:source, ["https://download.kde.org/stable/plasma/6.7.6/kglobalacceld-6.7.6.tar.xz",
              "org.kde.kglobalaccel.service", "check.v"],
   #:sha256sums, ["9cf4ef227a3893c6f1e063560c14614f8c1afba10a3f273f2282c31b6a9e45bd",
-                 "bfac645450fd1d0723ef137c02326f6dabad76fc006b37a2032e0308af316542", "69b1898887e3ba1fda0932f4f63361f676712685411711d9f55823e410816a71"],
+                 "065fd837d07ddb545a6953fadeeb55c2699b765d3cccedf6b44c4953d123884a", "02798ebf2fa8d47ff288bdf281b1d92c1400c89e5dd8a03a3f83720a7b971f8d"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     if not(string?(qt)) { error("KGlobalAccelD requires matching Qt host tools") }
@@ -39,6 +39,9 @@ defpkgbuild(kglobalacceld,
     run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/org.kde.kglobalacceld.platforms/KGlobalAccelDXcb.so"))
     run("rm", "-rf", string-append(pkgdir(), "/usr/lib/systemd/user"))
     run("install", "-Dm644", "org.kde.kglobalaccel.service",
+        string-append(pkgdir(), "/usr/share/dbus-1/services/org.kde.kglobalaccel.service"))
+    run("test", "-x", string-append(pkgdir(), "/usr/lib/libexec/kglobalacceld"))
+    run("grep", "-Fx", "Exec=/usr/lib/libexec/kglobalacceld",
         string-append(pkgdir(), "/usr/share/dbus-1/services/org.kde.kglobalaccel.service"))
     run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kglobalacceld"))
     run("cp", "-R", "kglobalacceld-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kglobalacceld/"))
