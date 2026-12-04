@@ -34,6 +34,7 @@ duktape	vinix-ports/duktape	2.7.0-1
 elementary-xfce-icon-theme	vinix-ports/elementary-xfce-icon-theme	0.23-1
 elfutils	vinix-ports/elfutils	0.191-1
 encodings	vinix-ports/encodings	1.0.7-1
+exiv2	vinix-ports/exiv2	0.28.9-1
 exo	vinix-ports/exo	4.20.0-1
 expat	vinix-ports/expat	2.11.0-2
 extra-cmake-modules	vinix-ports/extra-cmake-modules	6.32.0-1
