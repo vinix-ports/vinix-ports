@@ -1,0 +1,37 @@
+defpkgbuild(plasma-integration,
+  #:pkgname, "plasma-integration",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE Qt 6 platform theme, fonts, dialogs and system tray integration",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/plasma-integration",
+  #:license, "LGPL-2.1-or-later AND BSD-3-Clause AND CC0-1.0 AND (LGPL-2.0-only OR LGPL-3.0-only)",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2",
+              "qt6-qtwayland>=6.12.1-1", "kconfig>=6.32.0-1", "ki18n>=6.32.0-1",
+              "kiconthemes>=6.32.0-1", "kio>=6.32.0-1", "knotifications>=6.32.0-1",
+              "kwindowsystem>=6.32.0-2", "kguiaddons>=6.32.0-1", "kstatusnotifieritem>=6.32.0-1",
+              "kcolorscheme>=6.32.0-1", "wayland>=1.26.0-1", "libx11", "libxcb", "libxcursor", "font-dejavu"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto", "plasma-wayland-protocols>=1.23.0-1"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/plasma-integration-6.7.6.tar.xz", "check.v"],
+  #:sha256sums, ["790f920420664f7ae66d3a094864955f534cdb633c37756ff534b9ec34a1409b", "d048c062e148c41c27bac76b74479c002573a5052b1ae34f21d9800777ced2cb"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Plasma integration requires matching Qt, QML, KConfig and translation host tools") }
+    run("vinix-cmake", "plasma-integration-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_QT5=OFF", "-DBUILD_QT6=ON",
+        "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF", "-DDEFAULT_UNION_STYLE=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-integration", "check.v")
+  },
+  #:check, fn() { run("./check-integration") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/platformthemes/KDEPlasmaPlatformTheme6.so"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/plasma-integration"))
+    run("cp", "-R", "plasma-integration-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/plasma-integration/"))
+  })

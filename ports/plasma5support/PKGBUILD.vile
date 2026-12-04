@@ -1,0 +1,40 @@
+defpkgbuild(plasma5support,
+  #:pkgname, "plasma5support",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma data-engine compatibility library, plugins and Qt 6 QML bindings",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/plasma5support",
+  #:license, "LGPL-2.0-or-later AND GPL-2.0-or-later AND CC0-1.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2",
+              "kconfig>=6.32.0-1", "kcoreaddons>=6.32.0-1", "kguiaddons>=6.32.0-1",
+              "ki18n>=6.32.0-1", "knotifications>=6.32.0-1", "solid>=6.32.0-1", "kservice>=6.32.0-1",
+              "kidletime>=6.32.0-1", "kio>=6.32.0-1", "kunitconversion>=6.32.0-1", "kholidays>=6.32.0-1",
+              "libksysguard>=6.7.6-1", "plasma-activities>=6.7.6-1", "libx11"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/plasma5support-6.7.6.tar.xz", "check.v", "tst_clock.qml"],
+  #:sha256sums, ["636c66fe744a49886cf1cea2ffe39840252fac8bf2b52b08ac6ed627cb8c99b5", "3f9fe43df75df3ae9469cc7e45dcbcf6ed9bf6470be7075fe84b78bc06235e71", "b88f2934897d72a6a34edbce2ae4e47aa0d003c301bd36c04cedfa3e47d1f8d2"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Plasma data engines require matching Qt, QML, KConfig and translation host tools") }
+    run("vinix-cmake", "plasma5support-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DWITH_X11=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_KF6NetworkManagerQt=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-dataengine", "check.v")
+  },
+  #:check, fn() { run("./check-dataengine") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/Plasma5Support/Plasma5SupportConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/plasma/plasma5support/qmldir"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/plasma5support/dataengine/plasma_engine_time.so"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/plasma5support"))
+    run("cp", "-R", "plasma5support-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/plasma5support/"))
+  })

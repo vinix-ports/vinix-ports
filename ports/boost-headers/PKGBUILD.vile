@@ -1,0 +1,28 @@
+defpkgbuild(boost-headers,
+  #:pkgname, "boost-headers",
+  #:pkgver, "1.89.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Boost C++ header collection for building Vinix applications",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.boost.org/",
+  #:license, "BSL-1.0",
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://archives.boost.io/release/1.89.0/source/boost_1_89_0.tar.bz2"],
+  #:sha256sums, ["85a33fa22621b4f314f8e85e1a5e2a9363d22e4f4992925d4bb3bc631b5a0c7a"],
+  #:build, fn() {
+    run("vinix-c++", "-std=c++20", "-O2", "-Iboost_1_89_0",
+        "boost_1_89_0/libs/core/test/bit_byteswap_test.cpp", "-o", "check-byteswap")
+    run("vinix-c++", "-std=c++20", "-O2", "-Iboost_1_89_0",
+        "boost_1_89_0/libs/core/test/swap/swap_std_string.cpp", "-o", "check-string-swap")
+  },
+  #:check, fn() {
+    run("vinix-run", "./check-byteswap")
+    run("vinix-run", "./check-string-swap")
+    run("grep", "-Fx", "#define BOOST_LIB_VERSION \"1_89\"", "boost_1_89_0/boost/version.hpp")
+  },
+  #:package, fn() {
+    run("install", "-d", string-append(pkgdir(), "/usr/include"))
+    run("cp", "-R", "boost_1_89_0/boost", string-append(pkgdir(), "/usr/include/"))
+    run("install", "-Dm644", "boost_1_89_0/LICENSE_1_0.txt", string-append(pkgdir(), "/usr/share/licenses/boost-headers/LICENSE_1_0.txt"))
+  })
