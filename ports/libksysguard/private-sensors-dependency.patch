@@ -1,0 +1,15 @@
+--- a/systemstats/CMakeLists.txt
++++ b/systemstats/CMakeLists.txt
+@@ -57,8 +57,10 @@
+ 
+ if (SENSORS_FOUND)
+     target_sources(SystemStats PRIVATE SensorsFeatureSensor.cpp)
+-    target_link_libraries(SystemStats PUBLIC ${SENSORS_LIBRARIES} KF6::I18n)
+-    target_include_directories(SystemStats PUBLIC ${SENSORS_INCLUDE_DIR})
++    # Public headers only forward-declare the libsensors types. Keep its SDK
++    # paths private so the installed CMake target can be used by other builds.
++    target_link_libraries(SystemStats PRIVATE ${SENSORS_LIBRARIES} KF6::I18n)
++    target_include_directories(SystemStats PRIVATE ${SENSORS_INCLUDE_DIR})
+ endif()
+ 
+ generate_export_header(SystemStats)

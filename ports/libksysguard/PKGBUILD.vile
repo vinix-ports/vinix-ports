@@ -14,8 +14,11 @@ defpkgbuild(libksysguard,
               "libnl>=3.12.0-1", "lm-sensors>=3.6.2-1"],
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
   #:checkdepends, ["font-dejavu"],
-  #:source, ["https://download.kde.org/stable/plasma/6.7.6/libksysguard-6.7.6.tar.xz", "check.v"],
-  #:sha256sums, ["dba621dfdfeb36d8d55f9127803ff63d68929c224fb0639c8f90252df9855648", "63308ebda83df3a6bcc0d313f82b1c5639e476b857f4e845e5ef4282713060bb"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/libksysguard-6.7.6.tar.xz", "check.v", "private-sensors-dependency.patch"],
+  #:sha256sums, ["dba621dfdfeb36d8d55f9127803ff63d68929c224fb0639c8f90252df9855648", "63308ebda83df3a6bcc0d313f82b1c5639e476b857f4e845e5ef4282713060bb", "40140443346f9caa379cb5b983e97c738d8936d0e57d4e12a2dcc915b533369f"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "libksysguard-6.7.6", "-i", "../private-sensors-dependency.patch")
+  },
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     if not(string?(qt)) { error("KSysGuard requires matching Qt, KConfig, KPackage and KAuth host tools") }
