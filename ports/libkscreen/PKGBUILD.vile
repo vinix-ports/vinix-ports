@@ -1,0 +1,38 @@
+defpkgbuild(libkscreen,
+  #:pkgname, "libkscreen",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma screen management with XRandR and Wayland backends and kscreen-doctor",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/libkscreen",
+  #:license, "LGPL-2.1-or-later AND GPL-2.0-or-later AND (GPL-2.0-only OR GPL-3.0-only)",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "libxcb", "wayland>=1.24"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto", "plasma-wayland-protocols>=1.23.0-1"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/libkscreen-6.7.6.tar.xz"],
+  #:sha256sums, ["6e684baa9e097b2a2ad83e4cbae8eb7d357180eaceaf2690aca61d6fd08fac17"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("LibKScreen requires matching Qt and Wayland host tools") }
+    run("vinix-cmake", "libkscreen-6.7.6", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/bin/libKF6Screen.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/bin/libKF6Screen.so")
+    run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/bin", "build/bin/kscreen-doctor", "--help")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/kf6/kscreen/KSC_XRandR.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/kf6/kscreen/KSC_KWayland.so"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kscreen-doctor"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/libkscreen"))
+    run("cp", "-R", "libkscreen-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/libkscreen/"))
+  })
