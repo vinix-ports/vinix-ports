@@ -1,0 +1,36 @@
+defpkgbuild(kimageannotator,
+  #:pkgname, "kimageannotator",
+  #:pkgver, "0.7.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt 6 image annotation tools used by Gwenview",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/ksnip/kImageAnnotator",
+  #:license, "LGPL-3.0-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtsvg", "libx11", "kcolorpicker>=0.3.1-1"],
+  #:makedepends, ["gcc", "linux-headers", "xorgproto", "googletest>=1.18.0-1"],
+  #:source, ["https://github.com/ksnip/kImageAnnotator/archive/refs/tags/v0.7.2.tar.gz"],
+  #:sha256sums, ["7eb593d975b1590a184354ef68dbc3c26479d58eaea00de461d73695176f623c"],
+  #:build, fn() {
+    host := get-environment-variable("QT_HOST_PATH")
+    if not(string?(host)) { error("kImageAnnotator requires matching Qt host tools") }
+    run("vinix-cmake", "kImageAnnotator-0.7.2", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DBUILD_SHARED_LIBS=ON", "-DBUILD_WITH_QT6=ON", "-DBUILD_TESTS=ON", "-DBUILD_EXAMPLE=OFF",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2", "--target", "kImageAnnotator", "translations",
+        "MathHelperTest", "ShapeHelperTest", "AddCommandTest", "DeleteCommandTest", "CropCommandTest", "ScaleCommandTest", "RotateCommandTest")
+  },
+  #:check, fn() {
+    for-each(fn(test) {
+      run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/lib", string-append("build/tests/", test))
+    }, list("MathHelperTest", "ShapeHelperTest", "AddCommandTest", "DeleteCommandTest", "CropCommandTest", "ScaleCommandTest", "RotateCommandTest"))
+    run("readelf", "-d", "build/lib/libkImageAnnotator.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/kImageAnnotator-Qt6/kImageAnnotator-Qt6Config.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/kImageAnnotator/translations/kImageAnnotator_ru.qm"))
+    run("install", "-Dm644", "kImageAnnotator-0.7.2/LICENSE", string-append(pkgdir(), "/usr/share/licenses/kimageannotator/LICENSE"))
+  })
