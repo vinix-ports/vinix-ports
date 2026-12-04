@@ -10,7 +10,7 @@ defpkgbuild(qt6-qtmultimedia,
   #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "ffmpeg", "alsa-lib", "libxrandr"],
   #:makedepends, ["gcc", "linux-headers", "qt6-qtshadertools>=6.12.1-2"],
   #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtmultimedia-everywhere-src-6.12.1.tar.xz", "check.v"],
-  #:sha256sums, ["5a125bc2bede8c6512296e0f3204a9922741fd144fcae7d4a66b3c007bb125e3", "493c4b47a0b434b54208c9429d9e6b479fcbcde1246f3ac525c49010c39b4a86"],
+  #:sha256sums, ["5a125bc2bede8c6512296e0f3204a9922741fd144fcae7d4a66b3c007bb125e3", "9cafb38d30c62a0fa089c4f3b389650dae0f851e57efbb43676f0ddce03beb14"],
   #:prepare, fn() {
     run("v", "-cc", "gcc", "-gc", "none", "-o", "multimedia-check", "check.v")
     run("./multimedia-check", "prepare")

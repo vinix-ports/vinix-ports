@@ -15,8 +15,9 @@ fn run_test(name string, arguments []string) ! {
 	root := os.getenv('VPAC_MAKEPKG_ROOT')
 	result := os.exec(['env', 'QT_QPA_PLATFORM=offscreen', 'QT_MEDIA_BACKEND=ffmpeg',
 		'QT_FFMPEG_DECODING_HW_DEVICE_TYPES=,',
-		'QT_PLUGIN_PATH=' + os.abs_path('build/plugins') + ':' + root + '/usr/lib/qt6/plugins',
-		'timeout', '120s', 'vinix-run', '--library-path', os.abs_path('build/lib'), path, ...arguments])
+		'QT_PLUGIN_PATH=' + os.abs_path('build/lib/qt6/plugins') + ':' + root + '/usr/lib/qt6/plugins',
+		'QT_DEBUG_PLUGINS=1', 'timeout', '120s', 'vinix-run', '--library-path',
+		os.abs_path('build/lib'), path, ...arguments])
 	print(result.output)
 	if result.exit_code != 0 || result.output.contains('SKIP   :')
 		|| !result.output.contains('PASS   :') {
