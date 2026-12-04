@@ -1,6 +1,6 @@
 defpkgbuild(wayland,
   #:pkgname, "wayland",
-  #:pkgver, "1.23.1",
+  #:pkgver, "1.26.0",
   #:pkgrel, 1,
   #:pkgdesc, "Wayland display protocol libraries and scanner",
   #:packager, "diviocity <diviocity@vlang.io>",
@@ -8,21 +8,29 @@ defpkgbuild(wayland,
   #:license, "MIT",
   #:url, "https://wayland.freedesktop.org/",
   #:depends, ["musl", "expat", "libffi"],
-  #:source, ["https://gitlab.freedesktop.org/wayland/wayland/-/releases/1.23.1/downloads/wayland-1.23.1.tar.xz"],
-  #:sha256sums, ["864fb2a8399e2d0ec39d56e9d9b753c093775beadc6022ce81f441929a81e5ed"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://gitlab.freedesktop.org/wayland/wayland/-/archive/1.26.0.tar.gz", "scanner-host.v"],
+  #:sha256sums, ["5d92753c046c6dbd528a6f47edbab599a017d415aed8088875d8c36f39189b60",
+                 "fdcc8f2e5c7f893e59d0ae6b184951fbfa52589cb4872f708dbbbcfd0ca90442"],
+  #:prepare, fn() {
+    run("mv", "wayland-1.26.0-87cc8a8728a923fc57938faa81ba0e74f34ecdc7", "wayland-1.26.0")
+  },
   #:build, fn() {
     ; Meson uses the matching native wayland-scanner to generate the target protocol.
-    run("vinix-meson", "wayland-1.23.1", "build", "--wrap-mode=nofallback",
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "scanner-host", "scanner-host.v")
+    run("./scanner-host", "wayland-1.26.0", "native-scanner")
+    run("vinix-meson", "wayland-1.26.0", "build", "--wrap-mode=nofallback",
+        string-append("--native-file=", srcdir(), "/native-scanner/native.ini"),
         "-Ddocumentation=false", "-Ddtd_validation=false", "-Dtests=false")
     run("meson", "compile", "-C", "build", "-j2")
   },
   #:check, fn() {
     run("vinix-run", "build/src/wayland-scanner", "-s", "client-header",
-        "wayland-1.23.1/protocol/wayland.xml", "client-check.h")
+        "wayland-1.26.0/protocol/wayland.xml", "client-check.h")
     run("cmp", "client-check.h", "build/src/wayland-client-protocol.h")
     run("readelf", "-d", "build/src/libwayland-client.so")
   },
   #:package, fn() {
     run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
-    run("install", "-Dm644", "wayland-1.23.1/COPYING", string-append(pkgdir(), "/usr/share/licenses/wayland/COPYING"))
+    run("install", "-Dm644", "wayland-1.26.0/COPYING", string-append(pkgdir(), "/usr/share/licenses/wayland/COPYING"))
   })

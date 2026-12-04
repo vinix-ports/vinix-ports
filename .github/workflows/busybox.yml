@@ -393,6 +393,9 @@ jobs:
           if [[ "$PACKAGE_SET" == breeze-icons ]]; then
             sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends python3-lxml
           fi
+          if [[ "$PACKAGE_SET" == wayland ]]; then
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends libexpat1-dev
+          fi
           if [[ "$PACKAGE_SET" =~ ^llvm(17|18|19|20|21|22|23)$ ]]; then
             # These are disposable hosted runners. Remove unused preinstalled
             # SDKs to leave room for the complete LLVM source and object trees.
