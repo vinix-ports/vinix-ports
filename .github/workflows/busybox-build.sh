@@ -22,6 +22,10 @@ package_set="${1:-busybox}"
    "$package_set" == desktop-file-utils || "${REQUESTED_PACKAGE_SET:-}" == xfce ||
    "${REQUESTED_PACKAGE_SET:-}" == kde ]]
 cd "$GITHUB_WORKSPACE"
+if [[ -n "${KDE_RESUME_RUN:-}" ]]; then
+  [[ "$package_set" == plasma-workspace && "${REQUESTED_PACKAGE_SET:-}" == kde &&
+     "$KDE_RESUME_RUN" =~ ^[0-9]+$ ]]
+fi
 if [[ "$package_set" =~ ^llvm(17|18|19|20|21|22|23)$ ]]; then
   # Fixed paths let a saved object tree retain its exact sysroot and tool paths.
   work="$RUNNER_TEMP/llvm-build-$package_set"
@@ -669,6 +673,16 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     "$work/bin/kconfig-host-check" "$VPAC_TARGET_ARCH" "$VPAC_MAKEPKG_ROOT" \
       "$KF6_HOST_TOOLING" "$RUNNER_TEMP/kconfig-host/kconfig-6.32.0" \
       "$work/kconfig-cross-check"
+  fi
+  if [[ -n "${KDE_RESUME_RUN:-}" ]]; then
+    v -cc gcc -gc none -path '@vlib|.' -o "$work/bin/replay-target" tools/replay-target.v
+    checkpoint="$RUNNER_TEMP/workspace-checkpoint"
+    "$work/bin/replay-target" "$KDE_RESUME_RUN" plasma-workspace "$VPAC_TARGET_ARCH" \
+      "$checkpoint" checkpoint
+    export VINIX_CMAKE_CHECKPOINT
+    VINIX_CMAKE_CHECKPOINT="$(cat "$checkpoint/checkpoint-source.txt")"
+    [[ -d "$VINIX_CMAKE_CHECKPOINT/build" ]]
+    unset GH_TOKEN
   fi
   build_package "$package_set"
 elif [[ "$package_set" == vox ]]; then

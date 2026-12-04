@@ -163,6 +163,9 @@ on:
       kde_reuse_run:
         description: Optional main-branch run ID with checked KDE package archives
         type: string
+      kde_resume_run:
+        description: Optional failed Workspace run with a complete captured source, objects and SDK
+        type: string
       llvm_resume_run:
         description: Optional completed main-branch run with saved LLVM sources and objects
         type: string
@@ -900,6 +903,8 @@ jobs:
           PACKAGE_SET: ${{ matrix.package_set }}
           PROFILE_CANDIDATES: ${{ inputs.profile_candidates }}
           REQUESTED_PACKAGE_SET: ${{ inputs.package_set }}
+          KDE_RESUME_RUN: ${{ inputs.kde_resume_run }}
+          GH_TOKEN: ${{ inputs.kde_resume_run && github.token || '' }}
           LLVM_RECOVERY_ARCHIVE: ${{ inputs.llvm_resume_run && startsWith(matrix.package_set, 'llvm') && format('{0}/llvm-recovery/llvm-build-state.tar', runner.temp) || '' }}
           CMAKE_C_COMPILER_LAUNCHER: ${{ (matrix.package_set == 'plasma-workspace' || matrix.package_set == 'plasma-desktop') && 'ccache' || '' }}
           CMAKE_CXX_COMPILER_LAUNCHER: ${{ (matrix.package_set == 'plasma-workspace' || matrix.package_set == 'plasma-desktop') && 'ccache' || '' }}
@@ -922,7 +927,27 @@ jobs:
           path: |
             ${{ runner.temp }}/target-failures/
             ${{ runner.temp }}/kde-ccache-debug/
+            ${{ runner.temp }}/workspace-checkpoint/source-run.json
+            ${{ runner.temp }}/workspace-checkpoint/source-artifact.json
+            ${{ runner.temp }}/workspace-checkpoint/sdk-comparison.log
+            ${{ runner.temp }}/workspace-checkpoint/checkpoint-source.txt
           compression-level: 0
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Preserve Workspace recovery provenance
+        if: ${{ !cancelled() && inputs.kde_resume_run && matrix.package_set == 'plasma-workspace' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: workspace-checkpoint-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/workspace-checkpoint/source-run.json
+            ${{ runner.temp }}/workspace-checkpoint/source-artifact.json
+            ${{ runner.temp }}/workspace-checkpoint/input/build.json
+            ${{ runner.temp }}/workspace-checkpoint/input/PKGBUILD.vile
+            ${{ runner.temp }}/workspace-checkpoint/input/SHA256SUMS
+            ${{ runner.temp }}/workspace-checkpoint/sdk-comparison.log
+            ${{ runner.temp }}/workspace-checkpoint/checkpoint-source.txt
           if-no-files-found: warn
           retention-days: 14
 

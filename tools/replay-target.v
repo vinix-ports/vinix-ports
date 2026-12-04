@@ -124,14 +124,109 @@ fn self_test() ! {
 		return error('escaping symlink accepted')
 	}
 	println('Archive path boundaries and relative/absolute SDK link rebasing passed')
+	checkpoint_self_test()!
+}
+
+fn checkpoint_self_test() ! {
+	fixture := portlib.tmp('vinix-checkpoint')!
+	original_cwd := os.getwd()
+	previous_sdk := os.getenv_opt('VPAC_MAKEPKG_ROOT')
+	defer {
+		os.chdir(original_cwd) or {}
+		if old := previous_sdk {
+			os.setenv('VPAC_MAKEPKG_ROOT', old, true)
+		} else {
+			os.unsetenv('VPAC_MAKEPKG_ROOT')
+		}
+		os.rmdir_all(fixture) or {}
+	}
+	os.mkdir_all(fixture + '/repo/ports/plasma-workspace')!
+	os.chdir(fixture + '/repo')!
+	source := (fixture + '/repo/ports/plasma-workspace/.vpac-fixture/src').trim_left('/')
+	sdk := (fixture + '/sdk/root').trim_left('/')
+	extracted := fixture + '/captured'
+	output := fixture + '/output'
+	os.mkdir_all(extracted + '/' + source + '/build')!
+	os.mkdir_all(extracted + '/' + sdk)!
+	os.mkdir_all('/' + sdk)!
+	os.mkdir(output)!
+	os.symlink('target', extracted + '/' + source + '/build/relative')!
+	os.symlink('/usr/bin/application', extracted + '/' + source + '/build/installed')!
+	links := {
+		source + '/build/relative':  extracted + '/' + source + '/build/target'
+		source + '/build/installed': extracted + '/' + sdk + '/usr/bin/application'
+	}
+	os.write_file(extracted + '/' + sdk + '/input', 'original')!
+	os.write_file('/' + sdk + '/input', 'different')!
+	os.setenv('VPAC_MAKEPKG_ROOT', '/' + sdk, true)
+	if _ := prepare_checkpoint(source, sdk, extracted, output, links) {
+		return error('checkpoint accepted a changed SDK')
+	}
+	portlib.require(!os.exists('/' + source), 'rejected checkpoint changed the source path')!
+	os.write_file('/' + sdk + '/input', 'original')!
+	prepare_checkpoint(source, sdk, extracted, output, links)!
+	portlib.require(os.is_link('/' + source) && os.is_dir('/' + source + '/build')
+		&& os.read_file(output + '/checkpoint-source.txt')! == '/' + source + '\n',
+		'checkpoint did not preserve the original build path')!
+	portlib.require(os.readlink('/' + source + '/build/relative')! == 'target'
+		&& os.readlink('/' + source + '/build/installed')! == '/' + sdk + '/usr/bin/application',
+		'checkpoint changed relative source links or exposed a host executable')!
+	if _ := prepare_checkpoint(source, sdk, extracted, output, links) {
+		return error('checkpoint replaced an existing build')
+	}
+	println('Actual SDK byte mismatch rejection, original-path restore and collision rejection passed')
+}
+
+fn prepare_checkpoint(source string, sdk string, extracted string, output string,
+	links map[string]string) ! {
+	original := '/' + source
+	original_sdk := '/' + sdk
+	// Restore only a previously absent private build directory in this checkout.
+	// The SDK is installed afresh by the normal signed dependency pipeline.
+	private_parent := os.dir(original)
+	portlib.require(os.base(original) == 'src'
+		&& os.dir(private_parent) == os.real_path(os.getwd()) + '/ports/plasma-workspace'
+		&& os.base(private_parent).starts_with('.vpac-') && !os.exists(private_parent)
+		&& !os.is_link(private_parent), 'checkpoint source would replace an existing build')!
+	portlib.require(os.real_path(os.getenv('VPAC_MAKEPKG_ROOT')) == original_sdk
+		&& os.is_dir(original_sdk) && !os.is_link(original_sdk),
+		'checkpoint requires the original SDK path with freshly installed signed dependencies')!
+	comparison := os.exec(['diff', '-qr', '--no-dereference', os.join_path(extracted, sdk),
+		original_sdk])
+	os.write_file(output + '/sdk-comparison.log', comparison.output)!
+	portlib.require(comparison.exit_code == 0,
+		'fresh signed SDK differs from the captured build; see sdk-comparison.log')!
+	// Keep the original absolute paths in CMake/Ninja's dependency graph. Each
+	// captured source link remains confined to that source or the verified SDK.
+	for path, target in links {
+		if !portlib.within(path, source) { continue }
+		file := os.join_path(extracted, path)
+		portlib.require(os.is_link(file), 'captured source symlink changed type')!
+		link := os.readlink(file)!
+		// Relative source links must stay byte-identical for the fresh-source
+		// comparison. Original absolute build/SDK paths already name the alias
+		// and fresh SDK; only installed guest executable aliases need rewriting.
+		if !link.starts_with('/') || allowed(link.trim_left('/'), source, sdk) { continue }
+		portlib.require(target.starts_with(extracted + '/'), 'checkpoint link lacks the extraction prefix')!
+		restored := '/' + target.all_after(extracted + '/')
+		portlib.require(allowed(restored.trim_left('/'), source, sdk),
+			'restored source link leaves the verified build roots')!
+		os.rm(file)!
+		os.symlink(restored, file)!
+	}
+	os.mkdir(private_parent)!
+	os.symlink(os.join_path(extracted, source), original)!
+	os.write_file(output + '/checkpoint-source.txt', original + '\n')!
+	println('Fresh signed SDK byte comparison passed; restored original CMake object tree: ' + original)
 }
 
 fn replay(args []string) !int {
-	portlib.require(args.len in [4, 5], 'usage: replay-target RUN PACKAGE ARCH NEW_EXTERNAL_OUTPUT [captured|x11]')!
+	portlib.require(args.len in [4, 5], 'usage: replay-target RUN PACKAGE ARCH NEW_EXTERNAL_OUTPUT [captured|x11|checkpoint]')!
 	id, name, arch := args[0], args[1], portlib.architecture(args[2])!
 	platform := if args.len == 5 { args[4] } else { 'captured' }
-	portlib.require(platform in ['captured', 'x11'] && (platform != 'x11' || name == 'plasma-workspace'),
-		'X11 comparison is only supported for the Workspace checker')!
+	portlib.require(platform in ['captured', 'x11', 'checkpoint']
+		&& (platform == 'captured' || name == 'plasma-workspace'),
+		'X11 comparison and checkpoint recovery require Workspace')!
 	portlib.require(id != '' && id.bytes().all(it.is_digit())
 		&& name in ['djvulibre', 'plasma-workspace'] && os.uname().machine == arch,
 		'expected a known package and matching native Linux runner')!
@@ -251,6 +346,10 @@ fn replay(args []string) !int {
 		'snapshot lacks the original checker or target loader')!
 	os.mkdir(extracted)!
 	portlib.run(['bsdtar', '--no-same-owner', '-xf', archive, '-C', extracted])!
+	if platform == 'checkpoint' {
+		prepare_checkpoint(source, sdk, extracted, output, links)!
+		return 0
+	}
 	mut changes := strings.new_builder(4096)
 	changes.writeln('link\toriginal\treplayed')
 	for path, target in links {
