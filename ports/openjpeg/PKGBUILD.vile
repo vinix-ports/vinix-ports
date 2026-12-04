@@ -1,0 +1,31 @@
+defpkgbuild(openjpeg,
+  #:pkgname, "openjpeg",
+  #:pkgver, "2.5.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "JPEG 2000 image codecs and tools for PDF rendering",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.openjpeg.org/",
+  #:license, "BSD-2-Clause",
+  #:depends, ["musl", "libpng", "libtiff>=4.7.2-1", "lcms2", "zlib"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://github.com/uclouvain/openjpeg/archive/v2.5.4.tar.gz", "check.v"],
+  #:sha256sums, ["a695fbe19c0165f295a8531b1e4e855cd94d0875d2f88ec4b61080677e27188a",
+                 "bfce1110c4943817ba0b827bd0cfcf623e4b0995baf5327583f1bc889812a88c"],
+  #:build, fn() {
+    run("vinix-cmake", "openjpeg-2.5.4", "build", "-DBUILD_SHARED_LIBS=ON",
+        "-DBUILD_STATIC_LIBS=OFF", "-DBUILD_CODEC=ON", "-DBUILD_TESTING=ON", "-DBUILD_THIRDPARTY=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-openjpeg", "check.v")
+  },
+  #:check, fn() {
+    run("./check-openjpeg")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/libopenjp2.pc"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/openjpeg-2.5/OpenJPEGConfig.cmake"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/opj_compress"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/opj_decompress"))
+    run("install", "-Dm644", "openjpeg-2.5.4/LICENSE", string-append(pkgdir(), "/usr/share/licenses/openjpeg/LICENSE"))
+  })
