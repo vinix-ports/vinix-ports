@@ -57,13 +57,19 @@ fn command() ! {
 		}
 		'check' {
 			mut binaries := []string{}
+			mut libraries := []string{}
 			if os.is_file('bin/flite') { binaries << os.abs_path('bin/flite') }
 			for dir in os.ls('build')! {
 				path := 'build/' + dir + '/bin/flite'
 				if os.is_file(path) { binaries << os.abs_path(path) }
+				lib := 'build/' + dir + '/lib'
+				if os.is_file(lib + '/libflite.so') { libraries << os.abs_path(lib) }
 			}
-			if binaries.len != 1 { return error('expected one target Flite CLI') }
-			run(['vinix-run', binaries[0], '-t', 'Vinix speech synthesis.', '-o', 'probe.wav'])!
+			if binaries.len != 1 || libraries.len != 1 {
+				return error('expected one target Flite CLI and shared library directory')
+			}
+			run(['vinix-run', '--library-path', libraries[0], binaries[0], '-t',
+				'Vinix speech synthesis.', '-o', 'probe.wav'])!
 			check_wave('probe.wav')!
 			println('Target Flite synthesized nonempty PCM speech without an audio device')
 		}

@@ -10,7 +10,7 @@ defpkgbuild(libdmtx,
   #:depends, ["musl"],
   #:makedepends, ["gcc", "linux-headers"],
   #:source, ["https://github.com/dmtx/libdmtx/archive/v0.7.8/libdmtx-0.7.8.tar.gz", "build.v"],
-  #:sha256sums, ["2394bf1d1d693a5a4ca3cfcc1bb28a4d878bdb831ea9ca8f3d5c995d274bdc39", "fe1c5a314a97934a3db071e2b7db16b6aaa125f6d40622092045e74875c45707"],
+  #:sha256sums, ["2394bf1d1d693a5a4ca3cfcc1bb28a4d878bdb831ea9ca8f3d5c995d274bdc39", "f41bc312c3a1cc3171d1e2d6737c5e98f24eab784f68aec3b7dd9fe6f927f042"],
   #:prepare, fn() {
     run("v", "-cc", "gcc", "-gc", "none", "-o", "dmtx-build", "build.v")
     run("./dmtx-build", "prepare")
