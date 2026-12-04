@@ -170,6 +170,7 @@ libgudev	vinix-ports/libgudev	238-1
 libice	vinix-ports/libice	1.1.1-2
 libidn2	vinix-ports/libidn2	2.3.7-1
 libjpeg-turbo	vinix-ports/libjpeg-turbo	3.2.1-1
+libkexiv2	vinix-ports/libkexiv2	26.08.3-1
 libksba	vinix-ports/libksba	1.6.7-1
 libkscreen	vinix-ports/libkscreen	6.7.6-1
 libksysguard	vinix-ports/libksysguard	6.7.6-1
