@@ -332,6 +332,7 @@ threadweaver	vinix-ports/threadweaver	6.32.0-1
 thunar	vinix-ports/thunar	4.20.10-1
 thunar-archive-plugin	vinix-ports/thunar-archive-plugin	0.6.0-2
 tumbler	vinix-ports/tumbler	4.20.2-1
+tzdata	vinix-ports/tzdata	2026f-1
 util-macros	vinix-ports/util-macros	1.20.1-1
 v-dev	vinix-ports/v-dev	0.5.2+20261124.98b382c-1
 vendetta	vinix-ports/vendetta	0.0.0-1
