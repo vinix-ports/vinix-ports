@@ -12,7 +12,7 @@ defpkgbuild(qqc2-desktop-style,
               "kcolorscheme>=6.32.0-1", "sonnet>=6.32.0-1", "libx11"],
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
   #:source, ["https://download.kde.org/stable/frameworks/6.32/qqc2-desktop-style-6.32.0.tar.xz", "check.v", "tst_controls.qml"],
-  #:sha256sums, ["57269c662c25d0ccea96e128a54bc57c3abe0b6b97ef586ea1195c147afc3a38", "b8a4d65a79b6e4e48e6907f46e7314604c8a645f3bf892539baa42b3f658bbdb", "c053d3518dc6a5a1c4782a144f637b6e36995db8babeafbea324fab13cc170a3"],
+  #:sha256sums, ["57269c662c25d0ccea96e128a54bc57c3abe0b6b97ef586ea1195c147afc3a38", "0aa90eca4e4f63523d3530f1819de86c0e65d37397f91c31d1958d3fec84c584", "7ade5f4e908d910d134d977f202debe11e688613ed2cb224fa83f6b0e2507b6d"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     if not(string?(qt)) { error("Desktop style requires matching Qt, QML, shader and translation host tools") }

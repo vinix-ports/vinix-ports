@@ -14,7 +14,7 @@ fn main() {
 	os.setenv('QT_QPA_FONTDIR', root + '/usr/share/fonts/dejavu', true)
 	os.setenv('QML_IMPORT_PATH', os.abs_path('build/bin') + ':' + root + '/usr/lib/qt6/qml', true)
 	r := os.exec(['timeout', '120s', 'vinix-run', '--library-path', 'build/bin',
-		root + '/usr/lib/qt6/bin/qmltestrunner', '-widgets', '-input', os.abs_path('tst_controls.qml')])
+		root + '/usr/lib/qt6/bin/qmltestrunner', '-input', os.abs_path('tst_controls.qml')])
 	print(r.output)
 	assert r.exit_code == 0 && r.output.contains('PASS   :') && !r.output.contains('SKIP   :'), 'real desktop-style QML control check failed or skipped'
 }

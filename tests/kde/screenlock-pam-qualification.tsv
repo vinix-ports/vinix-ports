@@ -11,3 +11,12 @@ evidence_complete_manifest_sha256	d7b06b4f37c40b4df2d1b5024bce4a31a64150978efab1
 inputs_directory	/srv/vinix-build/kde-ports/screenlock-pam-inputs-1
 inputs_complete_manifest_sha256	42cad4e3c6adb5efff9be51879739d6d766e867e49327f9859fd35e44ad18393
 limits	AArch64 guest and the actual graphical screen locker remain unqualified; the unrelated original Polkit password fixture is preserved
+packaged_release	vinix-ports/vinix-screenlock-auth 20261204.1+9f09958-1; both signed architectures verified against original workflow artifacts
+packaged_x86_64_archive_sha256	7e8ef5dc8b0c3b50b2d4419449b12777bc33615d2bdb95f92c6c866fd003f9ea
+packaged_native_cases	Same 7 cases passed using the exact published x86_64 adapter binary; no kernel or account service rebuild
+packaged_evidence_directory	/srv/vinix-build/kde-ports/screenlock-pam-packaged-guest-1
+packaged_evidence_complete_manifest_sha256	a44cef91a783ace60c9ee5b5ff33e7a33cc9804c0f8d540671927262575acf13
+packaged_inputs_directory	/srv/vinix-build/kde-ports/screenlock-pam-packaged-inputs-1
+packaged_inputs_complete_manifest_sha256	b3f64bac59435a2436827be710923c07cf96bceef7715cfab0d0cf7688c3726d
+release_evidence_directory	/home/diviocity/.vinix-kde-release.TRBSgg/screenlock-auth-release
+release_evidence_complete_manifest_sha256	0bc92361c9ff3f194271c260cf2e3e924ac50e5382b2ccbe53ef62baaa64e46b

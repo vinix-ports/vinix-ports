@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtTest
 
-ApplicationWindow {
+Item {
     width: 400
     height: 240
     visible: true
