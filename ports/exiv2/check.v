@@ -30,6 +30,8 @@ fn main() {
 	os.write_file(invalid, 'not an image\n')!
 	defer { os.rm(invalid) or {} }
 	result := os.exec(['vinix-run', '--library-path', 'build/lib', 'build/bin/exiv2', '-pa', invalid])
-	assert result.exit_code != 0 && result.output.contains('Failed to read image data')
+	print(result.output)
+	assert result.exit_code == 1
+	assert result.output.contains('The file contains data of an unknown image type')
 	println('Target Exiv2 Exif/IPTC/XMP write-read-delete and invalid-image rejection passed')
 }
