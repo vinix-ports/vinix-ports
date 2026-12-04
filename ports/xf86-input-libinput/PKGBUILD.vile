@@ -20,7 +20,9 @@ defpkgbuild(xf86-input-libinput,
   #:check, fn() {
     ; Run real upstream drag-lock and Bezier tests with the target loader.
     ; Driver hotplug and physical input remain native qualification work.
-    run("make", "check", "TESTS_ENVIRONMENT=vinix-run")
+    run("make", "-C", "test", "test-draglock", "test-bezier")
+    run("vinix-run", "test/test-draglock")
+    run("vinix-run", "test/test-bezier")
     run("readelf", "-h", "-d", "src/.libs/libinput_drv.so")
   },
   #:package, fn() {
