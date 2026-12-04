@@ -1,0 +1,39 @@
+defpkgbuild(qt6-qtsensors,
+  #:pkgname, "qt6-qtsensors",
+  #:pkgver, "6.12.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt Sensors libraries, QML types and sensor backends",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.qt.io/",
+  #:license, "LGPL-3.0-only AND GPL-3.0-only WITH Qt-GPL-exception-1.0 AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "dbus"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtsensors-everywhere-src-6.12.1.tar.xz"],
+  #:sha256sums, ["68965b9ad073c4f535cb6028858f0217cca320a7fca087005d85d7750caaf7fb"],
+  #:build, fn() {
+    configured-host := get-environment-variable("QT_HOST_PATH")
+    host := if string?(configured-host) { configured-host } else {
+      error("Qt Sensors requires a matching Qt host tools directory in QT_HOST_PATH")
+    }
+    run("vinix-cmake", "qtsensors-everywhere-src-6.12.1", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF",
+        "-DBUILD_WITH_PCH=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/lib/libQt6Sensors.so")
+    run("sh", "-ec", "LC_ALL=C readelf --program-headers --wide \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/lib/libQt6Sensors.so")
+    run("readelf", "-d", "build/lib/libQt6SensorsQuick.so")
+    run("sh", "-ec", "LC_ALL=C readelf --program-headers --wide \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/lib/libQt6SensorsQuick.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/QtSensors/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/qt6-qtsensors"))
+    run("cp", "-R", "qtsensors-everywhere-src-6.12.1/LICENSES/.",
+        string-append(pkgdir(), "/usr/share/licenses/qt6-qtsensors/"))
+  })

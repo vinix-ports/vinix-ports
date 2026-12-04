@@ -1,0 +1,49 @@
+defpkgbuild(qt6-qttools,
+  #:pkgname, "qt6-qttools",
+  #:pkgver, "6.12.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt UI Tools, Designer, Assistant, Help, Linguist and development utilities",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.qt.io/",
+  #:license, "LGPL-3.0-only AND GPL-3.0-only WITH Qt-GPL-exception-1.0 AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "qt6-qtsvg>=6.12.1-2", "zlib", "sqlite"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qttools-everywhere-src-6.12.1.tar.xz"],
+  #:sha256sums, ["0d3d1a7eba32d1477f36211fb527c2c75f60cb10f3ddc41fdb804fd94147b640"],
+  #:build, fn() {
+    configured-host := get-environment-variable("QT_HOST_PATH")
+    host := if string?(configured-host) { configured-host } else {
+      error("Qt Tools requires a matching Qt host tools directory in QT_HOST_PATH")
+    }
+    run("vinix-cmake", "qttools-everywhere-src-6.12.1", "build",
+        string-append("-DQT_HOST_PATH=", host),
+        string-append("-DQt6LinguistTools_DIR=", host, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF",
+        "-DFEATURE_clang=OFF", "-DFEATURE_qdoc=OFF", "-DFEATURE_designer=ON",
+        "-DFEATURE_assistant=ON", "-DFEATURE_linguist=ON", "-DFEATURE_fullqthelp=ON",
+        "-DQT_FORCE_BUILD_TOOLS=ON", "-DQT_INSTALL_XDG_DESKTOP_ENTRIES=ON",
+        "-DBUILD_WITH_PCH=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build/lib", "build/bin/lrelease", "-version")
+    run("vinix-run", "--library-path", "build/lib", "build/bin/qtplugininfo", "--help")
+    run("readelf", "-d", "build/lib/libQt6UiTools.so")
+    run("sh", "-ec", "LC_ALL=C readelf --program-headers --wide \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/lib/libQt6UiTools.so")
+    run("readelf", "-d", "build/lib/libQt6Designer.so")
+    run("sh", "-ec", "LC_ALL=C readelf --program-headers --wide \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/lib/libQt6Designer.so")
+    run("readelf", "-d", "build/lib/libQt6Help.so")
+    run("sh", "-ec", "LC_ALL=C readelf --program-headers --wide \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/lib/libQt6Help.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    for-each(fn(tool) {
+      run("test", "-x", string-append(pkgdir(), "/usr/lib/qt6/bin/", tool))
+    }, list("designer", "assistant", "linguist", "lrelease"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/qt6-qttools"))
+    run("cp", "-R", "qttools-everywhere-src-6.12.1/LICENSES/.",
+        string-append(pkgdir(), "/usr/share/licenses/qt6-qttools/"))
+  })
