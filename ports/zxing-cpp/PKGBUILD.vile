@@ -1,0 +1,36 @@
+defpkgbuild(zxing-cpp,
+  #:pkgname, "zxing-cpp",
+  #:pkgver, "2.3.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Multi-format barcode reader and writer with C and C++ interfaces",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/zxing-cpp/zxing-cpp",
+  #:license, "Apache-2.0",
+  #:depends, ["gcc-libs>=14.2.0-5"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["zxing-cpp-2.3.0.tar.gz::https://github.com/zxing-cpp/zxing-cpp/archive/refs/tags/v2.3.0.tar.gz", "prepare.v", "roundtrip.v"],
+  #:sha256sums, ["64e4139103fdbc57752698ee15b5f0b0f7af9a0331ecbdc492047e0772c417ba", "07e91b3593122ed603777999c1c5824dcab7a1d5f96cf8eb4a695880e986cdd1", "c0e1203654f3567ad51b432806c29504e8586a749098f89b0d0ee2a30fdee091"],
+  #:prepare, fn() {
+    run("v", "-cc", "gcc", "-gc", "none", "run", "prepare.v")
+  },
+  #:build, fn() {
+    run("vinix-cmake", "zxing-cpp-2.3.0", "build", "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_SHARED_LIBS=ON",
+        "-DZXING_READERS=ON", "-DZXING_WRITERS=BOTH", "-DZXING_USE_BUNDLED_ZINT=ON",
+        "-DZXING_C_API=ON", "-DZXING_EXPERIMENTAL_API=ON", "-DZXING_EXAMPLES=OFF",
+        "-DZXING_UNIT_TESTS=OFF", "-DZXING_BLACKBOX_TESTS=OFF", "-DZXING_PYTHON_MODULE=OFF",
+        "-DZXING_DEPENDENCIES=LOCAL")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-os", "linux", "-cc", "vinix-cc", "-gc", "none", "-d", "no_backtrace",
+        "-cflags", "-Izxing-cpp-2.3.0/core/src -Lbuild/core", "-o", "barcode-roundtrip", "roundtrip.v")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build/core", "./barcode-roundtrip")
+    run("readelf", "-d", "build/core/libZXing.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/include/ZXing/ZXingC.h"))
+    run("install", "-Dm644", "zxing-cpp-2.3.0/LICENSE", string-append(pkgdir(), "/usr/share/licenses/zxing-cpp/LICENSE"))
+  })
