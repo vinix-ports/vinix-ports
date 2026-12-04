@@ -26,17 +26,19 @@ defpkgbuild(plasma-workspace,
               "kscreenlocker>=6.7.6-1", "kwin-x11>=6.7.6-1", "kactivitymanagerd>=6.7.6-1",
               "plasma-integration>=6.7.6-1", "breeze>=6.7.6-1", "breeze-icons>=6.32.0-1",
               "polkit-qt6>=0.201.1-1", "polkit-kde-agent>=6.7.6-1", "libqalculate>=5.11.0-1",
+              "libkexiv2>=26.08.3-1",
               "libcanberra", "wayland>=1.26.0-1", "libx11", "libxft", "libxcb", "xcb-util", "xcb-util-cursor",
               "xcb-util-image", "libice", "libsm", "libudev-zero", "zlib", "freetype", "fontconfig",
               "icu", "tzdata", "dbus", "font-dejavu", "shared-mime-info", "desktop-file-utils"],
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto",
                   "kdoctools>=6.32.0-1", "qt6-qtshadertools>=6.12.1-2", "plasma-wayland-protocols>=1.23.0-1"],
   #:source, ["https://download.kde.org/stable/plasma/6.7.6/plasma-workspace-6.7.6.tar.xz",
-             "x11-session-options.patch", "check.v"],
+             "x11-session-options.patch", "check.v", "qt6-explicit-includes.patch"],
   #:sha256sums, ["0ba0ec5228000273adeeabb92a8d6c7766f995829f984336aa0345430d372784",
-                 "e06b7799f62cd548cdfa04105821a12073ceba0880bc26492473f462e1a17598", "09f14fc2944b90a0453ec06320af07f67a9a7977f617eff73aa9c0a53c93a2a7"],
+                 "e06b7799f62cd548cdfa04105821a12073ceba0880bc26492473f462e1a17598", "09f14fc2944b90a0453ec06320af07f67a9a7977f617eff73aa9c0a53c93a2a7", "491a115dff70c0745ebee947efb5f4abdc0f9e5e72f0a8bb29ade2f14e79a945"],
   #:prepare, fn() {
     run("patch", "--batch", "--fuzz=0", "-p1", "-d", "plasma-workspace-6.7.6", "-i", "../x11-session-options.patch")
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "plasma-workspace-6.7.6", "-i", "../qt6-explicit-includes.patch")
   },
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
@@ -52,6 +54,7 @@ defpkgbuild(plasma-workspace,
         "-DBUILD_CAMERAINDICATOR=OFF", "-DCMAKE_DISABLE_FIND_PACKAGE_PackageKitQt6=ON",
         "-DCMAKE_DISABLE_FIND_PACKAGE_KF6UserFeedback=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_KF6Baloo=ON",
         "-DCMAKE_DISABLE_FIND_PACKAGE_AppStreamQt=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6DocTools=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_KExiv2Qt6=ON",
         "-DKDE_INSTALL_LIBEXECDIR=libexec", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
         "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
     run("env", string-append("CCACHE_BASEDIR=", srcdir()), "cmake", "--build", "build", "--parallel", "2")

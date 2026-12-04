@@ -908,7 +908,7 @@ jobs:
         if: ${{ !cancelled() && (matrix.package_set == 'plasma-workspace' || matrix.package_set == 'plasma-desktop') }}
         env:
           CCACHE_DIR: ${{ runner.temp }}/kde-ccache
-        run: ccache --show-stats
+        run: ccache --show-stats --verbose
 
       - name: Preserve Plasma compiler objects after successful and failed builds
         if: ${{ !cancelled() && steps.plasma-objects.outputs.cache-primary-key != '' }}
