@@ -1,0 +1,34 @@
+defpkgbuild(kcolorchooser,
+  #:pkgname, "kcolorchooser",
+  #:pkgver, "26.08.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE color chooser and palette editor",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/graphics/kcolorchooser",
+  #:license, "MIT",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "kcoreaddons>=6.32.0-1",
+              "ki18n>=6.32.0-1", "kxmlgui>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:checkdepends, ["font-dejavu", "dbus"],
+  #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/kcolorchooser-26.08.3.tar.xz", "check.v"],
+  #:sha256sums, ["23b5b4a6a081cb775631059a7b2ea29fed669354c970a28db6256d06b84a6a90", "d145a049560373b92bfc60f66429ac55c86a30f4254550b65119c2957fc839ab"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("KColorChooser requires matching Qt host tools") }
+    run("vinix-cmake", "kcolorchooser-26.08.3", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins",
+        "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-app", "check.v")
+  },
+  #:check, fn() { run("./check-app", "kcolorchooser") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/kcolorchooser"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/applications/org.kde.kcolorchooser.desktop"))
+    run("install", "-Dm644", "kcolorchooser-26.08.3/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/kcolorchooser/COPYING"))
+  })
