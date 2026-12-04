@@ -315,6 +315,11 @@ fn check_demo(demo Demo) ! {
 	if demo == .quick_opengl && os.is_file('/usr/lib/vinix-qt-glx-probe/libGL.so.1') {
 		command = 'exec /bin/busybox env LD_LIBRARY_PATH=/usr/lib/vinix-qt-glx-probe LIBGL_DRIVERS_PATH=/usr/lib/mesa24/dri LIBGL_ALWAYS_SOFTWARE=true /usr/bin/dbus-run-session -- /usr/lib/qt6/bin/qml -platform xcb /usr/share/vinix-kde-test/Quick.qml'
 		println('VINIX QT USING MATCHED MESA 24.2.8 GLX CLIENT AND DRI DRIVER')
+		if os.is_file('/usr/lib/vinix-qt-glx-probe/libglx-trace.so') {
+			command = command.replace('env LD_LIBRARY_PATH=',
+				'env LD_PRELOAD=/usr/lib/vinix-qt-glx-probe/libglx-trace.so LD_LIBRARY_PATH=')
+			println('VINIX QT USING BOUNDED GLX SWAP TRACE')
+		}
 	}
 	app.set_args(['su', '-m', '-s', '/bin/sh', '-c', command, 'nobody'])
 	println('VINIX QT STARTING ${demo} AS NOBODY')

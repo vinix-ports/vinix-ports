@@ -144,6 +144,18 @@ fn reference(root string, probe string, output string, backend string, debugger 
 		}
 	}
 	mut app := os.new_process(program)
+	if preload := os.getenv_opt('VINIX_QT_GLX_PRELOAD') {
+		path := os.real_path(root + preload)
+		if !os.is_abs_path(preload) || !path.starts_with(root + '/') || !os.is_file(path) {
+			return error('the diagnostic preload must be a regular library inside the guest root')
+		}
+		position := app_args.index('/usr/bin/dbus-run-session')
+		if position < 0 { return error('missing target application launcher') }
+		mut wrapped := app_args[..position].clone()
+		wrapped << ['/bin/busybox', 'env', 'LD_PRELOAD=' + preload]
+		wrapped << app_args[position..]
+		app_args = wrapped.clone()
+	}
 	app.set_args(app_args)
 	app.set_redirect_stdio()
 	app.run()

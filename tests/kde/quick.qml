@@ -10,6 +10,7 @@ Window {
     height: 260
     property bool clicked: false
     property bool phase: false
+    property int afterClickTicks: 0
     color: clicked ? "#20b050" : "#c83040"
 
     Rectangle {
@@ -30,12 +31,19 @@ Window {
         interval: 250
         running: true
         repeat: true
-        onTriggered: scene.phase = !scene.phase
+        onTriggered: {
+            scene.phase = !scene.phase
+            if (scene.clicked && scene.afterClickTicks < 4) {
+                scene.afterClickTicks += 1
+                console.log("VINIX QML POST-CLICK TIMER", scene.afterClickTicks, scene.phase, Date.now())
+            }
+        }
     }
     MouseArea {
         anchors.fill: parent
         onClicked: function(mouse) {
             scene.clicked = !scene.clicked
+            scene.afterClickTicks = 0
             console.log("VINIX QML CLICK", scene.clicked, scene.color, mouse.x, mouse.y, width, height)
         }
     }
