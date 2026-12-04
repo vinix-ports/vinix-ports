@@ -8,6 +8,7 @@ attica	vinix-ports/attica	6.32.0-1
 attr	vinix-ports/attr	2.5.2-3
 bdftopcf	vinix-ports/bdftopcf	1.1.2-2
 binutils	vinix-ports/binutils	2.43.1-5
+breeze	vinix-ports/breeze	6.7.6-1
 breeze-icons	vinix-ports/breeze-icons	6.32.0-1
 brotli	vinix-ports/brotli	1.1.1-2
 bsd-compat-headers	vinix-ports/bsd-compat-headers	0.7.2-1
@@ -67,6 +68,7 @@ gtk3	vinix-ports/gtk3	3.24.52-1
 gtksourceview4	vinix-ports/gtksourceview4	4.8.4-1
 harfbuzz	vinix-ports/harfbuzz	14.5.0-1
 hicolor-icon-theme	vinix-ports/hicolor-icon-theme	0.18-1
+hunspell	vinix-ports/hunspell	1.7.3-1
 hwdata-pci	vinix-ports/hwdata-pci	0.393-1
 iceauth	vinix-ports/iceauth	1.0.11-1
 icu	vinix-ports/icu	79.1-1
@@ -151,6 +153,7 @@ libnotify	vinix-ports/libnotify	0.8.9-1
 libogg	vinix-ports/libogg	1.3.6-1
 libpciaccess	vinix-ports/libpciaccess	0.18.1-1
 libplacebo	vinix-ports/libplacebo	6.338.2-1
+libplasma	vinix-ports/libplasma	6.7.6-1
 libpng	vinix-ports/libpng	1.6.59-2
 libpsl	vinix-ports/libpsl	0.21.5-1
 libseccomp	vinix-ports/libseccomp	2.5.5-3
@@ -264,6 +267,7 @@ spirv-tools	vinix-ports/spirv-tools	1.3.296.0-1
 sqlite	vinix-ports/sqlite	3.48.0-1
 ssl-client	vinix-ports/ssl-client	1.37.0-1
 startup-notification	vinix-ports/startup-notification	0.12-1
+syndication	vinix-ports/syndication	6.32.0-1
 syntax-highlighting	vinix-ports/syntax-highlighting	6.32.0-1
 threadweaver	vinix-ports/threadweaver	6.32.0-1
 thunar	vinix-ports/thunar	4.20.10-1
