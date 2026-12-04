@@ -366,3 +366,4 @@ xz	vinix-ports/xz	5.8.4-2
 zlib	vinix-ports/zlib	1.4-4
 zsh	vinix-ports/zsh	5.9.2-2
 zstd	vinix-ports/zstd	1.6.0-2
+zxing-cpp	vinix-ports/zxing-cpp	2.3.0-1
