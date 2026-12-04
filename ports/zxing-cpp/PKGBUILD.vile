@@ -26,7 +26,8 @@ defpkgbuild(zxing-cpp,
         "-DZXING_DEPENDENCIES=LOCAL")
     run("cmake", "--build", "build", "--parallel", "2")
     run("v", "-os", "linux", "-cc", "vinix-cc", "-gc", "none", "-d", "no_backtrace",
-        "-cflags", "-Izxing-cpp-2.3.0/core/src -Lbuild/core", "-o", "barcode-roundtrip", "roundtrip.v")
+        "-cflags", string-append("-I", srcdir(), "/zxing-cpp-2.3.0/core/src -L", srcdir(), "/build/core"),
+        "-o", "barcode-roundtrip", "roundtrip.v")
   },
   #:check, fn() {
     run("vinix-run", "--library-path", "build/core", "./barcode-roundtrip")
