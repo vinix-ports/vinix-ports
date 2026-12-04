@@ -166,6 +166,7 @@ libidn2	vinix-ports/libidn2	2.3.7-1
 libjpeg-turbo	vinix-ports/libjpeg-turbo	3.2.1-1
 libksba	vinix-ports/libksba	1.6.7-1
 libkscreen	vinix-ports/libkscreen	6.7.6-1
+libksysguard	vinix-ports/libksysguard	6.7.6-1
 libltdl	vinix-ports/libltdl	2.5.4-1
 libmd	vinix-ports/libmd	1.1.0-1
 libmount	vinix-ports/libmount	2.40.4-1
@@ -280,6 +281,7 @@ plasma-activities	vinix-ports/plasma-activities	6.7.6-1
 plasma-activities-stats	vinix-ports/plasma-activities-stats	6.7.6-1
 plasma-wayland-protocols	vinix-ports/plasma-wayland-protocols	1.23.0-1
 polkit	vinix-ports/polkit	128-1
+polkit-kde-agent	vinix-ports/polkit-kde-agent	6.7.6-1
 polkit-qt6	vinix-ports/polkit-qt6	0.201.1-1
 poppler	vinix-ports/poppler	26.12.0-1
 poppler-data	vinix-ports/poppler-data	0.4.12-1
@@ -315,6 +317,7 @@ ssl-client	vinix-ports/ssl-client	1.37.0-1
 startup-notification	vinix-ports/startup-notification	0.12-1
 syndication	vinix-ports/syndication	6.32.0-1
 syntax-highlighting	vinix-ports/syntax-highlighting	6.32.0-1
+systemsettings	vinix-ports/systemsettings	6.7.6-1
 threadweaver	vinix-ports/threadweaver	6.32.0-1
 thunar	vinix-ports/thunar	4.20.10-1
 thunar-archive-plugin	vinix-ports/thunar-archive-plugin	0.6.0-2
