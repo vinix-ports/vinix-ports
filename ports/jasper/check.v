@@ -3,11 +3,19 @@ module main
 import os
 
 fn checked(program string, args []string) string {
-	r := os.exec(['timeout', '120s', 'vinix-run', '--library-path', 'build/src/libjasper',
+	mut process := os.new_process('timeout')
+	process.set_args(['120s', 'vinix-run', '--library-path', 'build/src/libjasper',
 		'build/src/app/' + program, ...args])
-	print(r.output)
-	assert r.exit_code == 0
-	return r.output
+	process.set_redirect_stdio()
+	process.run()
+	stdout := process.stdout_slurp()
+	stderr := process.stderr_slurp()
+	process.wait()
+	defer { process.close() }
+	print(stdout)
+	eprint(stderr)
+	assert process.code == 0
+	return stdout
 }
 
 fn main() {
