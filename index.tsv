@@ -90,6 +90,7 @@ kdeclarative	vinix-ports/kdeclarative	6.32.0-1
 kded	vinix-ports/kded	6.32.0-1
 kglobalaccel	vinix-ports/kglobalaccel	6.32.0-1
 kguiaddons	vinix-ports/kguiaddons	6.32.0-1
+kholidays	vinix-ports/kholidays	6.32.0-1
 ki18n	vinix-ports/ki18n	6.32.0-1
 kiconthemes	vinix-ports/kiconthemes	6.32.0-1
 kidletime	vinix-ports/kidletime	6.32.0-1
@@ -99,9 +100,12 @@ kitemviews	vinix-ports/kitemviews	6.32.0-2
 kjobwidgets	vinix-ports/kjobwidgets	6.32.0-1
 knotifications	vinix-ports/knotifications	6.32.0-1
 kpackage	vinix-ports/kpackage	6.32.0-1
+kplotting	vinix-ports/kplotting	6.32.0-1
 kservice	vinix-ports/kservice	6.32.0-1
+kstatusnotifieritem	vinix-ports/kstatusnotifieritem	6.32.0-1
 ksvg	vinix-ports/ksvg	6.32.0-1
 ktexttemplate	vinix-ports/ktexttemplate	6.32.0-1
+kunitconversion	vinix-ports/kunitconversion	6.32.0-1
 kwidgetsaddons	vinix-ports/kwidgetsaddons	6.32.0-2
 kwindowsystem	vinix-ports/kwindowsystem	6.32.0-2
 kxmlgui	vinix-ports/kxmlgui	6.32.0-1
