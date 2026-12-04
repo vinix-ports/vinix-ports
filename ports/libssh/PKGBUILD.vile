@@ -1,0 +1,32 @@
+defpkgbuild(libssh,
+  #:pkgname, "libssh",
+  #:pkgver, "0.12.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "SSH client and server library with OpenSSL, compression and configuration parsing",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.libssh.org/",
+  #:license, "LGPL-2.1-or-later AND BSD-2-Clause",
+  #:depends, ["musl", "openssl", "zlib"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://www.libssh.org/files/0.12/libssh-0.12.2.tar.xz", "probe.v"],
+  #:sha256sums, ["49560f677d96e3706a904ac2de1116e25f3680937d51e5c92198fcba4a1c1e9f", "1f108cfe0770de7dd973bfa40b476601e31b965f8a56419b7091e1db60657568"],
+  #:build, fn() {
+    run("vinix-cmake", "libssh-0.12.2", "build", "-DBUILD_SHARED_LIBS=ON",
+        "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DWITH_ZLIB=ON", "-DWITH_SERVER=ON",
+        "-DWITH_GSSAPI=OFF", "-DWITH_FIDO2=OFF", "-DWITH_EXAMPLES=OFF",
+        "-DWITH_STATIC_LIB=OFF", "-DUNIT_TESTING=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-os", "linux", "-cc", "vinix-cc", "-gc", "none", "-d", "no_backtrace",
+        "-cflags", string-append("-I", srcdir(), "/libssh-0.12.2/include -I", srcdir(), "/build/include -L", srcdir(), "/build/src"),
+        "-o", "ssh-probe", "probe.v")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build/src", "./ssh-probe")
+    run("readelf", "-d", "build/src/libssh.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/include/libssh/libssh.h"))
+    run("install", "-Dm644", "libssh-0.12.2/COPYING", string-append(pkgdir(), "/usr/share/licenses/libssh/COPYING"))
+  })
