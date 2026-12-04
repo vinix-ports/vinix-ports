@@ -24,7 +24,7 @@ ca-certificates	vinix-ports/ca-certificates	20261020-1
 ca-certificates-bundle	vinix-ports/ca-certificates-bundle	20261020-3
 cairo	vinix-ports/cairo	1.18.4-1
 curl	vinix-ports/curl	8.14.1-1
-dbus	vinix-ports/dbus	1.16.4-1
+dbus	vinix-ports/dbus	1.16.4-2
 dbus-glib	vinix-ports/dbus-glib	0.116-1
 desktop-file-utils	vinix-ports/desktop-file-utils	0.28-1
 docbook-xml	vinix-ports/docbook-xml	4.5-1
