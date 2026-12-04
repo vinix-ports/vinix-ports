@@ -1,7 +1,7 @@
 defpkgbuild(linux-pam,
   #:pkgname, "linux-pam",
   #:pkgver, "1.7.4",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Pluggable Authentication Modules for Linux-compatible applications",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -9,8 +9,11 @@ defpkgbuild(linux-pam,
   #:license, "BSD-3-Clause",
   #:depends, ["musl"],
   #:makedepends, ["linux-headers"],
-  #:source, ["https://github.com/linux-pam/linux-pam/releases/download/v1.7.4/Linux-PAM-1.7.4.tar.xz"],
-  #:sha256sums, ["c343f85891c6fbdd039599612a63144a4c6ebc1b74cad7cfd1e49315d67c0ab2"],
+  #:source, ["https://github.com/linux-pam/linux-pam/releases/download/v1.7.4/Linux-PAM-1.7.4.tar.xz", "close-range-syscall.patch", "check.v"],
+  #:sha256sums, ["c343f85891c6fbdd039599612a63144a4c6ebc1b74cad7cfd1e49315d67c0ab2", "c03b4a79195a4d112747bb2d206328d69b385983a9cdff1e694e5ae73d01be45", "44f8ea6d7047c0ad6ccbee66f7d7b450ea11325b153a447c120c2a4a22f377f4"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "Linux-PAM-1.7.4", "-i", "../close-range-syscall.patch")
+  },
   #:build, fn() {
     run("vinix-meson", "Linux-PAM-1.7.4", "pam-build",
         "-Dsecuredir=/usr/lib/security", "-Dexamples=false", "-Ddocs=disabled",
@@ -18,8 +21,12 @@ defpkgbuild(linux-pam,
         "-Delogind=disabled", "-Dpwaccess=disabled", "-Dselinux=disabled", "-Dnis=disabled",
         "-Dpam_userdb=disabled", "-Dgetlogin=disabled")
     run("vinix-ninja", "pam-build", "all")
+    run("v", "-d", "no_backtrace", "-gc", "none", "-cc", "vinix-cc",
+        "-cflags", "-ILinux-PAM-1.7.4/libpam/include -Ipam-build/libpam/include -Lpam-build/libpam",
+        "-o", "check-pam-fds", "check.v")
   },
   #:check, fn() {
+    run("vinix-run", "--library-path", "pam-build/libpam", "./check-pam-fds")
     run("sh", "-ec", "readelf -Ws pam-build/libpam/libpam.so.0 | grep -q 'pam_start@@LIBPAM_1.0'")
   },
   #:package, fn() {

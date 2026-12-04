@@ -1,0 +1,25 @@
+--- a/libpam/pam_modutil_sanitize.c
++++ b/libpam/pam_modutil_sanitize.c
+@@ -8,6 +8,9 @@
+ #include <fcntl.h>
+ #include <syslog.h>
+ #include <sys/resource.h>
++#ifdef __linux__
++#include <sys/syscall.h>
++#endif
+ 
+ #ifndef CLOSE_RANGE_UNSHARE
+ #define CLOSE_RANGE_UNSHARE	(1U << 1)
+@@ -120,7 +123,11 @@
+ static void
+ close_fds(void)
+ {
+-#ifdef HAVE_CLOSE_RANGE
++#if defined(__linux__) && defined(SYS_close_range)
++	/* musl may expose the syscall number without a libc wrapper. */
++	if (syscall(SYS_close_range, STDERR_FILENO+1, -1U, CLOSE_RANGE_UNSHARE) == 0)
++		return;
++#elif defined(HAVE_CLOSE_RANGE)
+ 	if (close_range(STDERR_FILENO+1, -1U, CLOSE_RANGE_UNSHARE) == 0)
+ 		return;
+ #endif /* HAVE_CLOSE_RANGE */
