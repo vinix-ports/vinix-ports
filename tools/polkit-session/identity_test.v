@@ -34,12 +34,12 @@ fn test_real_labels_define_owner_and_active_seat() {
 	add_process(root, 103, 1001, 43)
 	assert session_for_pid(root, 101)!.record() == 'vinix-42\t1000\t1\t1'
 	assert session_by_id(root, 42)!.record() == 'vinix-42\t1000\t1\t1'
-	assert session_for_pid(root, 103)!.record() == 'vinix-43\t1001\t0\t0'
+	assert session_for_pid(root, 103)!.record() == 'vinix-43\t1001\tunknown\t0'
 	os.write_file(root + '/sys/kernel/seat_session', '43\n')!
-	assert session_by_id(root, 42)!.record() == 'vinix-42\t1000\t0\t0'
+	assert session_by_id(root, 42)!.record() == 'vinix-42\t1000\tunknown\t0'
 	assert session_by_id(root, 43)!.record() == 'vinix-43\t1001\t1\t1'
 	os.write_file(root + '/sys/kernel/seat_session', '0\n')!
-	assert session_by_id(root, 43)!.record() == 'vinix-43\t1001\t0\t0'
+	assert session_by_id(root, 43)!.record() == 'vinix-43\t1001\tunknown\t0'
 }
 
 fn test_no_login_and_missing_process_fail_closed() {

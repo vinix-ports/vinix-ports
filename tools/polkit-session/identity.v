@@ -106,8 +106,11 @@ fn session_by_id(root string, id u32) !Session {
 }
 
 fn (s Session) record() string {
-	// Only the current kernel seat establishes locality. Unknown or background
-	// sessions are conservative: neither local nor active is asserted for them.
+	// The kernel proves locality for its current seat. It does not expose a
+	// session's historical locality: report that distinction explicitly so a
+	// policy adapter cannot mistake an unknown background session for a remote
+	// one and choose its allow_any policy accidentally.
+	local := if s.active { '1' } else { 'unknown' }
 	flag := if s.active { '1' } else { '0' }
-	return 'vinix-${s.id}\t${s.uid}\t${flag}\t${flag}'
+	return 'vinix-${s.id}\t${s.uid}\t${local}\t${flag}'
 }
