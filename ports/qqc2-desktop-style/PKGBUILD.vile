@@ -1,0 +1,36 @@
+defpkgbuild(qqc2-desktop-style,
+  #:pkgname, "qqc2-desktop-style",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE desktop styling and Kirigami integration for Qt Quick Controls",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/qqc2-desktop-style",
+  #:license, "LGPL-3.0-only AND (GPL-2.0-only OR GPL-3.0-only)",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2",
+              "kconfig>=6.32.0-1", "kirigami>=6.32.0-1", "kiconthemes>=6.32.0-1",
+              "kcolorscheme>=6.32.0-1", "sonnet>=6.32.0-1", "libx11"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/qqc2-desktop-style-6.32.0.tar.xz", "check.v", "tst_controls.qml"],
+  #:sha256sums, ["57269c662c25d0ccea96e128a54bc57c3abe0b6b97ef586ea1195c147afc3a38", "b8a4d65a79b6e4e48e6907f46e7314604c8a645f3bf892539baa42b3f658bbdb", "c053d3518dc6a5a1c4782a144f637b6e36995db8babeafbea324fab13cc170a3"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Desktop style requires matching Qt, QML, shader and translation host tools") }
+    run("vinix-cmake", "qqc2-desktop-style-6.32.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DUSE_DBUS=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6IconThemes=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6ColorScheme=ON", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-style", "check.v")
+  },
+  #:check, fn() { run("./check-style") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/desktop/qmldir"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6QQC2DesktopStyle/KF6QQC2DesktopStyleConfig.cmake"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/qqc2-desktop-style"))
+    run("cp", "-R", "qqc2-desktop-style-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/qqc2-desktop-style/"))
+  })

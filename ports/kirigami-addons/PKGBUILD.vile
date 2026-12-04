@@ -1,0 +1,36 @@
+defpkgbuild(kirigami-addons,
+  #:pkgname, "kirigami-addons",
+  #:pkgver, "1.15.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Kirigami application, form, settings, action and desktop UI components",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/libraries/kirigami-addons",
+  #:license, "LGPL-2.0-or-later AND GPL-2.0-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2",
+              "qt6-qtmultimedia>=6.12.1-1", "kirigami>=6.32.0-1", "ki18n>=6.32.0-1",
+              "kconfig>=6.32.0-1", "kcoreaddons>=6.32.0-1", "kguiaddons>=6.32.0-1",
+              "kcolorscheme>=6.32.0-1", "kcrash>=6.32.0-1", "kiconthemes>=6.32.0-1", "kglobalaccel>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/kirigami-addons/kirigami-addons-1.15.0.tar.xz", "check.v"],
+  #:sha256sums, ["82436c7589cdab2e2ee6b2e7d5ab3bedfa049fa7ded5498c01a90a04b9cdbbb3", "1a16d21838ecc2e28f7e7ca37650b4f67a7ad38702d6b2fabdc9bf608d424bdf"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Kirigami addons require matching Qt, QML, KConfig and translation host tools") }
+    run("vinix-cmake", "kirigami-addons-1.15.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF",
+        "-DBUILD_EXAMPLES=OFF", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-addons", "check.v")
+  },
+  #:check, fn() { run("./check-addons") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/kirigamiaddons/formcard/qmldir"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6KirigamiAddons/KF6KirigamiAddonsConfig.cmake"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kirigami-addons"))
+    run("cp", "-R", "kirigami-addons-1.15.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kirigami-addons/"))
+  })
