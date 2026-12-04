@@ -1,0 +1,48 @@
+defpkgbuild(poppler,
+  #:pkgname, "poppler",
+  #:pkgver, "26.12.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "PDF rendering libraries, Qt 6 and GLib bindings, and document utilities",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://poppler.freedesktop.org/",
+  #:license, "GPL-2.0-only OR GPL-3.0-only",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "glib", "cairo>=1.18.4-1",
+              "fontconfig", "freetype", "harfbuzz", "libpng", "libjpeg-turbo", "libtiff>=4.7.2-1",
+              "lcms2", "openjpeg>=2.5.4-1", "brotli", "zlib", "curl", "poppler-data>=0.4.12-1"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["https://poppler.freedesktop.org/poppler-26.12.0.tar.xz", "check.v"],
+  #:sha256sums, ["1c15f3b4ce790e30bc3c4d32d98efb068a4d48701820ea377d257ced083be024",
+                 "54932700260445a62b7eedabc8aad83e1e324684048c3c5292c6a31854472e54"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Poppler requires matching Qt host tools") }
+    run("vinix-cmake", "poppler-26.12.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        "-DENABLE_QT6=ON", "-DENABLE_QT5=OFF", "-DENABLE_GLIB=ON", "-DENABLE_CPP=ON",
+        "-DENABLE_UTILS=ON", "-DENABLE_UNSTABLE_API_ABI_HEADERS=ON", "-DENABLE_BOOST=OFF",
+        "-DENABLE_NSS3=OFF", "-DENABLE_GPGME=OFF", "-DENABLE_GOBJECT_INTROSPECTION=OFF",
+        "-DENABLE_GTK_DOC=OFF", "-DINSTALL_GLIB_DEMO=OFF", "-DBUILD_MANUAL_TESTS=OFF",
+        "-DBUILD_GTK_TESTS=OFF", "-DBUILD_QT5_TESTS=OFF", "-DBUILD_CPP_TESTS=OFF", "-DBUILD_QT6_TESTS=ON",
+        "-DENABLE_LIBOPENJPEG=ON", "-DENABLE_LIBJPEG=ON", "-DENABLE_LCMS=ON", "-DENABLE_LIBCURL=ON",
+        "-DENABLE_LIBTIFF=ON", "-DENABLE_BROTLI=ON", "-DENABLE_HARFBUZZ=ON",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-poppler", "check.v")
+  },
+  #:check, fn() {
+    run("./check-poppler")
+    run("readelf", "-d", "build/qt6/src/libpoppler-qt6.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    for-each(fn(binding) {
+      run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/poppler-", binding, ".pc"))
+    }, list("qt6", "glib", "cpp"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/poppler/qt6/poppler-qt6.h"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/pdftoppm"))
+    for-each(fn(license) {
+      run("install", "-Dm644", string-append("poppler-26.12.0/", license),
+          string-append(pkgdir(), "/usr/share/licenses/poppler/", license))
+    }, list("COPYING", "COPYING3"))
+  })
