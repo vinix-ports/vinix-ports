@@ -3,17 +3,20 @@ module main
 import os
 
 fn run_test(name string, arguments []string) ! {
-	mut matches := []string{}
-	os.walk('build/tests', fn [mut matches, name] (path string) {
-		if os.file_name(path) == name && os.is_file(path) { matches << path }
-	})
-	if matches.len != 1 { return error('expected one built target test: ' + name) }
+	// These are the output locations of the three explicitly built upstream
+	// targets. Avoid a mutable closure capture: the pinned bootstrap compiler
+	// copies that array instead of updating the enclosing scope.
+	path := if name == 'tst_qaudiodecoderbackend' {
+		'build/tests/auto/integration/qaudiodecoderbackend/' + name
+	} else {
+		'build/tests/auto/unit/multimedia/' + name.all_after('tst_') + '/' + name
+	}
+	if !os.is_file(path) { return error('missing built target test: ' + path) }
 	root := os.getenv('VPAC_MAKEPKG_ROOT')
 	result := os.exec(['env', 'QT_QPA_PLATFORM=offscreen', 'QT_MEDIA_BACKEND=ffmpeg',
 		'QT_FFMPEG_DECODING_HW_DEVICE_TYPES=,',
 		'QT_PLUGIN_PATH=' + os.abs_path('build/plugins') + ':' + root + '/usr/lib/qt6/plugins',
-		'timeout', '120s', 'vinix-run', '--library-path', os.abs_path('build/lib'), matches[0],
-		...arguments])
+		'timeout', '120s', 'vinix-run', '--library-path', os.abs_path('build/lib'), path, ...arguments])
 	print(result.output)
 	if result.exit_code != 0 || result.output.contains('SKIP   :')
 		|| !result.output.contains('PASS   :') {
