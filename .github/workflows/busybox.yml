@@ -836,6 +836,16 @@ jobs:
           path: ${{ runner.temp }}/kdoctools-host/
           key: ubuntu-24.04-kdoctools-host-${{ matrix.arch }}-${{ hashFiles('tools/kde-doc-host.v', '.github/workflows/qt-host-tools.sh', '.github/workflows/qt-linguist-tools.sh', 'ports/karchive/PKGBUILD.vile', 'ports/kdoctools/PKGBUILD.vile', 'ports/docbook-xml/*', 'ports/docbook-xsl-nons/*') }}
 
+      - name: Restore native Qt Help generators
+        if: matrix.package_set == 'qt6-qttools'
+        id: qt-tools-host
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/qt-host/
+            ${{ runner.temp }}/qt-tools-host/
+          key: ubuntu-24.04-qt6-help-host-${{ matrix.arch }}-${{ hashFiles('tools/qt-help-host.v', '.github/workflows/qt-host-tools.sh', '.github/workflows/qt-shader-host.sh', '.github/workflows/qt-qml-host.sh', '.github/workflows/qt-linguist-tools.sh') }}
+
       - name: Build the selected packages
         id: package-build
         if: inputs.package_set != 'host-tools'
@@ -852,6 +862,15 @@ jobs:
         with:
           path: ${{ runner.temp }}/kdoctools-host/
           key: ${{ steps.doc-host.outputs.cache-primary-key }}
+
+      - name: Save verified native Qt Help generators
+        if: ${{ !cancelled() && matrix.package_set == 'qt6-qttools' && steps.qt-tools-host.outputs.cache-hit != 'true' && steps.package-build.outputs.qt_tools_host_ready == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/qt-host/
+            ${{ runner.temp }}/qt-tools-host/
+          key: ${{ steps.qt-tools-host.outputs.cache-primary-key }}
 
       - name: Upload the checked package and checksum
         if: inputs.package_set == 'busybox' || !inputs.package_set

@@ -605,6 +605,11 @@ elif [[ "$package_set" == garcon || "$package_set" == tumbler || "$package_set" 
     printf 'doc_host_ready=true\n' >> "$GITHUB_OUTPUT"
     export KDOCTOOLS_HOST_PATH="$RUNNER_TEMP/kdoctools-host/tools"
   fi
+  if [[ "$package_set" == qt6-qttools ]]; then
+    v -cc gcc -gc none -o "$work/bin/qt-help-host" tools/qt-help-host.v
+    qt-help-host "$RUNNER_TEMP/qt-tools-host" "$QT_HOST_PATH"
+    printf 'qt_tools_host_ready=true\n' >> "$GITHUB_OUTPUT"
+  fi
   release_packages=("$package_set")
   if [[ "$package_set" =~ ^llvm(17|18|19|20|21|22|23)$ ]]; then
     # Keep object trees outside vpac's disposable source workspace. Each
