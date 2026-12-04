@@ -26,7 +26,7 @@ fn archive_command(host string, args []string) !string {
 	return portlib.command(['ssh', '-n', '--', host, command])
 }
 
-fn verify(name string, version string, raw string, ring string, work string, host string) ! {
+fn verify(name string, version string, raw string, ring string, work string, host string, root string) ! {
 	if host != '' {
 		portlib.require(!host.starts_with('-') && host.bytes().all(it.is_alnum()
 			|| it in [`@`, `.`, `_`, `-`]) && os.is_abs_path(raw)
@@ -35,7 +35,7 @@ fn verify(name string, version string, raw string, ring string, work string, hos
 	}
 	portlib.require(portlib.basename_ok(name) && portlib.basename_ok(version)
 		&& !os.exists(work), 'requires a package, version and a new external evidence directory')!
-	recipe := os.join_path(portlib.root, 'ports', name, 'PKGBUILD.vile')
+	recipe := os.join_path(root, 'ports', name, 'PKGBUILD.vile')
 	recipe_hash := portlib.sha(recipe)!
 	repo := 'vinix-ports/' + name
 	metadata := portlib.command(['gh', 'release', 'view', version, '--repo', repo, '--json',
@@ -51,7 +51,7 @@ fn verify(name string, version string, raw string, ring string, work string, hos
 	revision := origins[0].all_after('Ports commit: ').trim_space()
 	portlib.require(revision.len == 40 && revision.bytes().all((it >= `0` && it <= `9`)
 		|| (it >= `a` && it <= `f`)), 'invalid ports source revision')!
-	original_recipe := portlib.command(['git', '-C', portlib.root, 'show',
+	original_recipe := portlib.command(['git', '-C', root, 'show',
 		revision + ':ports/' + name + '/PKGBUILD.vile'])!
 	portlib.require(sha256.hexhash(original_recipe) == recipe_hash,
 		'release source revision does not match the current recipe')!
@@ -122,13 +122,21 @@ fn verify(name string, version string, raw string, ring string, work string, hos
 }
 
 fn main() {
-	if os.args.len !in [6, 8] || (os.args.len == 8 && os.args[6] != '--raw-ssh') {
-		eprintln('usage: verify-package-release NAME VERSION RAW_ROOT PUBLIC_KEYRING NEW_EVIDENCE_DIRECTORY [--raw-ssh HOST]')
+	a := portlib.args(os.args[1..], 'verify-package-release NAME VERSION RAW_ROOT PUBLIC_KEYRING NEW_EVIDENCE_DIRECTORY [--raw-ssh HOST] [--repo-root CHECKOUT]',
+		5, 5, [], ['raw-ssh', 'repo-root']) or {
+		eprintln(err)
 		exit(2)
 	}
-	host := if os.args.len == 8 { os.args[7] } else { '' }
-	raw := if host == '' { os.real_path(os.args[3]) } else { os.args[3] }
-	verify(os.args[1], os.args[2], raw, os.real_path(os.args[4]), os.abs_path(os.args[5]), host) or {
+	if a.options['raw-ssh'].len > 1 || a.options['repo-root'].len > 1
+		|| (a.has('raw-ssh') && a.value('raw-ssh') == '')
+		|| (a.has('repo-root') && a.value('repo-root') == '') {
+		eprintln('raw-ssh and repo-root require one nonempty value each')
+		exit(2)
+	}
+	host := if a.options['raw-ssh'].len == 1 { a.options['raw-ssh'][0] } else { '' }
+	root := if a.options['repo-root'].len == 1 { os.real_path(a.options['repo-root'][0]) } else { portlib.root }
+	raw := if host == '' { os.real_path(a.pos[2]) } else { a.pos[2] }
+	verify(a.pos[0], a.pos[1], raw, os.real_path(a.pos[3]), os.abs_path(a.pos[4]), host, root) or {
 		eprintln(err)
 		exit(1)
 	}

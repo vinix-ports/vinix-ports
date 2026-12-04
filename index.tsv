@@ -40,6 +40,7 @@ expat	vinix-ports/expat	2.11.0-2
 extra-cmake-modules	vinix-ports/extra-cmake-modules	6.32.0-1
 ffmpeg	vinix-ports/ffmpeg	7.1.5-1
 file	vinix-ports/file	5.46-1
+firefox	vinix-ports/firefox	153.8.0esr-1
 flite	vinix-ports/flite	2.2-1
 font-alias	vinix-ports/font-alias	1.0.5-1
 font-cursor-misc	vinix-ports/font-cursor-misc	1.0.4-1
