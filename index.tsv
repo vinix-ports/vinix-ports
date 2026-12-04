@@ -366,6 +366,7 @@ vinix-keyring	vinix-ports/vinix-keyring	20261202-1
 vinix-m1-wifi	vinix-ports/vinix-m1-wifi	20261202+5774c531-1
 vinix-minecraft-tools	vinix-ports/vinix-minecraft-tools	20261202+36f68c76-1
 vinix-pkg	vinix-ports/vinix-pkg	1.0.0-2
+vinix-plasma-session	vinix-ports/vinix-plasma-session	0.1.0-1
 vinix-release	vinix-ports/vinix-release	0.1.0-2
 vinix-release-desktop	vinix-ports/vinix-release-desktop	20261130-6
 vinix-release-x11	vinix-ports/vinix-release-x11	20261128-1
