@@ -1,0 +1,23 @@
+defpkgbuild(tzdata,
+  #:pkgname, "tzdata",
+  #:pkgver, "2026f",
+  #:pkgrel, 1,
+  #:pkgdesc, "IANA timezone database for local clocks and desktop timezone selection",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.iana.org/time-zones",
+  #:license, "LicenseRef-Public-Domain",
+  #:source, ["https://www.iana.org/time-zones/repository/releases/tzcode2026f.tar.gz",
+             "https://www.iana.org/time-zones/repository/releases/tzdata2026f.tar.gz", "build.v"],
+  #:sha256sums, ["5a18da01393679ef2559214dc687563f7f3d05691f6f58b7fbc0166f3e796cd6",
+                 "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d", "7b5b4f3bff0a5999eadb4d4cfa683389a46aad72d7ee27da439c970e7f71a9a2"],
+  #:build, fn() {
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "build-timezones", "build.v")
+    run("./build-timezones", "build")
+  },
+  #:check, fn() { run("./build-timezones", "check") },
+  #:package, fn() {
+    run("install", "-d", string-append(pkgdir(), "/usr/share/zoneinfo"))
+    run("cp", "-R", "zoneinfo/.", string-append(pkgdir(), "/usr/share/zoneinfo/"))
+    run("install", "-Dm644", "LICENSE", string-append(pkgdir(), "/usr/share/licenses/tzdata/LICENSE"))
+  })

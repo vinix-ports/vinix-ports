@@ -1,0 +1,73 @@
+defpkgbuild(plasma-workspace,
+  #:pkgname, "plasma-workspace",
+  #:pkgver, "6.7.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Plasma X11 workspace, desktop shell, runner, session manager and settings",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/plasma/plasma-workspace",
+  #:license, "GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT AND CC0-1.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2",
+              "qt6-qtlocation>=6.12.1-1", "qt6-qtpositioning>=6.12.1-1", "qt6-qtsvg>=6.12.1-2",
+              "qt6-qtwayland>=6.12.1-1", "qt6-qttools>=6.12.1-1", "qt6-qt5compat>=6.12.1-1",
+              "qcoro>=0.13.0-1", "karchive>=6.32.0-1", "kauth>=6.32.0-1", "kcoreaddons>=6.32.0-1",
+              "kcrash>=6.32.0-1", "kdbusaddons>=6.32.0-2", "kdeclarative>=6.32.0-1",
+              "kglobalaccel>=6.32.0-1", "kguiaddons>=6.32.0-1", "kholidays>=6.32.0-1", "ki18n>=6.32.0-1",
+              "kiconthemes>=6.32.0-1", "kidletime>=6.32.0-1", "kitemmodels>=6.32.0-1",
+              "kcmutils>=6.32.0-1", "kded>=6.32.0-1", "kio>=6.32.0-1", "knewstuff>=6.32.0-1",
+              "knotifications>=6.32.0-1", "kpackage>=6.32.0-1", "kparts>=6.32.0-1", "prison>=6.32.0-1",
+              "krunner>=6.32.0-1", "kstatusnotifieritem>=6.32.0-1", "ksvg>=6.32.0-1",
+              "ktexteditor>=6.32.0-1", "ktextwidgets>=6.32.0-1", "kwallet>=6.32.0-1", "kcolorscheme>=6.32.0-1",
+              "kconfig>=6.32.0-1", "kconfigwidgets>=6.32.0-1", "kwidgetsaddons>=6.32.0-2",
+              "kirigami>=6.32.0-1", "kirigami-addons>=1.15.0-1", "qqc2-desktop-style>=6.32.0-1",
+              "kquickcharts>=6.32.0-1", "libplasma>=6.7.6-1", "plasma-activities>=6.7.6-1",
+              "plasma-activities-stats>=6.7.6-1", "libksysguard>=6.7.6-1", "libkscreen>=6.7.6-1",
+              "layer-shell-qt>=6.7.6-1", "kwayland>=6.7.6-1", "knighttime>=6.7.6-1",
+              "kscreenlocker>=6.7.6-1", "kwin-x11>=6.7.6-1", "kactivitymanagerd>=6.7.6-1",
+              "plasma-integration>=6.7.6-1", "breeze>=6.7.6-1", "breeze-icons>=6.32.0-1",
+              "polkit-qt6>=0.201.1-1", "polkit-kde-agent>=6.7.6-1", "libqalculate>=5.11.0-1",
+              "libcanberra", "wayland>=1.26.0-1", "libx11", "libxcb", "xcb-util", "xcb-util-cursor",
+              "xcb-util-image", "libice", "libsm", "libudev-zero", "zlib", "freetype", "fontconfig",
+              "icu", "tzdata", "dbus", "font-dejavu", "shared-mime-info", "desktop-file-utils"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto",
+                  "kdoctools>=6.32.0-1", "qt6-qtshadertools>=6.12.1-2", "plasma-wayland-protocols>=1.23.0-1"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/plasma-workspace-6.7.6.tar.xz",
+             "x11-session-options.patch", "check.v"],
+  #:sha256sums, ["0ba0ec5228000273adeeabb92a8d6c7766f995829f984336aa0345430d372784",
+                 "a4d35ee9762dcd31723c266b2e6243be27479347d0cda87ff4d691748c15390a", "09f14fc2944b90a0453ec06320af07f67a9a7977f617eff73aa9c0a53c93a2a7"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "plasma-workspace-6.7.6", "-i", "../x11-session-options.patch")
+  },
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    docs := get-environment-variable("KDOCTOOLS_HOST_PATH")
+    if not(and(string?(qt), string?(docs))) { error("Workspace requires matching Qt, QML, KConfig, KCM, KAuth, package and documentation host tools") }
+    run("vinix-cmake", "plasma-workspace-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        string-append("-DKDOCTOOLS_TARGETSFILE=", docs, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=OFF", "-DBUILD_QCH=OFF",
+        "-DWITH_X11=ON", "-DWITH_X11_SESSION=ON", "-DWITH_WAYLAND_SESSION=OFF", "-DBUILD_GEOTIMEZONED=OFF",
+        "-DUBUNTU_PACKAGEKIT=OFF", "-DGLIBC_LOCALE=OFF", "-DGLIBC_LOCALE_GEN=OFF", "-DGLIBC_LOCALE_PREGENERATED=OFF",
+        "-DBUILD_CAMERAINDICATOR=OFF", "-DCMAKE_DISABLE_FIND_PACKAGE_PackageKitQt6=ON",
+        "-DCMAKE_DISABLE_FIND_PACKAGE_KF6UserFeedback=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_KF6Baloo=ON",
+        "-DCMAKE_DISABLE_FIND_PACKAGE_AppStreamQt=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_KF6DocTools=ON",
+        "-DKDE_INSTALL_LIBEXECDIR=libexec", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-workspace", "check.v")
+  },
+  #:check, fn() { run("./check-workspace") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    for-each(fn(program) { run("test", "-x", string-append(pkgdir(), "/usr/bin/", program)) },
+        list("plasmashell", "krunner", "ksmserver", "startplasma-x11"))
+    run("test", "!", "-e", string-append(pkgdir(), "/usr/bin/startplasma-wayland"))
+    run("test", "!", "-e", string-append(pkgdir(), "/usr/share/wayland-sessions/plasma.desktop"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/xsessions/plasmax11.desktop"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/LibKWorkspace/LibKWorkspaceConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/LibTaskManager/LibTaskManagerConfig.cmake"))
+    run("rm", "-rf", string-append(pkgdir(), "/usr/lib/systemd"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/plasma-workspace"))
+    run("cp", "-R", "plasma-workspace-6.7.6/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/plasma-workspace/"))
+  })
