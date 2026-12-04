@@ -1,0 +1,38 @@
+defpkgbuild(phonon,
+  #:pkgname, "phonon",
+  #:pkgver, "4.12.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt 6 Phonon multimedia abstraction library and backend settings",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/libraries/phonon",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qt5compat>=6.12.1-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/phonon/4.12.0/phonon-4.12.0.tar.xz", "check.v"],
+  #:sha256sums, ["3287ffe0fbcc2d4aa1363f9e15747302d0b080090fe76e5f211d809ecb43f39a", "b28d9e0cd353180eede60947e3ab8aa3e4a1235251ea3a4375ba4533812f9165"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Phonon requires matching Qt and translation host tools") }
+    run("vinix-cmake", "phonon-4.12.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DPHONON_BUILD_QT5=OFF",
+        "-DPHONON_BUILD_QT6=ON", "-DPHONON_BUILD_DESIGNER_PLUGIN=OFF", "-DPHONON_BUILD_SETTINGS=ON",
+        "-DPHONON_BUILD_EXPERIMENTAL=ON", "-DPHONON_BUILD_DOC=OFF", "-DPHONON_BUILD_DEMOS=OFF",
+        "-DPHONON_PULSESUPPORT=OFF", "-DCMAKE_DISABLE_FIND_PACKAGE_PulseAudio=ON",
+        "-DCMAKE_DISABLE_FIND_PACKAGE_GLIB2=ON", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-phonon", "check.v")
+  },
+  #:check, fn() { run("./check-phonon") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libphonon4qt6.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/phonon4qt6/Phonon4Qt6Config.cmake"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/phononsettings"))
+    run("test", "!", "-e", string-append(pkgdir(), "/usr/lib/libphonon4qt5.so"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/phonon"))
+    run("cp", "phonon-4.12.0/COPYING.LIB", string-append(pkgdir(), "/usr/share/licenses/phonon/"))
+  })

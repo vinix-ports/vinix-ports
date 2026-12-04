@@ -1,0 +1,40 @@
+defpkgbuild(purpose,
+  #:pkgname, "purpose",
+  #:pkgver, "6.32.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE sharing framework, Qt Quick components and local export plugins",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/frameworks/purpose",
+  #:license, "LGPL-2.1-or-later AND BSD-3-Clause AND CC0-1.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2",
+              "dbus", "kcoreaddons>=6.32.0-1", "ki18n>=6.32.0-1", "kconfig>=6.32.0-1",
+              "kirigami>=6.32.0-1", "knotifications>=6.32.0-1", "kio>=6.32.0-1",
+              "kservice>=6.32.0-1", "kwidgetsaddons>=6.32.0-2", "kitemmodels>=6.32.0-1",
+              "prison>=6.32.0-1", "kcmutils>=6.32.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers"],
+  #:source, ["https://download.kde.org/stable/frameworks/6.32/purpose-6.32.0.tar.xz", "check.v"],
+  #:sha256sums, ["607b7cb63730a97d447454b17713b73ba7d237aa033b5580e247cc753dbf35e1", "3877bee2ebf69a65280e405b45eba11ad6e8c3b447b0135a7074ab7799bc4f40"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Purpose requires matching Qt, QML and translation host tools") }
+    run("vinix-cmake", "purpose-6.32.0", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DBUILD_TESTING=ON", "-DBUILD_QCH=OFF",
+        "-DBUILD_QDOC=OFF", "-DUSE_DBUS=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_KAccounts6=ON",
+        "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF", "-DKDE_INSTALL_LIBEXECDIR=libexec",
+        "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-purpose", "check.v")
+  },
+  #:check, fn() { run("./check-purpose") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KF6Purpose/KF6PurposeConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libKF6PurposeWidgets.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/purpose/qmldir"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/kf6/purpose/saveasplugin.so"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/purpose"))
+    run("cp", "-R", "purpose-6.32.0/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/purpose/"))
+  })
