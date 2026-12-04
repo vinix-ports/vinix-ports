@@ -26,14 +26,17 @@ defpkgbuild(kwin-x11,
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto",
                   "plasma-wayland-protocols>=1.23.0-1", "wayland-protocols>=1.49-1", "mesa-platform-headers",
                   "qt6-qtshadertools>=6.12.1-2", "kdoctools>=6.32.0-1"],
-  #:source, ["https://download.kde.org/stable/plasma/6.7.6/kwin-x11-6.7.6.tar.xz"],
-  #:sha256sums, ["d1ed8a46bc50e1c96b4bda0996b226cad882430470b15a39f4da860491a4f85a"],
+  #:source, ["https://download.kde.org/stable/plasma/6.7.6/kwin-x11-6.7.6.tar.xz", "native-scanner.v"],
+  #:sha256sums, ["d1ed8a46bc50e1c96b4bda0996b226cad882430470b15a39f4da860491a4f85a", "0f7ef764ee87c4ba7ce16201e07d10d16a8efc898154aeeb40d1d816e0f3baf9"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     docs := get-environment-variable("KDOCTOOLS_HOST_PATH")
-    if not(and(string?(qt), string?(docs))) { error("KWin requires matching Qt, QML, KConfig, KCM, KAuth and documentation host tools") }
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    if not(and(string?(qt), string?(docs), string?(root))) { error("KWin requires matching Qt, QML, KConfig, KCM, KAuth and documentation host tools") }
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "build-native-scanner", "native-scanner.v")
+    run("./build-native-scanner", "kwin-x11-6.7.6/src/wayland/tools", "native-scanner-build", qt, root)
     run("vinix-cmake", "kwin-x11-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
-        string-append("-DNATIVE_PREFIX=", qt),
+        string-append("-DQTWAYLANDSCANNER_KDE_EXECUTABLE=", srcdir(), "/native-scanner-build/qtwaylandscanner_kde"),
         string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
         string-append("-DKDOCTOOLS_TARGETSFILE=", docs, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
         "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
