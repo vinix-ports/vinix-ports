@@ -15,7 +15,7 @@ defpkgbuild(gwenview,
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc", "linux-headers", "xorgproto", "wayland-protocols", "kdoctools>=6.32.0-1"],
   #:checkdepends, ["font-dejavu"],
   #:source, ["https://download.kde.org/stable/release-service/26.08.3/src/gwenview-26.08.3.tar.xz", "check.v"],
-  #:sha256sums, ["14cd907c8290e49450e2e26dd894854eaed3a7d5dc383c744ab7cc4728ea2bee", "b29bba455cb7df6899feb08fb7397aff80fa212eabad5e1d88973e822f9927da"],
+  #:sha256sums, ["14cd907c8290e49450e2e26dd894854eaed3a7d5dc383c744ab7cc4728ea2bee", "22cd2bad4c606ea0cf02193092df4e32e3b0bbde666323ffa31bbc70d0342224"],
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     docs := get-environment-variable("KDOCTOOLS_HOST_PATH")

@@ -3,6 +3,7 @@ module main
 import os
 
 fn checked(path string, arguments []string, unit bool) ! {
+	if !os.is_file(path) { return error('missing built Gwenview executable: ' + path) }
 	root := os.getenv('VPAC_MAKEPKG_ROOT')
 	result := os.exec(['env', 'QT_QPA_PLATFORM=offscreen',
 		'QT_QPA_FONTDIR=' + root + '/usr/share/fonts/dejavu', 'timeout', '120s', 'vinix-run',
@@ -19,6 +20,6 @@ fn main() {
 	checked('build/bin/gwenview', ['--version'], false) or { panic(err) }
 	for name in ['transformimageoperationtest', 'jpegcontenttest', 'imagemetainfomodeltest',
 		'timeutilstest'] {
-		checked('build/tests/auto/' + name, [], true) or { panic(err) }
+		checked('build/bin/' + name, [], true) or { panic(err) }
 	}
 }
