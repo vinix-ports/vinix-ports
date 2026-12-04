@@ -10,7 +10,7 @@ defpkgbuild(libinput,
   #:depends, ["musl", "libevdev>=1.13.7-1", "mtdev>=1.1.7-1", "libudev-zero", "libwacom>=2.20.0-1"],
   #:makedepends, ["linux-headers"],
   #:source, ["https://gitlab.freedesktop.org/libinput/libinput/-/archive/1.32.0/libinput-1.32.0.tar.gz", "check.v"],
-  #:sha256sums, ["7dd6c1ca964c86eb6810ccd6639cda634e68bdca43bf3afec39e94e942fac8d4", "f097f17da26e8920434a55860a3bc209d08c888052b685c408d9322fa2172f1c"],
+  #:sha256sums, ["7dd6c1ca964c86eb6810ccd6639cda634e68bdca43bf3afec39e94e942fac8d4", "c88614d114f96cfa24bec6abc3b181f20e31826917d78ecd5518d2d042a577a6"],
   #:build, fn() {
     ; The uinput/hardware test suite needs kernel devices; retain actual library and quirks checks.
     run("vinix-meson", "libinput-1.32.0", "build", "--wrap-mode=nodownload",

@@ -47,8 +47,8 @@ fn main() {
 	assert C.libinput_resume(input) == 0
 	assert C.libinput_dispatch(input) == 0
 	assert C.libinput_get_event(input) == unsafe { nil }
-	assert C.libinput_ref(input) == input
-	assert C.libinput_unref(input) == input
+	assert voidptr(C.libinput_ref(input)) == voidptr(input)
+	assert voidptr(C.libinput_unref(input)) == voidptr(input)
 	assert C.libinput_unref(input) == unsafe { nil }
 	println('libinput real context, poll descriptor, dispatch, user data, suspend/resume and reference lifetime passed; physical devices not exercised')
 }
