@@ -73,6 +73,13 @@ fn setup(args []string) ! {
 			return error('KF6_HOST_TOOLING must name the checked native KConfig CMake exports')
 		}
 		options << '-DKF6_HOST_TOOLING=' + tooling
+		// KAuth's find_file follows CMAKE_FIND_ROOT_PATH_MODE_INCLUDE. Its
+		// generator is a host executable, so pass the checked exports directly
+		// while keeping target header and library lookup confined to the SDK.
+		auth_exports := os.join_path(tooling, 'KF6Auth/KF6AuthToolsTargets.cmake')
+		if os.is_file(auth_exports) {
+			options << '-DKAUTH_TARGETSFILE:FILEPATH=' + auth_exports
+		}
 	}
 	if log := os.getenv_opt('VINIX_LINK_LOG') {
 		if !os.is_abs_path(log) {
