@@ -15,7 +15,7 @@ defpkgbuild(vinix-x11,
   #:backup, ["etc/X11/xorg.conf", "root/.xinitrc"],
   #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision), "build.v", "inherited-console.patch", "check-inherited.v"),
   #:sha256sums, ["2b4e6f02a7bc1882e72b8408928033a5857e61ab1a1625e10d6873409f4be749",
-                 "f3615262e2ae843b009c1e98574d3312a67bb5baddffa03431a1a1e087ae21e9",
+                 "9ad436f7174c0e8734ff324bf3be6f81613f04109bc234b09e43c277868b20ba",
                  "4006a0c36ecfee1d2583b1d01596fb3f13b7955b9f68b3811ab818b6bd22222c",
                  "8932bffd052e8f4778efa6e12a672a1f32d4c31b218853f082e42ecbbf5afb47"],
   #:prepare, fn() {

@@ -28,8 +28,9 @@ fn compile_bridge(source string, name string, binary string, arch string) ! {
 		generated]
 	if name == 'xinputcore' {
 		// Link the actual generated implementation into the terminal check;
-		// only rename its application entry point to keep the check's main.
-		run('vinix-cc', [...cc, '-Dmain=vinix_xinput_program_main', '-c', '-o', 'vinix-xinput-check.o'])!
+		// Rename its entry and module initializer to avoid the check's runtime.
+		run('vinix-cc', [...cc, '-Dmain=vinix_xinput_program_main',
+			'-D_vinit=vinix_xinput_program_vinit', '-c', '-o', 'vinix-xinput-check.o'])!
 	}
 	cc << libs
 	cc << ['-o', binary]
