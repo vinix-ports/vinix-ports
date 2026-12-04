@@ -127,8 +127,11 @@ fn self_test() ! {
 }
 
 fn replay(args []string) !int {
-	portlib.require(args.len == 4, 'usage: replay-target RUN PACKAGE ARCH NEW_EXTERNAL_OUTPUT')!
+	portlib.require(args.len in [4, 5], 'usage: replay-target RUN PACKAGE ARCH NEW_EXTERNAL_OUTPUT [captured|x11]')!
 	id, name, arch := args[0], args[1], portlib.architecture(args[2])!
+	platform := if args.len == 5 { args[4] } else { 'captured' }
+	portlib.require(platform in ['captured', 'x11'] && (platform != 'x11' || name == 'plasma-workspace'),
+		'X11 comparison is only supported for the Workspace checker')!
 	portlib.require(id != '' && id.bytes().all(it.is_digit())
 		&& name in ['djvulibre', 'plasma-workspace'] && os.uname().machine == arch,
 		'expected a known package and matching native Linux runner')!
@@ -263,6 +266,26 @@ fn replay(args []string) !int {
 	new_sdk := os.join_path(extracted, sdk)
 	portlib.require(!os.is_link(new_source + '/' + checker) && os.is_executable(new_source + '/' + checker),
 		'expected the original regular host checker executable')!
+	mut command := ['./' + checker]
+	if platform == 'x11' {
+		check_source := os.read_file(new_source + '/check.v')!
+		portlib.require(recipe.contains(sha256.hexhash(check_source)),
+			'captured checker source does not match the pinned original recipe')!
+		needle := "os.setenv('QT_QPA_PLATFORM', 'offscreen', true)"
+		portlib.require(check_source.count(needle) == 1, 'expected one captured offscreen selection')!
+		comparison := output + '/replay-check.v'
+		os.write_file(comparison, check_source.replace(needle,
+			"os.setenv('QT_QPA_PLATFORM', 'xcb', true)"))!
+		compiler := os.join_path(os.getenv('RUNNER_TEMP'), 'v/v')
+		portlib.require(os.is_executable(compiler), 'missing restored signed V host compiler')!
+		// Only rebuild the small host checker. All target programs and libraries
+		// remain the original captured package build, with its original checks.
+		portlib.run([compiler, '-cc', 'gcc', '-gc', 'none', '-o', new_source + '/check-workspace-x11',
+			comparison])!
+		command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24 -nolisten tcp', 'dbus-run-session',
+			'--', './check-workspace-x11']
+	}
+	os.write_file(output + '/replay-mode.txt', platform + '\n')!
 	// Build API credentials are unnecessary for executing the captured programs.
 	os.unsetenv('GH_TOKEN')
 	os.unsetenv('GITHUB_TOKEN')
@@ -277,8 +300,9 @@ fn replay(args []string) !int {
 		os.unsetenv(key)
 	}
 	os.chdir(new_source)!
-	println('Replaying original ' + name + ' checker and binaries; no package compilation')
-	result := os.exec(['./' + checker])
+	println('Replaying original ' + name + ' target binaries; checker platform: ' + platform +
+		'; no package compilation')
+	result := os.exec(command)
 	os.write_file(output + '/replay.log', result.output)!
 	os.write_file(output + '/replay-status.txt', result.exit_code.str() + '\n')!
 	print(result.output)
