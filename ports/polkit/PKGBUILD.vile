@@ -1,0 +1,82 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else { "x86_64" }
+v-arch := if string=?(arch, "aarch64") { "arm64" } else { "amd64" }
+helpers := "vinix-ports-b36df774d083fcd4c36ff3b30f7c2887e3019991"
+accounts := "vinix-7598ea62a471958c705b7aca231b4b9837b8693f"
+
+defpkgbuild(polkit,
+  #:pkgname, "polkit",
+  #:pkgver, "128",
+  #:pkgrel, 1,
+  #:pkgdesc, "Authorization daemon, authentication agents and native Vinix session tracking",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/polkit-org/polkit",
+  #:license, "LGPL-2.0-or-later AND GPL-2.0-or-later",
+  #:depends, ["glib", "expat", "duktape", "dbus>=1.16.4-2", "linux-pam>=1.7.4-2",
+              "vinix-desktop>=20261202.4+7598ea62-1"],
+  #:makedepends, ["linux-headers"],
+  #:backup, ["etc/pam.d/polkit-1"],
+  #:source, ["polkit-128.tar.gz::https://github.com/polkit-org/polkit/archive/refs/tags/128.tar.gz",
+             "729.patch::https://raw.githubusercontent.com/chimera-linux/cports/0dd822b9578df46365339a3aedc867634f74caac/main/polkit/patches/729.patch",
+             "vinix-ports-helpers.tar.gz::https://codeload.github.com/vinix-ports/vinix-ports/tar.gz/b36df774d083fcd4c36ff3b30f7c2887e3019991",
+             "vinix-account-source.tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/7598ea62a471958c705b7aca231b4b9837b8693f",
+             "vinix-session.patch", "org.freedesktop.PolicyKit1.service", "polkit-1.pam", "check.v"],
+  #:sha256sums, ["6edb06bf1448e49e428f9597a97af6a05d62146dd0b58f86eeaebcee3f5ecfaa",
+                 "867cae9b5f4e46ea57bcccdf739de92738e3f8176ef21b9f63ae0d0b9d614043",
+                 "f3ca5118e24d78052554d3106d8a946058f544a441764da22734262d9386f2c0",
+                 "1fa9134d8450267ff652f0131493979620168a37057eccd80a41e50c41469252",
+                 "b40e30ccb41db1ec1a216284bd91aae4e540347080a7ccf3ce8556a71f515aa2",
+                 "ce44b4edb3632c6628d749f5ec0b5c659a3d02875092e4d1bdfd4f490520f43c",
+                 "33e7b648276603040d7bb1c5323f7fdce112f7021ea41b7e52b68b17f30c045d",
+                 "18715568a4d7c4fde3632cd5a934336aadeb65c108e454b9b3306a46913efe72"],
+  #:prepare, fn() {
+    for-each(fn(patch) {
+      run("patch", "--batch", "--fuzz=0", "-p1", "-d", "polkit-128", "-i", string-append("../", patch))
+    }, list("729.patch", "vinix-session.patch"))
+  },
+  #:build, fn() {
+    run("vinix-meson", "polkit-128", "polkit-build", "--wrap-mode=nodownload",
+        "-Dsession_tracking=vinix", "-Dpolkitd_user=_polkitd", "-Dprivileged_group=wheel",
+        "-Dauthfw=pam", "-Dpam_include=vinix-polkit", "-Dpam_prefix=/etc/pam.d", "-Dos_type=redhat",
+        "-Dlibs-only=false", "-Dintrospection=false", "-Dtests=false", "-Dexamples=false",
+        "-Dgtk_doc=false", "-Dman=false", "-Dgettext=false")
+    run("vinix-ninja", "polkit-build", "all")
+    paths := string-append("@vlib|", srcdir(), "/", accounts, "|", srcdir(), "/", accounts, "/tools/accounts")
+    for-each(fn(tool) {
+      run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc", "-gc", "none",
+          "-d", "no_backtrace", "-d", "no_segfault_handler", "-cflags", "-static -O2",
+          "-path", paths, "-o", string-append("vinix-", tool), string-append(helpers, "/tools/", tool))
+    }, list("polkit-launch", "polkit-session"))
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    flags := string-append("-I", srcdir(), "/polkit-128/src -I", srcdir(), "/polkit-build/src -I",
+                           root, "/usr/include/glib-2.0 -I", root, "/usr/lib/glib-2.0/include -L",
+                           srcdir(), "/polkit-build/src/polkit")
+    run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc", "-gc", "none",
+        "-d", "no_backtrace", "-cflags", flags, "-o", "check-polkit-api", "check.v")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "polkit-build/src/polkit", "./check-polkit-api")
+    for-each(fn(tool) {
+      run("vinix-run", "--library-path", "polkit-build/src/polkit:polkit-build/src/polkitagent",
+          string-append("polkit-build/src/programs/", tool), "--version")
+    }, list("pkcheck", "pkaction", "pkttyagent"))
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "polkit-build", "--destdir", pkgdir())
+    ; Vinix launchers own service identities and runtime directories.
+    run("rm", "-rf", string-append(pkgdir(), "/usr/lib/systemd"),
+        string-append(pkgdir(), "/usr/lib/sysusers.d"), string-append(pkgdir(), "/usr/lib/tmpfiles.d"))
+    for-each(fn(tool) {
+      run("install", "-Dm755", string-append("vinix-", tool),
+          string-append(pkgdir(), "/usr/lib/polkit-1/vinix-", tool))
+    }, list("polkit-launch", "polkit-session"))
+    run("install", "-Dm644", "polkit-1.pam", string-append(pkgdir(), "/etc/pam.d/polkit-1"))
+    run("install", "-Dm644", "org.freedesktop.PolicyKit1.service",
+        string-append(pkgdir(), "/usr/share/dbus-1/system-services/org.freedesktop.PolicyKit1.service"))
+    run("chmod", "4755", string-append(pkgdir(), "/usr/bin/pkexec"),
+        string-append(pkgdir(), "/usr/lib/polkit-1/polkit-agent-helper-1"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/polkit-gobject-1.pc"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/dbus-1/system.d/org.freedesktop.PolicyKit1.conf"))
+    run("install", "-Dm644", "polkit-128/COPYING", string-append(pkgdir(), "/usr/share/licenses/polkit/COPYING"))
+  })
