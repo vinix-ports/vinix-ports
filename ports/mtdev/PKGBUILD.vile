@@ -2,25 +2,28 @@ defpkgbuild(mtdev,
   #:pkgname, "mtdev",
   #:pkgver, "1.1.7",
   #:pkgrel, 1,
-  #:pkgdesc, "Multitouch protocol translation library",
+  #:pkgdesc, "Multitouch type-A to type-B input protocol conversion library",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://bitmath.org/code/mtdev/",
   #:license, "MIT",
   #:depends, ["musl"],
   #:makedepends, ["linux-headers"],
-  #:source, ["https://bitmath.org/code/mtdev/mtdev-1.1.7.tar.bz2"],
-  #:sha256sums, ["a107adad2101fecac54ac7f9f0e0a0dd155d954193da55c2340c97f2ff1d814e"],
+  #:source, ["https://bitmath.org/code/mtdev/mtdev-1.1.7.tar.gz", "check.v"],
+  #:sha256sums, ["a55bd02a9af4dd266c0042ec608744fff3a017577614c057da09f1f4566ea32c", "e6cf63b2881b65edf25f36ef4a89b7157263bd545f43001059d4185bc4e30480"],
   #:build, fn() {
     run("vinix-configure", "mtdev-1.1.7/configure", "--disable-static")
     run("make", "-j2")
+    run("v", "-d", "no_backtrace", "-cc", "vinix-cc", "-gc", "none", "-cflags",
+        string-append("-I", srcdir(), "/mtdev-1.1.7/include -L", srcdir(), "/src/.libs"),
+        "-o", "check-mtdev", "check.v")
   },
   #:check, fn() {
-    run("readelf", "-d", "src/.libs/libmtdev.so")
+    run("vinix-run", "--library-path", "src/.libs", "./check-mtdev")
   },
   #:package, fn() {
     run("make", string-append("DESTDIR=", pkgdir()), "install")
-    run("find", string-append(pkgdir(), "/usr/lib"), "-name", "*.la", "-type", "f", "-delete")
-    run("install", "-Dm644", "mtdev-1.1.7/COPYING",
-        string-append(pkgdir(), "/usr/share/licenses/mtdev/COPYING"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/mtdev.pc"))
+    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libmtdev.la"))
+    run("install", "-Dm644", "mtdev-1.1.7/COPYING", string-append(pkgdir(), "/usr/share/licenses/mtdev/COPYING"))
   })

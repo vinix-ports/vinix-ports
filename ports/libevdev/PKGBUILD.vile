@@ -1,26 +1,30 @@
 defpkgbuild(libevdev,
   #:pkgname, "libevdev",
-  #:pkgver, "1.13.7",
+  #:pkgver, "1.13.6",
   #:pkgrel, 1,
-  #:pkgdesc, "Library for Linux-compatible evdev input devices",
+  #:pkgdesc, "Linux evdev input device library and diagnostic tools",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
-  #:url, "https://www.freedesktop.org/wiki/Software/libevdev/",
+  #:url, "https://www.freedesktop.org/wiki/Software/libevdev",
   #:license, "MIT",
   #:depends, ["musl"],
   #:makedepends, ["linux-headers"],
-  #:source, ["https://www.freedesktop.org/software/libevdev/libevdev-1.13.7.tar.xz"],
-  #:sha256sums, ["0caf824971108f15bb2ad356433bae198d7d3bf1e82d43f63626e069e060bfa6"],
+  #:source, ["https://www.freedesktop.org/software/libevdev/libevdev-1.13.6.tar.xz", "check.v"],
+  #:sha256sums, ["73f215eccbd8233f414737ac06bca2687e67c44b97d2d7576091aa9718551110", "99ff0acf16238c4be204259dce7e54ac5e937f88192865324dd45dff3fe8c487"],
   #:build, fn() {
-    run("vinix-configure", "libevdev-1.13.7/configure", "--disable-static", "--disable-gcov")
-    run("make", "-j2")
+    ; Upstream tests need uinput devices. Check the real library without kernel input access.
+    run("vinix-meson", "libevdev-1.13.6", "build", "--wrap-mode=nodownload",
+        "-Ddefault_library=shared", "-Dtests=disabled", "-Ddocumentation=disabled", "-Dtools=enabled")
+    run("vinix-ninja", "build", "all")
+    run("v", "-d", "no_backtrace", "-cc", "vinix-cc", "-gc", "none", "-cflags",
+        string-append("-I", srcdir(), "/libevdev-1.13.6 -L", srcdir(), "/build"),
+        "-o", "check-libevdev", "check.v")
   },
   #:check, fn() {
-    run("readelf", "-d", "libevdev/.libs/libevdev.so")
+    run("vinix-run", "--library-path", "build", "./check-libevdev")
   },
   #:package, fn() {
-    run("make", string-append("DESTDIR=", pkgdir()), "install")
-    run("rm", "-f", string-append(pkgdir(), "/usr/lib/libevdev.la"))
-    run("install", "-Dm644", "libevdev-1.13.7/COPYING",
-        string-append(pkgdir(), "/usr/share/licenses/libevdev/COPYING"))
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/libevdev.pc"))
+    run("install", "-Dm644", "libevdev-1.13.6/COPYING", string-append(pkgdir(), "/usr/share/licenses/libevdev/COPYING"))
   })
