@@ -93,6 +93,7 @@ kdeclarative	vinix-ports/kdeclarative	6.32.0-1
 kdecoration	vinix-ports/kdecoration	6.7.6-1
 kded	vinix-ports/kded	6.32.0-1
 kdoctools	vinix-ports/kdoctools	6.32.0-1
+kfilemetadata	vinix-ports/kfilemetadata	6.32.0-1
 kglobalaccel	vinix-ports/kglobalaccel	6.32.0-1
 kglobalacceld	vinix-ports/kglobalacceld	6.7.6-1
 kguiaddons	vinix-ports/kguiaddons	6.32.0-1
@@ -118,6 +119,7 @@ kservice	vinix-ports/kservice	6.32.0-1
 kstatusnotifieritem	vinix-ports/kstatusnotifieritem	6.32.0-1
 ksvg	vinix-ports/ksvg	6.32.0-1
 ktexttemplate	vinix-ports/ktexttemplate	6.32.0-1
+ktextwidgets	vinix-ports/ktextwidgets	6.32.0-1
 kunitconversion	vinix-ports/kunitconversion	6.32.0-1
 kwallet	vinix-ports/kwallet	6.32.0-1
 kwayland	vinix-ports/kwayland	6.7.6-1
@@ -165,6 +167,7 @@ libqrencode	vinix-ports/libqrencode	4.1.1-1
 libseccomp	vinix-ports/libseccomp	2.5.5-3
 libsecret	vinix-ports/libsecret	0.21.8.2-1
 libsm	vinix-ports/libsm	1.2.4-1
+libssh	vinix-ports/libssh	0.12.2-1
 libudev-zero	vinix-ports/libudev-zero	1.0.5-1
 libunistring	vinix-ports/libunistring	1.2-2
 libuuid	vinix-ports/libuuid	2.40.4-2
