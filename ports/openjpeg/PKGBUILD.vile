@@ -11,7 +11,7 @@ defpkgbuild(openjpeg,
   #:makedepends, ["linux-headers"],
   #:source, ["https://github.com/uclouvain/openjpeg/archive/v2.5.4.tar.gz", "check.v"],
   #:sha256sums, ["a695fbe19c0165f295a8531b1e4e855cd94d0875d2f88ec4b61080677e27188a",
-                 "bfce1110c4943817ba0b827bd0cfcf623e4b0995baf5327583f1bc889812a88c"],
+                 "4ce1fc9a5b5deb712ae28e5bd6e469cbce69a07f535faca75b25bee43e6c78fc"],
   #:build, fn() {
     run("vinix-cmake", "openjpeg-2.5.4", "build", "-DBUILD_SHARED_LIBS=ON",
         "-DBUILD_STATIC_LIBS=OFF", "-DBUILD_CODEC=ON", "-DBUILD_TESTING=ON", "-DBUILD_THIRDPARTY=OFF")
