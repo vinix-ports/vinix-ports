@@ -165,7 +165,11 @@ fn check_suite(version string, state string) ! {
 	root := os.getenv('VPAC_MAKEPKG_ROOT')
 	arch := os.getenv('VPAC_TARGET_ARCH')
 	wrapper := state + '/llvm-target-ld'
-	if !os.exists(wrapper) { os.symlink(os.executable(), wrapper)! }
+	// The saved link points into the previous disposable recipe workspace.
+	// os.exists follows that now-dangling link; check the link itself first.
+	if os.is_link(wrapper) { os.rm(wrapper)! }
+	if os.exists(wrapper) { return error('expected a launcher symlink at ' + wrapper) }
+	os.symlink(os.executable(), wrapper)!
 	os.setenv('VINIX_LLVM_LINK_STATE', state, true)
 	for language in ['c', 'cpp'] {
 		code := if language == 'c' {
