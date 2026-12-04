@@ -1,0 +1,33 @@
+defpkgbuild(qt6-qtlocation,
+  #:pkgname, "qt6-qtlocation",
+  #:pkgver, "6.12.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt Location maps, routing, geocoding and QML integration",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.qt.io/",
+  #:license, "LGPL-3.0-only AND GPL-3.0-only WITH Qt-GPL-exception-1.0 AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "qt6-qtpositioning>=6.12.1-1"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtlocation-everywhere-src-6.12.1.tar.xz"],
+  #:sha256sums, ["2bf9c9f48550412b2d4d18f3fa7bacd9af9a236a88a1376dc5741be2f6f9eb7b"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Qt Location requires matching Qt and QML host tools") }
+    run("vinix-cmake", "qtlocation-everywhere-src-6.12.1", "build", string-append("-DQT_HOST_PATH=", qt),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF",
+        "-DFEATURE_geoservices_osm=ON", "-DBUILD_WITH_PCH=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/lib/libQt6Location.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/lib/libQt6Location.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/QtLocation/qmldir"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/plugins/geoservices/libqtgeoservices_osm.so"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/qt6-qtlocation"))
+    run("cp", "-R", "qtlocation-everywhere-src-6.12.1/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/qt6-qtlocation/"))
+  })
