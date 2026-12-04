@@ -1,0 +1,35 @@
+defpkgbuild(libzip,
+  #:pkgname, "libzip",
+  #:pkgver, "1.12.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "ZIP archive library and tools with compression and AES encryption",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://libzip.org/",
+  #:license, "BSD-3-Clause",
+  #:depends, ["musl", "bzip2", "xz", "zlib", "zstd", "openssl"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/nih-at/libzip/releases/download/v1.12.1/libzip-1.12.1.tar.xz", "probe.v"],
+  #:sha256sums, ["c40062022a1963c80573d48f6070792297cecd7c6bffe3aefcac0d8b9bee8913", "0262c15bb706ee694ab4bac9f0ce2384c0acee7168fdb9ac0b4d2cd5902965ec"],
+  #:build, fn() {
+    run("vinix-cmake", "libzip-1.12.1", "build", "-DBUILD_SHARED_LIBS=ON",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DENABLE_BZIP2=ON", "-DENABLE_LZMA=ON", "-DENABLE_ZSTD=ON", "-DENABLE_OPENSSL=ON",
+        "-DENABLE_GNUTLS=OFF", "-DENABLE_COMMONCRYPTO=OFF", "-DBUILD_TOOLS=ON",
+        "-DBUILD_EXAMPLES=OFF", "-DBUILD_REGRESS=OFF", "-DBUILD_OSSFUZZ=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-os", "linux", "-cc", "vinix-cc", "-gc", "none", "-d", "no_backtrace",
+        "-cflags", string-append("-I", srcdir(), "/libzip-1.12.1/lib -I", srcdir(), "/build -L", srcdir(), "/build/lib"),
+        "-o", "zip-probe", "probe.v")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build/lib", "./zip-probe")
+    run("vinix-run", "--library-path", "build/lib", "build/src/ziptool", "-h")
+    run("readelf", "-d", "build/lib/libzip.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/include/zip.h"))
+    run("test", "-x", string-append(pkgdir(), "/usr/bin/ziptool"))
+    run("install", "-Dm644", "libzip-1.12.1/LICENSE", string-append(pkgdir(), "/usr/share/licenses/libzip/LICENSE"))
+  })

@@ -1,0 +1,35 @@
+defpkgbuild(qt6-qtwayland,
+  #:pkgname, "qt6-qtwayland",
+  #:pkgver, "6.12.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt Wayland compositor, QML modules and client integration extensions",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.qt.io/",
+  #:license, "LGPL-3.0-only AND GPL-3.0-only WITH Qt-GPL-exception-1.0 AND BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "qt6-qtsvg>=6.12.1-1", "wayland>=1.26.0-1", "mesa", "libdrm", "libxkbcommon", "libx11"],
+  #:makedepends, ["gcc", "linux-headers", "xorgproto", "wayland-protocols>=1.49-1", "qt6-qtshadertools>=6.12.1-2"],
+  #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtwayland-everywhere-src-6.12.1.tar.xz"],
+  #:sha256sums, ["226cafcfd3b8c009f178d157d0772f902f6ee693ee39d219aba50eef0473c143"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Qt Wayland requires matching Qt, QML and shader host tools") }
+    run("test", "-x", string-append(qt, "/libexec/qtwaylandscanner"))
+    run("vinix-cmake", "qtwayland-everywhere-src-6.12.1", "build", string-append("-DQT_HOST_PATH=", qt),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DQT_BUILD_TESTS=OFF",
+        "-DQT_BUILD_EXAMPLES=OFF", "-DBUILD_WITH_PCH=OFF",
+        "-DFEATURE_wayland_client=ON", "-DFEATURE_wayland_server=ON")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/lib/libQt6WaylandCompositor.so")
+    run("sh", "-ec", "readelf -lW \"$1\" | grep -F GNU_EH_FRAME", "check-unwind-header", "build/lib/libQt6WaylandCompositor.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/Qt6WaylandCompositor/Qt6WaylandCompositorConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/QtWayland/Compositor/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/qt6-qtwayland"))
+    run("cp", "-R", "qtwayland-everywhere-src-6.12.1/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/qt6-qtwayland/"))
+  })

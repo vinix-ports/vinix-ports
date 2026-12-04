@@ -1,0 +1,31 @@
+defpkgbuild(inih,
+  #:pkgname, "inih",
+  #:pkgver, "62",
+  #:pkgrel, 1,
+  #:pkgdesc, "INI configuration parser with the C++ INIReader library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/benhoyt/inih",
+  #:license, "BSD-3-Clause",
+  #:depends, ["musl", "gcc-libs>=14.2.0-5"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/benhoyt/inih/archive/r62.tar.gz", "probe.v"],
+  #:sha256sums, ["9c15fa751bb8093d042dae1b9f125eb45198c32c6704cd5481ccde460d4f8151", "4e7ced63114cbc45bcb27a9c1ced6f238223daf44aeee3e6842d50bf270d85ee"],
+  #:build, fn() {
+    run("vinix-meson", "inih-r62", "build", "--wrap-mode=nofallback",
+        "-Ddefault_library=both", "-Ddistro_install=true", "-Dwith_INIReader=true", "-Dtests=false")
+    run("meson", "compile", "-C", "build", "-j2")
+    run("v", "-os", "linux", "-cc", "vinix-cc", "-gc", "none", "-d", "no_backtrace",
+        "-cflags", string-append("-I", srcdir(), "/inih-r62 -L", srcdir(), "/build"),
+        "-o", "ini-probe", "probe.v")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build", "./ini-probe")
+    run("readelf", "-d", "build/libINIReader.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("test", "-s", string-append(pkgdir(), "/usr/include/INIReader.h"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/INIReader.pc"))
+    run("install", "-Dm644", "inih-r62/LICENSE.txt", string-append(pkgdir(), "/usr/share/licenses/inih/LICENSE"))
+  })
