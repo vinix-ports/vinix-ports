@@ -181,6 +181,7 @@ libplacebo	vinix-ports/libplacebo	6.338.2-1
 libplasma	vinix-ports/libplasma	6.7.6-1
 libpng	vinix-ports/libpng	1.6.59-2
 libpsl	vinix-ports/libpsl	0.21.5-1
+libqalculate	vinix-ports/libqalculate	5.11.0-1
 libqrencode	vinix-ports/libqrencode	4.1.1-1
 libseccomp	vinix-ports/libseccomp	2.5.5-3
 libsecret	vinix-ports/libsecret	0.21.8.2-1
@@ -290,6 +291,7 @@ poppler-data	vinix-ports/poppler-data	0.4.12-1
 prison	vinix-ports/prison	6.32.0-1
 qca	vinix-ports/qca	2.3.12-2
 qcoro	vinix-ports/qcoro	0.13.0-1
+qqc2-desktop-style	vinix-ports/qqc2-desktop-style	6.32.0-1
 qt6-qt5compat	vinix-ports/qt6-qt5compat	6.12.1-1
 qt6-qtbase	vinix-ports/qt6-qtbase	6.12.1-2
 qt6-qtdeclarative	vinix-ports/qt6-qtdeclarative	6.12.1-2

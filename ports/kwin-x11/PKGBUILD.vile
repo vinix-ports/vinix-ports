@@ -33,6 +33,7 @@ defpkgbuild(kwin-x11,
     docs := get-environment-variable("KDOCTOOLS_HOST_PATH")
     if not(and(string?(qt), string?(docs))) { error("KWin requires matching Qt, QML, KConfig, KCM, KAuth and documentation host tools") }
     run("vinix-cmake", "kwin-x11-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DNATIVE_PREFIX=", qt),
         string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
         string-append("-DKDOCTOOLS_TARGETSFILE=", docs, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
         "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
