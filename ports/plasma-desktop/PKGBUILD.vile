@@ -7,7 +7,7 @@ defpkgbuild(plasma-desktop,
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://invent.kde.org/plasma/plasma-desktop",
   #:license, "GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT AND CC0-1.0",
-  #:depends, ["plasma-workspace>=6.7.6-1", "plasma5support>=6.7.6-1", "gcc-libs>=14.2.0-5",
+  #:depends, ["plasma-workspace>=6.7.6-1", "kglobalacceld>=6.7.6-2", "plasma5support>=6.7.6-1", "gcc-libs>=14.2.0-5",
               "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2", "qt6-qtsvg>=6.12.1-2",
               "qt6-qt5compat>=6.12.1-1", "kauth>=6.32.0-1", "kcrash>=6.32.0-1",
               "kconfig>=6.32.0-1", "ki18n>=6.32.0-1", "kcmutils>=6.32.0-1", "knewstuff>=6.32.0-1",
@@ -33,7 +33,7 @@ defpkgbuild(plasma-desktop,
     qt := get-environment-variable("QT_HOST_PATH")
     docs := get-environment-variable("KDOCTOOLS_HOST_PATH")
     if not(and(string?(qt), string?(docs))) { error("Plasma desktop requires matching Qt and KDE host generators") }
-    run("vinix-cmake", "plasma-desktop-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
+    run("vinix-run", "--capture-build", "vinix-cmake", "plasma-desktop-6.7.6", "build", string-append("-DQT_HOST_PATH=", qt),
         string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
         string-append("-DKDOCTOOLS_TARGETSFILE=", docs, "/lib/cmake/KF6DocTools/KF6DocToolsToolsTargets.cmake"),
         "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
@@ -45,7 +45,8 @@ defpkgbuild(plasma-desktop,
         "-DCMAKE_DISABLE_FIND_PACKAGE_AccountsQt6=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_KAccounts6=ON",
         "-DKDE_INSTALL_LIBEXECDIR=libexec", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
         "-DKDE_INSTALL_QTPLUGINDIR=lib/qt6/plugins", "-DKDE_INSTALL_QMLDIR=lib/qt6/qml")
-    run("env", string-append("CCACHE_BASEDIR=", srcdir()), "cmake", "--build", "build", "--parallel", "2")
+    run("env", string-append("CCACHE_BASEDIR=", srcdir()), "vinix-run", "--capture-build",
+        "cmake", "--build", "build", "--parallel", "2")
   },
   #:check, fn() {
     run("env", "QT_QPA_PLATFORM=offscreen", "vinix-run", "--library-path", "build/bin", "build/bin/knetattach", "--version")

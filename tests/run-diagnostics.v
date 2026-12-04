@@ -55,5 +55,21 @@ fn main() {
 	os.setenv('VINIX_RUN_DIAGNOSTICS', results + '/source/overlap', true)
 	overlap := os.exec([results + '/vinix-run', './fixture'])
 	assert overlap.exit_code == 7 && overlap.output.contains('diagnostic output overlaps')
+	os.setenv('VINIX_RUN_DIAGNOSTICS', results + '/build-evidence', true)
+	build_good := os.exec([results + '/vinix-run', '--capture-build', './fixture', 'ok'])
+	assert build_good.exit_code == 0 && build_good.output.contains('fixture success')
+		&& !os.exists(results + '/build-evidence')
+	build_bad := os.exec([results + '/vinix-run', '--capture-build', './fixture'])
+	assert build_bad.exit_code == 7 && build_bad.output.contains('fixture failure')
+		&& build_bad.output.contains('Saved target failure evidence:')
+	build_cases := os.ls(results + '/build-evidence')!
+	assert build_cases.len == 1
+	build_case := results + '/build-evidence/' + build_cases[0]
+	assert os.read_file(build_case + '/build.json')!.contains('"build"')
+	assert os.read_file(build_case + '/backtrace-status.txt')! == 'not-run\n'
+	assert os.read_file(build_case + '/backtrace.log')!.contains('no target runtime backtrace')
+	os.chdir(build_case)!
+	checked(['sha256sum', '-c', 'SHA256SUMS'])
 	println('Program selection, success passthrough, original failure status, actual GDB and complete source/SDK capture PASS')
+	println('Native build command output/status passthrough, failure capture and runtime/build phase distinction PASS')
 }
