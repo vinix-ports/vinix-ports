@@ -27,8 +27,7 @@ fn native(args []string) ! {
 
 fn probe(state string, qt string) ! {
 	generator := qt + '/libexec/qhelpgenerator'
-	version := os.exec(['env', '-u', 'LD_LIBRARY_PATH', 'QT_QPA_PLATFORM=minimal', generator,
-		'--version'])
+	version := os.exec(['env', '-u', 'LD_LIBRARY_PATH', 'QT_QPA_PLATFORM=minimal', generator, '-v'])
 	if version.exit_code != 0 || !version.output.contains('6.12.1') {
 		return error('native qhelpgenerator version check failed: ' + version.output)
 	}
@@ -59,12 +58,16 @@ fn build(state string, qt string) ! {
 	}
 	fingerprint := sha256.hexhash(os.read_file(@FILE)! + '\n' + qt) + '\n'
 	marker := state + '/checked.sha256'
-	if os.is_file(marker) {
-		if os.read_file(marker)! != fingerprint {
-			return error('native Qt help cache inputs changed')
-		}
+	if os.is_file(marker) && os.read_file(marker)! == fingerprint {
 		probe(state, qt)!
 		return
+	}
+	// An older helper's state may be restored only under the same Qt bootstrap
+	// scripts. Recheck source pins, reconfigure and probe it before reuse.
+	if os.is_file(marker) { os.rm(marker)! }
+	base_archive := os.dir(qt) + '/qtbase-everywhere-src-6.12.1.tar.xz'
+	if sha256.hexhash(os.read_file(base_archive)!) != 'cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53' {
+		return error('native Qt Base source checksum mismatch')
 	}
 	os.mkdir_all(state)!
 	archive := state + '/qttools-everywhere-src-6.12.1.tar.xz'
@@ -91,6 +94,11 @@ fn build(state string, qt string) ! {
 		os.write_file(assistant_cmake, text.replace_once(before, after))!
 	} else if !text.contains(after) {
 		return error('native Qt help generator patch does not match the pinned source')
+	}
+	if output := os.getenv_opt('GITHUB_OUTPUT') {
+		mut result := os.open_append(output)!
+		result.writeln('qt_tools_state_ready=true')!
+		result.close()
 	}
 	// Reuse the host build tree while enabling SQL and its bundled SQLite
 	// driver. Ninja rebuilds objects affected by the changed Qt configuration.
