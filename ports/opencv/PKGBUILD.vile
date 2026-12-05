@@ -1,0 +1,44 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+baseline := if and(string?(selected), string=?(selected, "aarch64")) { "NEON" } else { "SSE2" }
+
+defpkgbuild(opencv,
+  #:pkgname, "opencv",
+  #:pkgver, "4.13.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "OpenCV core, image processing, codecs and classical computer vision libraries",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://opencv.org/",
+  #:license, "Apache-2.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "zlib", "libjpeg-turbo", "libpng", "libtiff", "openjpeg", "libwebp", "ffmpeg", "gtk3"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://github.com/opencv/opencv/archive/4.13.0/opencv-4.13.0.tar.gz", "check.v"],
+  #:sha256sums, ["1d40ca017ea51c533cf9fd5cbde5b5fe7ae248291ddf2af99d4c17cf8e13017d", "a57a22239c0cab999137e0ad4238f709af5abf2d34f549ef3a09bb7fbcfb3ca0"],
+  #:build, fn() {
+    ; Build the actual libraries Spectacle requires, plus classical vision and IO.
+    ; Contrib, neural-network and language bindings can be packaged separately.
+    ; Chimera's only OpenCV patch is PPC/VSX-specific; neither target uses VSX.
+    run("vinix-cmake", "opencv-4.13.0", "build", "-DBUILD_SHARED_LIBS=ON", string-append("-DCPU_BASELINE=", baseline),
+        "-DCMAKE_CXX_STANDARD=17", "-DBUILD_LIST=core,imgproc,imgcodecs,highgui,videoio,photo,video,calib3d,features2d,flann,ml,objdetect,stitching,ts",
+        "-DBUILD_TESTS=ON", "-DOPENCV_BUILD_TEST_MODULES_LIST=core;imgproc", "-DBUILD_PERF_TESTS=OFF",
+        "-DBUILD_EXAMPLES=OFF", "-DBUILD_JAVA=OFF", "-DBUILD_opencv_python2=OFF", "-DBUILD_opencv_python3=OFF",
+        "-DOPENCV_GENERATE_PKGCONFIG=ON", "-DOPENCV_GENERATE_SETUPVARS=OFF", "-DOPENCV_ENABLE_NONFREE=OFF",
+        "-DWITH_ADE=OFF", "-DWITH_IPP=OFF", "-DWITH_OPENCL=OFF", "-DWITH_ITT=OFF", "-DWITH_QUIRC=OFF",
+        "-DWITH_QT=OFF", "-DWITH_GTK=ON", "-DWITH_GTK_2_X=OFF", "-DWITH_FFMPEG=ON",
+        "-DWITH_GSTREAMER=OFF", "-DWITH_OPENEXR=OFF", "-DWITH_OPENJPEG=ON", "-DBUILD_OPENJPEG=OFF",
+        "-DBUILD_JPEG=OFF", "-DBUILD_PNG=OFF", "-DBUILD_TIFF=OFF", "-DBUILD_WEBP=OFF", "-DBUILD_ZLIB=OFF",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-opencv", "check.v")
+  },
+  #:check, fn() { run("./check-opencv") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    for-each(fn(module) {
+      run("test", "-s", string-append(pkgdir(), "/usr/lib/libopencv_", module, ".so"))
+    }, list("core", "imgproc", "imgcodecs", "highgui", "videoio", "photo", "video", "calib3d", "features2d", "flann", "ml", "objdetect", "stitching"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/opencv4/opencv2/core.hpp"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/opencv4/OpenCVConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/opencv4.pc"))
+    run("install", "-Dm644", "opencv-4.13.0/LICENSE", string-append(pkgdir(), "/usr/share/licenses/opencv/LICENSE"))
+  })
