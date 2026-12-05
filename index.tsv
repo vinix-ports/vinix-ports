@@ -58,6 +58,7 @@ gc	vinix-ports/gc	8.2.8-1
 gcc	vinix-ports/gcc	14.2.0-5
 gcc-libs	vinix-ports/gcc-libs	14.2.0-5
 gdk-pixbuf	vinix-ports/gdk-pixbuf	2.44.8-2
+giflib	vinix-ports/giflib	6.1.3-1
 git	vinix-ports/git	2.47.3-1
 glib	vinix-ports/glib	2.90.2-1
 glu	vinix-ports/glu	9.0.3-1
