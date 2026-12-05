@@ -2,51 +2,39 @@ selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
 arm := string=?("aarch64", arch)
 v-arch := if arm { "arm64" } else { "amd64" }
-revision := "58466625ee39e3fd67884e6ac31950af52b80368"
+revision := "ea1eaa85063ae712a4bc82728edfe995c6d20915"
 repo := string-append("vinix-", revision)
 kernel := string-append(repo, "/kernel")
 image := "vinix-image"
-requested := get-environment-variable("VINIX_KERNEL_FROM_SOURCE")
-from-source := if string?(requested) { string=?(requested, "1") } else { #f }
 
 defpkgbuild(vinix-kernel,
   #:pkgname, "vinix-kernel",
-  #:pkgver, "20261204.1+58466625",
+  #:pkgver, "20261205+ea1eaa85",
   #:pkgrel, 1,
   #:pkgdesc, "Vinix kernel for Limine",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
-  #:url, "https://github.com/vlang/vinix",
+  #:url, "https://github.com/vinixorg/vinix",
   #:license, "GPL-2.0-only",
   #:depends, ["limine>=12.9.3-2"],
   #:makedepends, ["musl", "linux-headers"],
   #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision),
-                 "https://github.com/vinix-ports/vinix-kernel/releases/download/build-inputs-58466625-1/vinix-kernel-build-58466625.tar.zst",
                  "90-vinix-boot-update.hook"),
-  #:sha256sums, ["898fd06bcffde0dddf206f4805f0f34f8a82dd93f9f527f40210fd566b93608c",
-                 "578639e0964e329ce16ad11c1035596a0019b7821417590acd0a60130c061832",
+  #:sha256sums, ["3e0a6bcd6c3b13ca2b77feafc8a95fb88bcef8ef78b05efb0d0bbbc7fb3e98c5",
                  "940ed43bc959fa6ec685c1ff7c4848db640928018e16bfd52c346cda7bfcd177"],
   #:prepare, fn() {
     run("test", "-f", string-append(repo, "/tools/boot-update/bootslots/config.v"))
-    run("env", "--chdir=qualified-kernel", "sha256sum", "--check", "SHA256SUMS")
-    if from-source { run(string-append(kernel, "/get-deps")) }
+    run(string-append(kernel, "/get-deps"))
   },
   #:build, fn() {
-    if from-source {
-      run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc", "-gc", "none",
-          "-d", "no_backtrace", "-d", "no_segfault_handler", "-cflags", "-static -O2",
-          "-o", "vinix-boot-update", string-append(repo, "/tools/boot-update"))
-      run("make", "-C", kernel, "-j2", string-append("ARCH=", arch), "V=v", "CC=clang",
-          "AR=llvm-ar", "PROD=true", "KERNEL_LINK_SEED=1",
-          if arm { "LD_AARCH64=ld.lld" } else { "LD_X86_64=ld.lld" },
-          if arm { "LIMINE_MP=1" } else { "LIMINE_MP=0" })
-      run("cp", string-append(kernel, "/bin/vinix"), image)
-    } else {
-      ; These exact ELFs already passed native x86_64 credential and PAM checks.
-      ; The AArch64 ELF has compile/link qualification only; see PROVENANCE.tsv.
-      run("cp", string-append("qualified-kernel/", arch, "/vinix"), image)
-      run("cp", string-append("qualified-kernel/", arch, "/vinix-boot-update"), "vinix-boot-update")
-    }
+    run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc", "-gc", "none",
+        "-d", "no_backtrace", "-d", "no_segfault_handler", "-cflags", "-static -O2",
+        "-o", "vinix-boot-update", string-append(repo, "/tools/boot-update"))
+    run("make", "-C", kernel, "-j2", string-append("ARCH=", arch), "V=v", "CC=clang",
+        "AR=llvm-ar", "PROD=true", "KERNEL_LINK_SEED=1",
+        if arm { "LD_AARCH64=ld.lld" } else { "LD_X86_64=ld.lld" },
+        if arm { "LIMINE_MP=1" } else { "LIMINE_MP=0" })
+    run("cp", string-append(kernel, "/bin/vinix"), image)
   },
   #:check, fn() {
     for-each(fn(binary) {
@@ -62,10 +50,4 @@ defpkgbuild(vinix-kernel,
         string-append(pkgdir(), "/usr/share/libalpm/hooks/90-vinix-boot-update.hook"))
     run("install", "-Dm644", string-append(repo, "/LICENSE"),
         string-append(pkgdir(), "/usr/share/licenses/vinix-kernel/LICENSE"))
-    if not(from-source) {
-      for-each(fn(receipt) {
-        run("install", "-Dm644", string-append("qualified-kernel/", receipt),
-            string-append(pkgdir(), "/usr/share/doc/vinix-kernel/", receipt))
-      }, list("PROVENANCE.tsv", "QUALIFICATION.txt", "SHA256SUMS"))
-    }
   })
