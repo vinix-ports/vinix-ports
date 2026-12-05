@@ -60,7 +60,7 @@ fn private_log(runtime string) ! {
 	require(C.dup2(fd, 1) == 1 && C.dup2(fd, 2) == 2, 'cannot redirect session output')!
 }
 
-fn session() !int {
+fn runtime_directory() !string {
 	uid := C.getuid()
 	require(uid != 0, 'start Plasma through vinix-session as an ordinary account')!
 	runtime := os.getenv('XDG_RUNTIME_DIR')
@@ -68,7 +68,12 @@ fn session() !int {
 	info := os.lstat(runtime)!
 	require(info.mode & 0o170000 == 0o040000 && info.uid == uid && info.mode & 0o077 == 0,
 		'the login runtime directory must belong to this user and be private')!
-	for program in ['Xorg', 'xauth', 'dbus-run-session', 'startplasma-x11', 'vinix-xinput'] {
+	return runtime
+}
+
+fn session() !int {
+	runtime := runtime_directory()!
+	for program in ['Xorg', 'xauth', 'dbus-run-session', 'dbus-send', 'startplasma-x11', 'vinix-xinput'] {
 		require(os.is_executable('/usr/bin/' + program), 'missing installed program: ' + program)!
 	}
 	// The native greeter owns this channel. Its desktop child keeps it, but
@@ -141,7 +146,7 @@ fn session() !int {
 	os.unsetenv('DBUS_SESSION_BUS_ADDRESS')
 	os.unsetenv('DBUS_SESSION_BUS_PID')
 	mut plasma := os.new_process('/usr/bin/dbus-run-session')
-	plasma.set_args(['--', '/usr/bin/startplasma-x11'])
+	plasma.set_args(['--', '/usr/bin/vinix-plasma-session', '--session-bus'])
 	plasma.run()
 	defer { stop(mut plasma) }
 	for plasma.is_alive() && stopped() == 0 {
@@ -170,6 +175,7 @@ fn run() !int {
 		os.execvp('/usr/bin/vinix-desktop', args)!
 		return 127
 	}
+	if args == ['--session-bus'] { return bus_session()! }
 	require(args.len == 0, 'unknown session arguments; use --help')!
 	return session()!
 }
