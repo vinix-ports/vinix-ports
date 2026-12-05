@@ -350,6 +350,8 @@ sweeper	vinix-ports/sweeper	26.08.3-1
 syndication	vinix-ports/syndication	6.32.0-1
 syntax-highlighting	vinix-ports/syntax-highlighting	6.32.0-1
 systemsettings	vinix-ports/systemsettings	6.7.6-1
+tesseract-data-eng	vinix-ports/tesseract-data-eng	4.1.0-1
+tesseract-data-osd	vinix-ports/tesseract-data-osd	4.1.0-1
 threadweaver	vinix-ports/threadweaver	6.32.0-1
 thunar	vinix-ports/thunar	4.20.10-1
 thunar-archive-plugin	vinix-ports/thunar-archive-plugin	0.6.0-2
@@ -376,7 +378,7 @@ vinix-plasma-init	vinix-ports/vinix-plasma-init	0.1.0-2
 vinix-plasma-session	vinix-ports/vinix-plasma-session	0.1.0-2
 vinix-release	vinix-ports/vinix-release	0.1.0-2
 vinix-release-desktop	vinix-ports/vinix-release-desktop	20261130-6
-vinix-release-plasma	vinix-ports/vinix-release-plasma	20261205-1
+vinix-release-plasma	vinix-ports/vinix-release-plasma	20261205-2
 vinix-release-x11	vinix-ports/vinix-release-x11	20261128-1
 vinix-screenlock-auth	vinix-ports/vinix-screenlock-auth	20261204.1+9f09958-1
 vinix-security-tools	vinix-ports/vinix-security-tools	20261202.2+2316a0c4-1
