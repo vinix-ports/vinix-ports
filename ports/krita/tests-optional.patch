@@ -20,13 +20,12 @@
 +endif()
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -1694,7 +1694,9 @@
+@@ -1694,7 +1694,7 @@
                             ${CMAKE_CURRENT_BINARY_DIR}
  )
  
-+if(BUILD_TESTING)
- add_subdirectory(sdk/tests)
-+endif()
+-add_subdirectory(sdk/tests)
++add_subdirectory(sdk/tests EXCLUDE_FROM_ALL)
  
  add_subdirectory(libs)
  add_subdirectory(qmlmodules)
