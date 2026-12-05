@@ -1,0 +1,38 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+v-arch := if and(string?(selected), string=?(selected, "aarch64")) { "arm64" } else { "amd64" }
+
+defpkgbuild(libva,
+  #:pkgname, "libva",
+  #:pkgver, "2.24.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Video Acceleration API with DRM, X11, GLX and Wayland backends",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/intel/libva",
+  #:license, "MIT",
+  #:depends, ["musl", "libdrm", "libx11", "libxext", "libxfixes", "mesa", "wayland"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["libva-2.24.1.tar.gz::https://github.com/intel/libva/archive/2.24.1.tar.gz", "check.v"],
+  #:sha256sums, ["0b4a3649ee8d683b9cce2ef094df4fb039d276c0cef7e49337c43d3b297b9f42",
+                 "05ada3bc9cb9f53a57da7734e99cc962011828ad3a42a6b547d5aa5112b8b765"],
+  #:build, fn() {
+    ; Match Chimera's complete Linux display-backend selection.
+    run("vinix-meson", "libva-2.24.1", "build", "--wrap-mode=nodownload", "-Ddisable_drm=false",
+        "-Dwith_x11=yes", "-Dwith_glx=yes", "-Dwith_wayland=yes", "-Dwith_win32=no")
+    run("vinix-ninja", "build", "all")
+    flags := string-append("-I", srcdir(), "/libva-2.24.1 -I", srcdir(), "/build -L", srcdir(), "/build/va -L", srcdir(), "/build/va/drm")
+    run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc", "-gc", "none",
+        "-d", "no_backtrace", "-d", "no_segfault_handler", "-cflags", flags, "-o", "check-libva", "check.v")
+  },
+  #:check, fn() {
+    run("timeout", "60s", "vinix-run", "--library-path", "build/va:build/va/drm", "./check-libva")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    for-each(fn(name) {
+      run("test", "-s", string-append(pkgdir(), "/usr/lib/libva", name, ".so"))
+    }, list("", "-drm", "-x11", "-glx", "-wayland"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/libva-drm.pc"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/va/va.h"))
+    run("install", "-Dm644", "libva-2.24.1/COPYING", string-append(pkgdir(), "/usr/share/licenses/libva/COPYING"))
+  })
