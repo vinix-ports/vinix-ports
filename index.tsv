@@ -159,6 +159,7 @@ kwindowsystem	vinix-ports/kwindowsystem	6.32.0-2
 kxmlgui	vinix-ports/kxmlgui	6.32.0-1
 layer-shell-qt	vinix-ports/layer-shell-qt	6.7.6-1
 lcms2	vinix-ports/lcms2	2.19.1-1
+leptonica	vinix-ports/leptonica	1.87.0-1
 libarchive	vinix-ports/libarchive	3.8.11-1
 libass	vinix-ports/libass	0.17.5-1
 libassuan	vinix-ports/libassuan	2.5.7-2
