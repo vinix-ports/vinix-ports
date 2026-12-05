@@ -373,12 +373,12 @@ vim	vinix-ports/vim	9.2.1352-2
 vinix-accounts	vinix-ports/vinix-accounts	0.1.0-2
 vinix-airdrop	vinix-ports/vinix-airdrop	20261202.4+87450a3b-1
 vinix-ath10k	vinix-ports/vinix-ath10k	20261202+36f68c76-1
-vinix-desktop	vinix-ports/vinix-desktop	20261202.4+7598ea62-1
+vinix-desktop	vinix-ports/vinix-desktop	20261205+ea1eaa85-1
 vinix-desktop-init	vinix-ports/vinix-desktop-init	20261202.2+2316a0c4-1
 vinix-desktop-launchers	vinix-ports/vinix-desktop-launchers	20261202+36f68c76-1
 vinix-filesystem	vinix-ports/vinix-filesystem	0.1.0-2
 vinix-ios-runtime	vinix-ports/vinix-ios-runtime	20261128-1
-vinix-kernel	vinix-ports/vinix-kernel	20261204.1+58466625-1
+vinix-kernel	vinix-ports/vinix-kernel	20261205+ea1eaa85-1
 vinix-keyring	vinix-ports/vinix-keyring	20261202-1
 vinix-m1-wifi	vinix-ports/vinix-m1-wifi	20261202+5774c531-1
 vinix-minecraft-tools	vinix-ports/vinix-minecraft-tools	20261202+36f68c76-1
