@@ -13,7 +13,7 @@ defpkgbuild(pipewire,
              "optimization.patch", "lp64-tests.patch", "check.v"],
   #:sha256sums, ["73dd5d5c7e67993d33de0930df5189bd5cb8883d8e3c81ab7866b1370f029eb3",
                  "5ef791fa6b243b42cd12b90ad43f92f93069b95237ef2892df61660c53d98d74",
-                 "5016383785c444e229001f49edb66defa0ec676d36c511b1a6694b32c088bd9b",
+                 "418ca04525a818df8a9ee94dfed64f692f2dc0914138e0a8c4fdf9fa86269962",
                  "9c9b0b5016f4b09ea1850adfd9341bc09e15dff37c1f805e14c149f9fbeff414"],
   #:build, fn() {
     ; Chimera's patch preserves the configured floating-point optimization policy.

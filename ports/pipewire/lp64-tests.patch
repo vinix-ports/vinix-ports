@@ -1,35 +1,35 @@
 --- a/test/test-spa-buffer.c
 +++ b/test/test-spa-buffer.c
-@@ -40,3 +40,3 @@
- {
+@@ -41 +41 @@
 -#if defined(__x86_64__) && defined(__LP64__)
 +#if (defined(__x86_64__) || defined(__aarch64__)) && defined(__LP64__)
- 	pwtest_int_eq(sizeof(struct spa_chunk), 16U);
 --- a/test/test-spa-json.c
 +++ b/test/test-spa-json.c
-@@ -16,3 +16,3 @@
- {
+@@ -17 +17 @@
 -#if defined(__x86_64__) && defined(__LP64__)
 +#if (defined(__x86_64__) || defined(__aarch64__)) && defined(__LP64__)
- 	pwtest_int_eq(sizeof(struct spa_json), 32U);
 --- a/test/test-spa-node.c
 +++ b/test/test-spa-node.c
-@@ -14,3 +14,3 @@
- {
+@@ -15 +15 @@
 -#if defined(__x86_64__) && defined(__LP64__)
 +#if (defined(__x86_64__) || defined(__aarch64__)) && defined(__LP64__)
- 	pwtest_int_eq(sizeof(struct spa_io_buffers), 8U);
 --- a/test/test-spa-pod.c
 +++ b/test/test-spa-pod.c
-@@ -20,3 +20,3 @@
- {
+@@ -21 +21 @@
 -#if defined(__x86_64__) && defined(__LP64__)
 +#if (defined(__x86_64__) || defined(__aarch64__)) && defined(__LP64__)
- 	spa_assert_se(sizeof(struct spa_pod) == 8);
 --- a/test/test-spa-utils.c
 +++ b/test/test-spa-utils.c
-@@ -26,3 +26,3 @@
- {
+@@ -27 +27 @@
 -#if defined(__x86_64__) && defined(__LP64__)
 +#if (defined(__x86_64__) || defined(__aarch64__)) && defined(__LP64__)
- 	/* dict */
+--- a/test/test-properties.c
++++ b/test/test-properties.c
+@@ -14 +14 @@
+-#if defined(__x86_64__) && defined(__LP64__)
++#if (defined(__x86_64__) || defined(__aarch64__)) && defined(__LP64__)
+--- a/test/test-array.c
++++ b/test/test-array.c
+@@ -13 +13 @@
+-#if defined(__x86_64__) && defined(__LP64__)
++#if (defined(__x86_64__) || defined(__aarch64__)) && defined(__LP64__)
