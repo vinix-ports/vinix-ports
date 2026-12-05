@@ -381,7 +381,7 @@ vinix-release-x11	vinix-ports/vinix-release-x11	20261128-1
 vinix-screenlock-auth	vinix-ports/vinix-screenlock-auth	20261204.1+9f09958-1
 vinix-security-tools	vinix-ports/vinix-security-tools	20261202.2+2316a0c4-1
 vinix-volume	vinix-ports/vinix-volume	20261202.2+2316a0c4-1
-vinix-x11	vinix-ports/vinix-x11	0.1.0-3
+vinix-x11	vinix-ports/vinix-x11	0.1.0-4
 vox	vinix-ports/vox	0.1.5+68efd064-1
 vpac	vinix-ports/vpac	1.0.0-3
 vte3	vinix-ports/vte3	0.80.5-2
