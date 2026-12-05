@@ -330,6 +330,7 @@ qt6-qtshadertools	vinix-ports/qt6-qtshadertools	6.12.1-2
 qt6-qtspeech	vinix-ports/qt6-qtspeech	6.12.1-1
 qt6-qtsvg	vinix-ports/qt6-qtsvg	6.12.1-2
 qt6-qttools	vinix-ports/qt6-qttools	6.12.1-1
+qt6-qtvirtualkeyboard	vinix-ports/qt6-qtvirtualkeyboard	6.12.1-1
 qt6-qtwayland	vinix-ports/qt6-qtwayland	6.12.1-1
 qt6-qtwebsockets	vinix-ports/qt6-qtwebsockets	6.12.1-1
 readline	vinix-ports/readline	8.2.13-1
