@@ -350,6 +350,7 @@ sweeper	vinix-ports/sweeper	26.08.3-1
 syndication	vinix-ports/syndication	6.32.0-1
 syntax-highlighting	vinix-ports/syntax-highlighting	6.32.0-1
 systemsettings	vinix-ports/systemsettings	6.7.6-1
+tesseract	vinix-ports/tesseract	5.5.2-1
 tesseract-data-eng	vinix-ports/tesseract-data-eng	4.1.0-1
 tesseract-data-osd	vinix-ports/tesseract-data-osd	4.1.0-1
 threadweaver	vinix-ports/threadweaver	6.32.0-1
