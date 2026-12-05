@@ -289,6 +289,7 @@ netbase	vinix-ports/netbase	6.4-1
 nettle	vinix-ports/nettle	3.10.2-2
 nghttp2	vinix-ports/nghttp2	1.69.0-1
 npth	vinix-ports/npth	1.6-1
+opencv	vinix-ports/opencv	4.13.0-1
 openjpeg	vinix-ports/openjpeg	2.5.4-1
 openssh-client	vinix-ports/openssh-client	9.9p2-1
 openssh-server	vinix-ports/openssh-server	10.6p2-1
