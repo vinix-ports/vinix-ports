@@ -1,0 +1,42 @@
+defpkgbuild(tesseract,
+  #:pkgname, "tesseract",
+  #:pkgver, "5.5.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "OCR engine, shared API and complete training tools with English and orientation models",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://tesseract-ocr.github.io/",
+  #:license, "Apache-2.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "leptonica>=1.87.0-1", "libtiff", "libarchive", "curl", "icu", "pango", "cairo",
+              "tesseract-data-eng>=4.1.0-1", "tesseract-data-osd>=4.1.0-1"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["tesseract-5.5.2.tar.gz::https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.2.tar.gz",
+             "phototest.tif::https://raw.githubusercontent.com/tesseract-ocr/test/232ff181c66516116ec0e84c4963f70de15050fd/testing/phototest.tif",
+             "phototest.gold.txt::https://raw.githubusercontent.com/tesseract-ocr/test/232ff181c66516116ec0e84c4963f70de15050fd/testing/phototest.gold.txt",
+             "check.v"],
+  #:sha256sums, ["6235ea0dae45ea137f59c09320406f5888383741924d98855bd2ce0d16b54f21",
+                 "d2241a1eb6d6cd2eb6544b8e228c2862c852b7467d16ed636caa32179b780692",
+                 "76ef157baeb6ab275b7d90f310477a8060d5822aea2b2e05d480f459b016a6ed",
+                 "6b1688f6751185cddc07f899315c319066bb28014291cf2fe24291f0d9396f5e"],
+  #:build, fn() {
+    ; Follow Chimera's released dependency choices; retain all training tools.
+    run("vinix-cmake", "tesseract-5.5.2", "build", "-DBUILD_SHARED_LIBS=ON", "-DBUILD_TRAINING_TOOLS=ON",
+        "-DUSE_SYSTEM_ICU=ON", "-DENABLE_NATIVE=OFF", "-DBUILD_TESTS=OFF", "-DTESSDATA_PREFIX=/usr/share/tessdata",
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-tesseract", "check.v")
+  },
+  #:check, fn() { run("./check-tesseract") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    for-each(fn(tool) {
+      run("test", "-x", string-append(pkgdir(), "/usr/bin/", tool))
+    }, list("tesseract", "combine_tessdata", "text2image", "lstmtraining", "lstmeval", "combine_lang_model",
+            "unicharset_extractor", "set_unicharset_properties", "merge_unicharsets", "wordlist2dawg",
+            "dawg2wordlist", "cntraining", "mftraining", "shapeclustering", "classifier_tester", "ambiguous_words"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libtesseract.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/tesseract/baseapi.h"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/tesseract.pc"))
+    run("install", "-Dm644", "tesseract-5.5.2/LICENSE", string-append(pkgdir(), "/usr/share/licenses/tesseract/LICENSE"))
+  })
