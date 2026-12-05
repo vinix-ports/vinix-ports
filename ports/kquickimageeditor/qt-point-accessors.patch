@@ -1,0 +1,30 @@
+--- a/src/annotations/annotationdocument.cpp
++++ b/src/annotations/annotationdocument.cpp
+@@ -218,9 +218,9 @@
+         invertedTransform = transform.inverted();
+     }
+     if (transformChanged || posChanged) {
+-        auto [dx, dy] = -invertedTransform.map(canvasRect.topLeft());
++        const auto delta = -invertedTransform.map(canvasRect.topLeft());
+         renderTransform = transform;
+-        renderTransform.translate(dx, dy);
++        renderTransform.translate(delta.x(), delta.y());
+         inputTransform = invertedTransform;
+         inputTransform.translate(canvasRect.x(), canvasRect.y());
+         Q_EMIT q->transformChanged();
+@@ -1170,12 +1170,12 @@
+     } else {
+         auto &path = std::get<Traits::Geometry::Opt>(temp->traits())->path;
+         // origin for transformation
+-        const auto [ox, oy] = path.boundingRect().center();
++        const auto origin = path.boundingRect().center();
+         // Eliminate unintentional translation.
+         // It's unintuitive, but this applies the translation without scaling/shearing it.
+-        appliedTransform *= QTransform::fromTranslate(ox, oy);
++        appliedTransform *= QTransform::fromTranslate(origin.x(), origin.y());
+         // This does a scaled/sheared translation.
+-        appliedTransform.translate(-ox, -oy);
++        appliedTransform.translate(-origin.x(), -origin.y());
+         path = appliedTransform.map(path);
+         Traits::reInitTraits(temp->traits());
+     }

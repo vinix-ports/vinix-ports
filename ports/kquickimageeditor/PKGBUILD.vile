@@ -11,10 +11,16 @@ defpkgbuild(kquickimageeditor,
               "kconfig>=6.32.0-1", "kirigami>=6.32.0-1", "highway>=1.4.0-1"],
   #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc=14.2.0-5", "linux-headers", "qt6-qtshadertools>=6.12.1-1"],
   #:checkdepends, ["font-dejavu"],
-  #:source, ["https://download.kde.org/stable/kquickimageeditor/kquickimageeditor-0.7.0.1.tar.xz", "build.v", "check.v"],
+  #:source, ["https://download.kde.org/stable/kquickimageeditor/kquickimageeditor-0.7.0.1.tar.xz", "build.v", "check.v", "qt-point-accessors.patch"],
   #:sha256sums, ["b65f32c44bd126cea5e1b5a6eb7cb0eb517277cb8de06675fa6be624b7da381a",
                  "ec0cc23255efe91e691714e9ae5c2670c781e0923c654597e50696c628aceff5",
-                 "3692f71c375d9d0ef129b3c1899497616c8de16566729653ab662c20f35ebfee"],
+                 "3692f71c375d9d0ef129b3c1899497616c8de16566729653ab662c20f35ebfee",
+                 "0d6088319e5bcc2b32e5c4ebfd5a96311f51590ab3dd13959acada594617a340"],
+  #:prepare, fn() {
+    ; Qt point structured bindings hit a Clang / GCC 14 C++23 forwarding error.
+    ; Read the same point components through their public accessors.
+    run("patch", "--batch", "--fuzz=0", "-d", "kquickimageeditor-0.7.0.1", "-p1", "-i", "../qt-point-accessors.patch")
+  },
   #:build, fn() {
     run("v", "-cc", "gcc", "-gc", "none", "-o", "build-image-editor", "build.v")
     run("./build-image-editor")
