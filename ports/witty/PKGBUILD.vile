@@ -14,7 +14,7 @@ bootstrap := string-append("vc-", vc-revision)
 defpkgbuild(witty,
   #:pkgname, "witty",
   #:pkgver, "0.0.3+20261202.a5f12f24",
-  #:pkgrel, 3,
+  #:pkgrel, 4,
   #:pkgdesc, "Witty terminal emulator for the Vinix desktop",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -27,15 +27,19 @@ defpkgbuild(witty,
                  string-append(ui2, ".tar.gz::https://codeload.github.com/vlang/ui2/tar.gz/", ui2-revision),
                  string-append(compiler, ".tar.gz::https://codeload.github.com/vlang/v/tar.gz/", v-revision),
                  string-append(bootstrap, ".tar.gz::https://codeload.github.com/vlang/vc/tar.gz/", vc-revision),
-                 "target-cc.v"),
+                 "target-cc.v", "ui2-hosted.patch"),
   #:sha256sums, ["a6111324d3c55977db60deb61d47e2eb62bfb630e24f157f896d4c05446ca813",
                  "3e0a6bcd6c3b13ca2b77feafc8a95fb88bcef8ef78b05efb0d0bbbc7fb3e98c5",
                  "dc397b3f1b239187d33298c13179c7e68cb83e5d9df846f87a41d4b504fe3caa",
                  "4c4cb84e00c9df9845c1bc6d19cf2b8392c8e29a31c1e34ebeda52e9f37e343e",
                  "fcba4b0b0eb96f18fef8d722ab917efa93ccfd24316423d0c2767a519ca9317e",
-                 "dce8d0cc10ddb0ad14b0fb47af4762098a562432f3d8d135a1e89a2ab251fa0a"],
+                 "dce8d0cc10ddb0ad14b0fb47af4762098a562432f3d8d135a1e89a2ab251fa0a",
+                 "cb54d70a5bd055dc60f3c44c4a4dc017a96c3c3256221b2071539bfe0d51b3d4"],
   #:prepare, fn() {
     run("git", "-C", witty, "apply", string-append(srcdir(), "/", vinix, "/build-support/witty/physical-keys.patch"))
+    ; The current Vinix backend already removed safe_area_top. Reuse Witty's
+    ; hosted adaptations rebased onto that backend, without the obsolete hunk.
+    run("cp", "ui2-hosted.patch", string-append(witty, "/build_assets/vinix/ui2-hosted.patch"))
     ; Use the upstream patch series with fixed V and bootstrap sources.
     run("git", "-C", compiler, "init", "--quiet")
     run("sh", "-c", "exec bash \"$1/.github/scripts/patch-v.sh\" \"$2\" Linux", "patch-witty-compiler", witty, compiler)

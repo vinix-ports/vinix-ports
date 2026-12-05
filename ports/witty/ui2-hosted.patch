@@ -1,0 +1,222 @@
+# Upstream Witty a5f12f24 hosted backend patch rebased onto Vinix ea1eaa85.
+# Vinix already removed the duplicate safe_area_top function.
+--- a/ui/vinix_headless_backend.v
++++ b/ui/vinix_headless_backend.v
+@@ -8,6 +8,7 @@
+ import math.bits
+ import os
+ import time
++import sync.stdatomic
+ 
+ const vinix_app_magic = u32(0x56415050)
+ const vinix_app_version = u8(11)
+@@ -112,7 +113,7 @@
+ __global vinix_toggle_groups = map[string]string{}
+ __global vinix_scroll_values = map[string]f64{}
+ __global vinix_key_consumed = false
+-__global vinix_refresh_requested = true
++__global vinix_refresh_requested = stdatomic.new_atomic(true)
+ pub type VinixPollFn = fn () bool
+ __global vinix_poll_handler = VinixPollFn(unsafe { nil })
+ 
+@@ -558,7 +559,7 @@
+ fn vinix_fire(action string) {
+ 	if action.len > 0 && voidptr(vinix_event_handler) != unsafe { nil } {
+ 		vinix_event_handler(action)
+-		vinix_refresh_requested = true
++		vinix_refresh_requested.store(true)
+ 	}
+ }
+ 
+@@ -652,7 +653,7 @@
+ 			}
+ 			if next != current {
+ 				vinix_scroll_values[target.id] = next
+-				vinix_refresh_requested = true
++				vinix_refresh_requested.store(true)
+ 				if voidptr(vinix_scroll_handler) != unsafe { nil } {
+ 					vinix_scroll_handler(target.id)
+ 				}
+@@ -724,7 +725,7 @@
+ 			}
+ 		}
+ 	}
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ fn vinix_key_name(input string) string {
+@@ -808,7 +809,7 @@
+ fn vinix_commit_editor(target VinixTarget, editor TextEditor) {
+ 	vinix_text_editors[target.id] = editor
+ 	vinix_text_values[target.id] = editor.text.clone()
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ 	if target.emit_change {
+ 		vinix_fire(target.action_id)
+ 	}
+@@ -817,6 +818,7 @@
+ fn vinix_handle_key(input string) {
+ 	target := vinix_targets[vinix_focused] or { VinixTarget{} }
+ 	key := vinix_normalized_key(input)
++	if witty_vinix_key(input, key) { return }
+ 	consumed := vinix_fire_key(key, target)
+ 	if consumed || target.kind !in [.text_field, .text_area] || target.readonly {
+ 		return
+@@ -835,7 +837,7 @@
+ 		'left', 'right', 'home', 'end', 'page_up', 'page_down' {
+ 			if apply_text_editor_navigation(mut editor, key, false, false) {
+ 				vinix_text_editors[target.id] = editor
+-				vinix_refresh_requested = true
++				vinix_refresh_requested.store(true)
+ 			}
+ 		}
+ 		'enter' {
+@@ -870,6 +872,7 @@
+ 
+ fn vinix_serve(request_fd int, response_fd int) {
+ 	vinix_running = true
++	witty_vinix_ready(request_fd, response_fd)
+ 	for vinix_running {
+ 		header := vinix_read_exact(request_fd, vinix_request_header_size) or { break }
+ 		defer { unsafe { header.free() } }
+@@ -894,7 +897,8 @@
+ 				vinix_targets = map[string]VinixTarget{}
+ 				vinix_hit_targets = []VinixTarget{}
+ 				vinix_scroll_targets = []VinixScrollTarget{}
+-				vinix_refresh_requested = false
++				vinix_refresh_requested.store(false)
++				run_due_timers(time.ticks())
+ 				root := if voidptr(vinix_build_handler) == unsafe { nil } {
+ 					screen(0xffffff, []Element{})
+ 				} else {
+@@ -934,15 +938,18 @@
+ 				} else {
+ 					false
+ 				}
+-				flag := u8(changed || vinix_refresh_requested)
++				flag := u8(changed || run_due_timers(time.ticks()) || vinix_refresh_requested.load())
+ 				vinix_send_response(response_fd, true, state, unsafe { (&flag).vbytes(1) })
+ 			}
+ 			.pointer {
+ 				if payload.len == 28 {
+ 					vinix_pointer_x = f64(vinix_take_i32(payload, 12))
+ 					vinix_pointer_y = f64(vinix_take_i32(payload, 16))
+-					vinix_handle_pointer(vinix_take_i32(payload, 0), vinix_take_i32(payload,
+-						8))
++					phase := vinix_take_i32(payload, 0)
++					wheel := vinix_take_i32(payload, 8)
++					if !witty_vinix_pointer(phase, vinix_take_i32(payload, 4), wheel, vinix_pointer_x, vinix_pointer_y) {
++						vinix_handle_pointer(phase, wheel)
++					}
+ 				}
+ 				vinix_send_response(response_fd, true, state, []u8{})
+ 			}
+@@ -1005,14 +1012,15 @@
+ 		hello.free()
+ 	}
+ 	vinix_serve(request_fd, response_fd)
++	witty_vinix_cleanup()
+ }
+ 
+ pub fn refresh() {
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ pub fn request_refresh() {
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ pub fn set_vinix_poll_handler(handler VinixPollFn) {
+@@ -1020,7 +1028,7 @@
+ }
+ 
+ pub fn refresh_element(_id string, _element Element) {
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ pub fn on_key(handler KeyFn) {
+@@ -1054,7 +1062,7 @@
+ 	mut editor := vinix_text_editors[id] or { text_editor(value.clone()) }
+ 	editor.set_text(value.clone())
+ 	vinix_text_editors[id] = editor
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ pub fn slider_value(id string) f64 {
+@@ -1063,7 +1071,7 @@
+ 
+ pub fn set_slider_value(id string, value f64) {
+ 	vinix_slider_values[id] = value
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ pub fn switch_active(id string) bool {
+@@ -1072,7 +1080,7 @@
+ 
+ pub fn set_switch_active(id string, active bool) {
+ 	vinix_switch_values[id] = active
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ pub fn toggle_button_pressed(id string) bool {
+@@ -1081,7 +1089,7 @@
+ 
+ pub fn set_toggle_button_pressed(id string, pressed bool) {
+ 	vinix_toggle_values[id] = pressed
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ pub fn toggle_button_group_members(id string) []string {
+@@ -1100,7 +1108,7 @@
+ 	mut editor := vinix_text_editors[id] or { text_editor((vinix_text_values[id] or { '' }).clone()) }
+ 	editor.set_caret(rune_len(editor.text))
+ 	vinix_text_editors[id] = editor
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ pub fn focused_id() string {
+@@ -1114,7 +1122,7 @@
+ 
+ pub fn dismiss_keyboard() {
+ 	vinix_focused = ''
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ pub fn quit() {
+@@ -1140,7 +1148,7 @@
+ 	editor.insert_text(value)
+ 	vinix_text_editors[id] = editor
+ 	vinix_text_values[id] = editor.text.clone()
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ 	target := vinix_targets[id] or { return }
+ 	if target.emit_change {
+ 		vinix_fire(target.action_id)
+@@ -1153,7 +1161,7 @@
+ 
+ pub fn scroll_to_offset(id string, offset f64) {
+ 	vinix_scroll_values[id] = if offset > 0 { offset } else { 0 }
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ pub fn scroll_to_rect(id string, _x f64, y f64, _width f64, _height f64) {
+@@ -1224,7 +1232,7 @@
+ 	// text while text_area_caret() returns the requested location.
+ 	editor.set_selection(end, start)
+ 	vinix_text_editors[id] = editor
+-	vinix_refresh_requested = true
++	vinix_refresh_requested.store(true)
+ }
+ 
+ pub fn text_area_set_caret(id string, position int) {
