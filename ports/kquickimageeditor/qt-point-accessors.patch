@@ -51,3 +51,11 @@
 +    const auto offset = d->inputOffset();
 +    transform.translate(offset.x(), offset.y());
      auto wrapper = d->document->selectedItemWrapper();
+--- a/autotests/stackblurbenchmark.cpp
++++ b/autotests/stackblurbenchmark.cpp
+@@ -120,3 +120,4 @@
+     randomizeImageData(image);
+-    const auto [radiusX, radiusY] = radius;
++    const auto radiusX = radius.width();
++    const auto radiusY = radius.height();
+     auto debugString = u"\n    Resolution: %1, Radius: [%2 %3]"_s.arg(QDebug::toString(resolution), QDebug::toString(radiusX), QDebug::toString(radiusY));
