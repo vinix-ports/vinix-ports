@@ -1,0 +1,45 @@
+defpkgbuild(pipewire,
+  #:pkgname, "pipewire",
+  #:pkgver, "1.6.12",
+  #:pkgrel, 1,
+  #:pkgdesc, "PipeWire multimedia server, client API, SPA plugins and ALSA/JACK compatibility",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://pipewire.org/",
+  #:license, "MIT",
+  #:depends, ["musl", "alsa-lib", "dbus", "libudev-zero", "libdrm", "libx11", "libxfixes", "ncurses", "readline"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.6.12/pipewire-1.6.12.tar.gz",
+             "optimization.patch", "check.v"],
+  #:sha256sums, ["73dd5d5c7e67993d33de0930df5189bd5cb8883d8e3c81ab7866b1370f029eb3",
+                 "5ef791fa6b243b42cd12b90ad43f92f93069b95237ef2892df61660c53d98d74",
+                 "9c9b0b5016f4b09ea1850adfd9341bc09e15dff37c1f805e14c149f9fbeff414"],
+  #:build, fn() {
+    ; Chimera's patch preserves the configured floating-point optimization policy.
+    run("patch", "-d", "pipewire-1.6.12", "-Np1", "--fuzz=0", "-i", string-append(srcdir(), "/optimization.patch"))
+    ; Use Vinix's real ALSA, udev and X11 libraries. Session policy is separate.
+    run("vinix-meson", "pipewire-1.6.12", "build", "--wrap-mode=nodownload", "--auto-features=disabled",
+        "-Dspa-plugins=enabled", "-Dsupport=enabled", "-Daudioconvert=enabled", "-Daudiomixer=enabled",
+        "-Daudiotestsrc=enabled", "-Dvideoconvert=enabled", "-Dvideotestsrc=enabled", "-Dcontrol=enabled",
+        "-Dalsa=enabled", "-Dpipewire-alsa=enabled", "-Dudev=enabled", "-Dv4l2=enabled", "-Dpipewire-v4l2=enabled",
+        "-Dpipewire-jack=enabled", "-Djack-devel=true", "-Dlibjack-path=/usr/lib", "-Dlibv4l2-path=/usr/lib",
+        "-Ddbus=enabled", "-Dx11=enabled", "-Dx11-xfixes=enabled", "-Dreadline=enabled",
+        "-Dtests=enabled", "-Dexamples=disabled", "-Dsession-managers=[]", "-Drlimits-install=false")
+    run("vinix-ninja", "build", "all")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-pipewire", "check.v")
+  },
+  #:check, fn() { run("./check-pipewire") },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    for-each(fn(tool) {
+      run("test", "-x", string-append(pkgdir(), "/usr/bin/", tool))
+    }, list("pipewire", "pipewire-pulse", "pw-cli", "pw-dump", "pw-link", "pw-top", "pw-metadata"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libpipewire-0.3.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/libpipewire-0.3.pc"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/libspa-0.2.pc"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/pipewire-0.3/pipewire/pipewire.h"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/pipewire/pipewire.conf"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/spa-0.2/alsa/libspa-alsa.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pipewire-0.3/libpipewire-module-protocol-native.so"))
+    run("install", "-Dm644", "pipewire-1.6.12/LICENSE", string-append(pkgdir(), "/usr/share/licenses/pipewire/LICENSE"))
+  })
