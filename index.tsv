@@ -32,6 +32,7 @@ docbook-xml	vinix-ports/docbook-xml	4.5-1
 docbook-xsl-nons	vinix-ports/docbook-xsl-nons	1.79.2-1
 dolphin	vinix-ports/dolphin	26.08.3-1
 duktape	vinix-ports/duktape	2.7.0-1
+eigen	vinix-ports/eigen	3.4.0-1
 elementary-xfce-icon-theme	vinix-ports/elementary-xfce-icon-theme	0.23-1
 elfutils	vinix-ports/elfutils	0.191-1
 encodings	vinix-ports/encodings	1.0.7-1
@@ -82,6 +83,7 @@ hunspell	vinix-ports/hunspell	1.7.3-1
 hwdata-pci	vinix-ports/hwdata-pci	0.393-1
 iceauth	vinix-ports/iceauth	1.0.11-1
 icu	vinix-ports/icu	79.1-1
+immer	vinix-ports/immer	0.9.1-1
 inih	vinix-ports/inih	62-1
 iputils-ping	vinix-ports/iputils-ping	20250605-1
 isl25	vinix-ports/isl25	0.25-3
@@ -208,6 +210,7 @@ libsm	vinix-ports/libsm	1.2.4-1
 libssh	vinix-ports/libssh	0.12.2-1
 libtiff	vinix-ports/libtiff	4.7.2-1
 libudev-zero	vinix-ports/libudev-zero	1.0.5-1
+libunibreak	vinix-ports/libunibreak	6.1-1
 libunistring	vinix-ports/libunistring	1.2-2
 libuuid	vinix-ports/libuuid	2.40.4-2
 libva	vinix-ports/libva	2.24.1-1
@@ -437,10 +440,12 @@ xorg-server	vinix-ports/xorg-server	21.1.16-2
 xorgproto	vinix-ports/xorgproto	2024.1-1
 xrdb	vinix-ports/xrdb	1.2.2-1
 xset	vinix-ports/xset	1.2.5-1
+xsimd	vinix-ports/xsimd	14.2.0-1
 xtrans	vinix-ports/xtrans	1.5.2-2
 xvfb	vinix-ports/xvfb	21.1.16-2
 xz	vinix-ports/xz	5.8.4-2
 zlib	vinix-ports/zlib	1.4-4
 zsh	vinix-ports/zsh	5.9.2-2
 zstd	vinix-ports/zstd	1.6.0-2
+zug	vinix-ports/zug	0.1.2-1
 zxing-cpp	vinix-ports/zxing-cpp	2.3.0-1
