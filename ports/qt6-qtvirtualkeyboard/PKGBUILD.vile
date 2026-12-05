@@ -1,0 +1,38 @@
+defpkgbuild(qt6-qtvirtualkeyboard,
+  #:pkgname, "qt6-qtvirtualkeyboard",
+  #:pkgver, "6.12.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt Virtual Keyboard input panel, QML modules, layouts and Hunspell integration",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.qt.io/",
+  #:license, "LGPL-2.1-only AND LGPL-3.0-only AND GPL-3.0-only WITH Qt-GPL-exception-1.0",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2",
+              "qt6-qtsvg>=6.12.1-2", "qt6-qtmultimedia>=6.12.1-1", "hunspell>=1.7.3-1"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtvirtualkeyboard-everywhere-src-6.12.1.tar.xz", "check.v"],
+  #:sha256sums, ["cafb30cf36bc67c486911da05f04ddc8f2e2965540999078aeff7ed809d1803c", "37beb4dff322fc1258488578fec9201f4026d130e628802833ad776199c79903"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("Qt Virtual Keyboard requires matching Qt, QML, shader and translation host tools") }
+    run("vinix-cmake", "qtvirtualkeyboard-everywhere-src-6.12.1", "build", string-append("-DQT_HOST_PATH=", qt),
+        string-append("-DQt6LinguistTools_DIR=", qt, "/lib/cmake/Qt6LinguistTools"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
+        "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DQT_BUILD_TESTS=ON", "-DQT_BUILD_EXAMPLES=OFF",
+        "-DBUILD_WITH_PCH=OFF", "-DINPUT_vkb_hunspell=system", "-DFEATURE_hunspell=ON", "-DFEATURE_system_hunspell=ON",
+        "-DINSTALL_BINDIR=lib/qt6/bin", "-DINSTALL_QMLDIR=lib/qt6/qml", "-DINSTALL_PLUGINSDIR=lib/qt6/plugins")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-keyboard", "check.v")
+  },
+  #:check, fn() { run("./check-keyboard") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libQt6VirtualKeyboard.so"))
+    for-each(fn(module) {
+      run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/QtQuick/VirtualKeyboard/", module, "qmldir"))
+    }, list("", "Settings/", "Styles/", "Layouts/"))
+    run("rm", "-rf", string-append(pkgdir(), "/usr/tests"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/qt6-qtvirtualkeyboard"))
+    run("cp", "-R", "qtvirtualkeyboard-everywhere-src-6.12.1/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/qt6-qtvirtualkeyboard/"))
+  })
