@@ -1,7 +1,7 @@
 selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
 revision := "a5f12f2422fd1717dace27e33771b42545b42055"
-vinix-revision := "4a38f229b3e7d05e6b2b39238fbf14af0dea7531"
+vinix-revision := "ea1eaa85063ae712a4bc82728edfe995c6d20915"
 ui2-revision := "74dff021511f871411a47dc37a778c7aa93e681a"
 v-revision := "26dcf9e474007a845354d4c428431639796864dd"
 vc-revision := "3f67d2da1a2a220fc0a9ca0ec5ca735230f460cc"
@@ -14,7 +14,7 @@ bootstrap := string-append("vc-", vc-revision)
 defpkgbuild(witty,
   #:pkgname, "witty",
   #:pkgver, "0.0.3+20261202.a5f12f24",
-  #:pkgrel, 2,
+  #:pkgrel, 3,
   #:pkgdesc, "Witty terminal emulator for the Vinix desktop",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -29,7 +29,7 @@ defpkgbuild(witty,
                  string-append(bootstrap, ".tar.gz::https://codeload.github.com/vlang/vc/tar.gz/", vc-revision),
                  "target-cc.v"),
   #:sha256sums, ["a6111324d3c55977db60deb61d47e2eb62bfb630e24f157f896d4c05446ca813",
-                 "67ecc92de78e9e10016b57b406287ee2a3f4bbbd1be1605d720bfd612781306e",
+                 "3e0a6bcd6c3b13ca2b77feafc8a95fb88bcef8ef78b05efb0d0bbbc7fb3e98c5",
                  "dc397b3f1b239187d33298c13179c7e68cb83e5d9df846f87a41d4b504fe3caa",
                  "4c4cb84e00c9df9845c1bc6d19cf2b8392c8e29a31c1e34ebeda52e9f37e343e",
                  "fcba4b0b0eb96f18fef8d722ab917efa93ccfd24316423d0c2767a519ca9317e",

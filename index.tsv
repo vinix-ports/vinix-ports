@@ -69,6 +69,7 @@ gnu-tar	vinix-ports/gnu-tar	1.35-2
 gnupg	vinix-ports/gnupg	2.4.9-1
 googletest	vinix-ports/googletest	1.18.0-1
 gpgme	vinix-ports/gpgme	1.24.1-1
+gsl	vinix-ports/gsl	2.8-1
 gst-libav	vinix-ports/gst-libav	1.28.9-1
 gst-plugins-base	vinix-ports/gst-plugins-base	1.28.9-1
 gst-plugins-good	vinix-ports/gst-plugins-good	1.28.9-1
@@ -338,6 +339,7 @@ qt6-qttools	vinix-ports/qt6-qttools	6.12.1-1
 qt6-qtvirtualkeyboard	vinix-ports/qt6-qtvirtualkeyboard	6.12.1-1
 qt6-qtwayland	vinix-ports/qt6-qtwayland	6.12.1-1
 qt6-qtwebsockets	vinix-ports/qt6-qtwebsockets	6.12.1-1
+quazip	vinix-ports/quazip	1.5-2
 readline	vinix-ports/readline	8.2.13-1
 ristretto	vinix-ports/ristretto	0.14.0-1
 scanelf	vinix-ports/scanelf	1.3.8-1
