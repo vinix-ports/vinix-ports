@@ -28,3 +28,26 @@
          path = appliedTransform.map(path);
          Traits::reInitTraits(temp->traits());
      }
+--- a/src/annotations/annotationviewport.cpp
++++ b/src/annotations/annotationviewport.cpp
+@@ -506,4 +506,4 @@
+         auto transform = d->document->d->inputTransform;
+-        auto [dx, dy] = d->inputOffset();
+-        transform.translate(dx, dy);
++        const auto offset = d->inputOffset();
++        transform.translate(offset.x(), offset.y());
+         if (auto item = d->document->d->itemAt(transform.mapRect(forgivingRect))) {
+@@ -539,4 +539,4 @@
+     auto transform = d->document->d->inputTransform;
+-    auto [dx, dy] = d->inputOffset();
+-    transform.translate(dx, dy);
++    const auto offset = d->inputOffset();
++    transform.translate(offset.x(), offset.y());
+     d->lastDocumentPressPos = transform.map(pressPos);
+@@ -571,4 +571,4 @@
+     auto transform = d->document->d->inputTransform;
+-    auto [dx, dy] = d->inputOffset();
+-    transform.translate(dx, dy);
++    const auto offset = d->inputOffset();
++    transform.translate(offset.x(), offset.y());
+     auto wrapper = d->document->selectedItemWrapper();
