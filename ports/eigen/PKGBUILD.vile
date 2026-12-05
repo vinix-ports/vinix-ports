@@ -1,0 +1,22 @@
+defpkgbuild(eigen,
+  #:pkgname, "eigen",
+  #:pkgver, "3.4.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Eigen C++ linear algebra headers and CMake configuration",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gitlab.com/libeigen/eigen",
+  #:license, "MPL-2.0 AND BSD-3-Clause AND Minpack AND Apache-2.0",
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["https://gitlab.com/libeigen/eigen/-/archive/3.4.0/eigen-3.4.0.tar.bz2"],
+  #:sha256sums, ["b4c198460eba6f28d34894e3a5710998818515104d6e74e5cc331ce31e46e626"],
+  #:build, fn() {
+    run("vinix-cmake", "eigen-3.4.0", "build", "-DBUILD_TESTING=OFF", "-DEIGEN_BUILD_DOC=OFF", "-DEIGEN_BUILD_PKGCONFIG=ON")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/include/eigen3/Eigen/Core"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/eigen3/cmake/Eigen3Config.cmake"))
+    run("install", "-Dm644", "eigen-3.4.0/COPYING.BSD", string-append(pkgdir(), "/usr/share/licenses/eigen/COPYING.BSD"))
+  })

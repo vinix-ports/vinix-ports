@@ -1,0 +1,30 @@
+defpkgbuild(quazip,
+  #:pkgname, "quazip",
+  #:pkgver, "1.5",
+  #:pkgrel, 1,
+  #:pkgdesc, "Qt 6 ZIP archive library with zlib and bzip2 support",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/stachenov/quazip",
+  #:license, "LGPL-2.1-or-later WITH LicenseRef-QuaZip-static-linking-exception",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qt5compat", "zlib", "bzip2"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["quazip-1.5.tar.gz::https://github.com/stachenov/quazip/archive/refs/tags/v1.5.tar.gz", "check.v"],
+  #:sha256sums, ["405b72b6e76c8987ff41a762523b8f64876ba406d8a831d268ee0b63f1369582",
+                 "cf814be166a43fc294ba35b04d74df1f6c44f2fa9e60ab0eed62351d062fe3d9"],
+  #:build, fn() {
+    qt := get-environment-variable("QT_HOST_PATH")
+    if not(string?(qt)) { error("QuaZip requires Qt host tools") }
+    run("vinix-cmake", "quazip-1.5", "build", string-append("-DQT_HOST_PATH=", qt),
+        "-DQUAZIP_QT_MAJOR_VERSION=6", "-DQUAZIP_ENABLE_TESTS=ON", "-DQUAZIP_FETCH_LIBS=OFF",
+        "-DQUAZIP_BZIP2=ON", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-quazip", "check.v")
+  },
+  #:check, fn() { run("./check-quazip") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libquazip1-qt6.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/QuaZip-Qt6-1.5/QuaZip-Qt6Config.cmake"))
+    run("install", "-Dm644", "quazip-1.5/COPYING", string-append(pkgdir(), "/usr/share/licenses/quazip/COPYING"))
+  })

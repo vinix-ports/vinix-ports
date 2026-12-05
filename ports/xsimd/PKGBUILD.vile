@@ -1,0 +1,22 @@
+defpkgbuild(xsimd,
+  #:pkgname, "xsimd",
+  #:pkgver, "14.2.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Portable C++ SIMD headers for numerical and image processing",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/xtensor-stack/xsimd",
+  #:license, "BSD-3-Clause",
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["xsimd-14.2.0.tar.gz::https://github.com/xtensor-stack/xsimd/archive/refs/tags/14.2.0.tar.gz"],
+  #:sha256sums, ["21e841ab684b05331e81e7f782431753a029ef7b7d9d6d3ddab837e7782a40ee"],
+  #:build, fn() {
+    run("vinix-cmake", "xsimd-14.2.0", "build", "-DBUILD_TESTS=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/include/xsimd/xsimd.hpp"))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/cmake/xsimd/xsimdConfig.cmake"))
+    run("install", "-Dm644", "xsimd-14.2.0/LICENSE", string-append(pkgdir(), "/usr/share/licenses/xsimd/LICENSE"))
+  })

@@ -1,0 +1,23 @@
+defpkgbuild(libunibreak,
+  #:pkgname, "libunibreak",
+  #:pkgver, "6.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Unicode line and word breaking algorithms for text layout",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/adah1972/libunibreak",
+  #:license, "Zlib",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://github.com/adah1972/libunibreak/releases/download/libunibreak_6_1/libunibreak-6.1.tar.gz"],
+  #:sha256sums, ["cc4de0099cf7ff05005ceabff4afed4c582a736abc38033e70fdac86335ce93f"],
+  #:build, fn() {
+    run("vinix-configure", "libunibreak-6.1/configure", "--enable-shared", "--disable-static")
+    run("make", "-j2")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libunibreak.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/linebreak.h"))
+    run("install", "-Dm644", "libunibreak-6.1/LICENCE", string-append(pkgdir(), "/usr/share/licenses/libunibreak/LICENCE"))
+  })

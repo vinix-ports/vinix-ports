@@ -1,0 +1,23 @@
+defpkgbuild(immer,
+  #:pkgname, "immer",
+  #:pkgver, "0.9.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Persistent and immutable C++ container headers",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://sinusoid.es/immer",
+  #:license, "BSL-1.0",
+  #:depends, ["boost-headers"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["immer-0.9.1.tar.gz::https://github.com/arximboldi/immer/archive/refs/tags/v0.9.1.tar.gz"],
+  #:sha256sums, ["b18b92ba60ec3186dc36ef671d3c2ae542cbb63eb6dc0e258476c6111a67c971"],
+  #:build, fn() {
+    run("vinix-cmake", "immer-0.9.1", "build", "-DDISABLE_WERROR=ON", "-Dimmer_BUILD_TESTS=OFF",
+        "-Dimmer_BUILD_EXAMPLES=OFF", "-Dimmer_BUILD_DOCS=OFF", "-Dimmer_BUILD_EXTRAS=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/include/immer/vector.hpp"))
+    run("install", "-Dm644", "immer-0.9.1/LICENSE", string-append(pkgdir(), "/usr/share/licenses/immer/LICENSE"))
+  })
