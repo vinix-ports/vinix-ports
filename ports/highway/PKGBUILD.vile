@@ -1,0 +1,39 @@
+; Source and shared-library configuration follow Chimera Linux's Highway port.
+defpkgbuild(highway,
+  #:pkgname, "highway",
+  #:pkgver, "1.4.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Portable SIMD library and image-processing primitives with runtime CPU dispatch",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/google/highway",
+  #:license, "Apache-2.0 OR BSD-3-Clause",
+  #:depends, ["gcc-libs>=14.2.0-5", "musl"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:checkdepends, ["googletest>=1.18.0-1"],
+  #:source, ["highway-1.4.0.tar.gz::https://github.com/google/highway/archive/refs/tags/1.4.0.tar.gz"],
+  #:sha256sums, ["e72241ac9524bb653ae52ced768b508045d4438726a303f10181a38f764a453c"],
+  #:build, fn() {
+    run("vinix-cmake", "highway-1.4.0", "build", "-DBUILD_SHARED_LIBS=ON",
+        "-DHWY_CMAKE_RVV=OFF", "-DHWY_SYSTEM_GTEST=ON", "-DHWY_ENABLE_EXAMPLES=OFF",
+        "-DHWY_ENABLE_TESTS=ON", "-DBUILD_TESTING=ON", "-DHWY_ENABLE_INSTALL=ON",
+        string-append("-DCMAKE_CROSSCOMPILING_EMULATOR=vinix-run;--library-path;", srcdir(), "/build"),
+        "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr")
+    run("cmake", "--build", "build", "--parallel", "2", "--target",
+        "hwy", "hwy_contrib", "hwy_test", "hwy_list_targets", "highway_test",
+        "aligned_allocator_test", "base_test", "targets_test", "arithmetic_test", "logical_test")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build", "build/hwy_list_targets")
+    for-each(fn(test) {
+      run("vinix-run", "--library-path", "build", string-append("build/tests/", test))
+    }, list("highway_test", "aligned_allocator_test", "base_test", "targets_test", "arithmetic_test", "logical_test"))
+    run("readelf", "-d", "build/libhwy.so")
+    run("readelf", "-d", "build/libhwy_contrib.so")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/libhwy.pc"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/hwy/highway.h"))
+    run("install", "-Dm644", "highway-1.4.0/LICENSE", string-append(pkgdir(), "/usr/share/licenses/highway/LICENSE"))
+  })
