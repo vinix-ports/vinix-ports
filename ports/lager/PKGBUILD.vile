@@ -1,0 +1,23 @@
+defpkgbuild(lager,
+  #:pkgname, "lager",
+  #:pkgver, "0.1.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "C++ immutable application state and dataflow headers",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://sinusoid.es/lager",
+  #:license, "BSL-1.0",
+  #:depends, ["boost-headers", "immer>=0.9.1-1", "zug>=0.1.2-1"],
+  #:makedepends, ["gcc", "linux-headers"],
+  #:source, ["lager-0.1.3.tar.gz::https://github.com/arximboldi/lager/archive/refs/tags/v0.1.3.tar.gz"],
+  #:sha256sums, ["55d3442d2d4306aad78fa2af5d3db01af65f4fdbfc58c4620fba13dbde82e599"],
+  #:build, fn() {
+    run("vinix-cmake", "lager-0.1.3", "build", "-Dlager_BUILD_TESTS=OFF", "-Dlager_BUILD_EXAMPLES=OFF",
+        "-Dlager_BUILD_DEBUGGER_EXAMPLES=OFF", "-Dlager_BUILD_DOCS=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/include/lager/store.hpp"))
+    run("install", "-Dm644", "lager-0.1.3/LICENSE", string-append(pkgdir(), "/usr/share/licenses/lager/LICENSE"))
+  })

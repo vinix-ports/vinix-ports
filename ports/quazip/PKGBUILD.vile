@@ -1,7 +1,7 @@
 defpkgbuild(quazip,
   #:pkgname, "quazip",
   #:pkgver, "1.5",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Qt 6 ZIP archive library with zlib and bzip2 support",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -9,9 +9,12 @@ defpkgbuild(quazip,
   #:license, "LGPL-2.1-or-later WITH LicenseRef-QuaZip-static-linking-exception",
   #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qt5compat", "zlib", "bzip2"],
   #:makedepends, ["gcc", "linux-headers"],
-  #:source, ["quazip-1.5.tar.gz::https://github.com/stachenov/quazip/archive/refs/tags/v1.5.tar.gz", "check.v"],
+  #:source, ["quazip-1.5.tar.gz::https://github.com/stachenov/quazip/archive/refs/tags/v1.5.tar.gz", "check.v", "relocatable-bzip2.patch"],
   #:sha256sums, ["405b72b6e76c8987ff41a762523b8f64876ba406d8a831d268ee0b63f1369582",
-                 "cf814be166a43fc294ba35b04d74df1f6c44f2fa9e60ab0eed62351d062fe3d9"],
+                 "cf814be166a43fc294ba35b04d74df1f6c44f2fa9e60ab0eed62351d062fe3d9", "69ba5722643b704803b69641a75cf1ed3f1d94b68d3ed7ec8c2c7a8f427d9461"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", "quazip-1.5", "-i", "../relocatable-bzip2.patch")
+  },
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
     if not(string?(qt)) { error("QuaZip requires Qt host tools") }

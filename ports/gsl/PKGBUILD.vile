@@ -1,0 +1,31 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+v-arch := if and(string?(selected), string=?(selected, "aarch64")) { "arm64" } else { "amd64" }
+
+defpkgbuild(gsl,
+  #:pkgname, "gsl",
+  #:pkgver, "2.8",
+  #:pkgrel, 1,
+  #:pkgdesc, "GNU Scientific Library for numerical algorithms and image transforms",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.gnu.org/software/gsl/",
+  #:license, "GPL-3.0-or-later",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://ftp.gnu.org/gnu/gsl/gsl-2.8.tar.gz", "check.v"],
+  #:sha256sums, ["6a99eeed15632c6354895b1dd542ed5a855c0f15d9ad1326c6fe2b2c9e423190",
+                 "47dd4f2c9e98c7451259cab3643d44c4ab5190f95f6cf6ae0fcc7a513f46478d"],
+  #:build, fn() {
+    run("vinix-configure", "gsl-2.8/configure", "--enable-shared", "--disable-static")
+    run("make", "-j2")
+    flags := string-append("-I", srcdir(), " -I", srcdir(), "/gsl-2.8 -L", srcdir(), "/.libs -L", srcdir(), "/cblas/.libs")
+    run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc", "-gc", "none",
+        "-d", "no_backtrace", "-d", "no_segfault_handler", "-cflags", flags, "-o", "check-gsl", "check.v")
+  },
+  #:check, fn() { run("timeout", "60s", "vinix-run", "--library-path", ".libs:cblas/.libs", "./check-gsl") },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libgsl.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libgslcblas.so"))
+    run("install", "-Dm644", "gsl-2.8/COPYING", string-append(pkgdir(), "/usr/share/licenses/gsl/COPYING"))
+  })
