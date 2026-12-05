@@ -210,6 +210,7 @@ libtiff	vinix-ports/libtiff	4.7.2-1
 libudev-zero	vinix-ports/libudev-zero	1.0.5-1
 libunistring	vinix-ports/libunistring	1.2-2
 libuuid	vinix-ports/libuuid	2.40.4-2
+libva	vinix-ports/libva	2.24.1-1
 libvorbis	vinix-ports/libvorbis	1.3.7-1
 libwacom	vinix-ports/libwacom	2.20.0-1
 libwebp	vinix-ports/libwebp	1.6.0-1
