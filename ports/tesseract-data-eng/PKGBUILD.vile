@@ -1,0 +1,17 @@
+defpkgbuild(tesseract-data-eng,
+  #:pkgname, "tesseract-data-eng",
+  #:pkgver, "4.1.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Upstream English fast LSTM model for Tesseract OCR",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/tesseract-ocr/tessdata_fast",
+  #:license, "Apache-2.0",
+  #:source, ["https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/65727574dfcd264acbb0c3e07860e4e9e9b22185/eng.traineddata",
+             "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/65727574dfcd264acbb0c3e07860e4e9e9b22185/LICENSE"],
+  #:sha256sums, ["7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+                 "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"],
+  #:package, fn() {
+    run("install", "-Dm644", "eng.traineddata", string-append(pkgdir(), "/usr/share/tessdata/eng.traineddata"))
+    run("install", "-Dm644", "LICENSE", string-append(pkgdir(), "/usr/share/licenses/tesseract-data-eng/LICENSE"))
+  })

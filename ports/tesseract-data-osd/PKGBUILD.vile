@@ -1,0 +1,17 @@
+defpkgbuild(tesseract-data-osd,
+  #:pkgname, "tesseract-data-osd",
+  #:pkgver, "4.1.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Upstream orientation and script detection model for Tesseract OCR",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/tesseract-ocr/tessdata_fast",
+  #:license, "Apache-2.0",
+  #:source, ["https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/65727574dfcd264acbb0c3e07860e4e9e9b22185/osd.traineddata",
+             "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/65727574dfcd264acbb0c3e07860e4e9e9b22185/LICENSE"],
+  #:sha256sums, ["9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff",
+                 "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"],
+  #:package, fn() {
+    run("install", "-Dm644", "osd.traineddata", string-append(pkgdir(), "/usr/share/tessdata/osd.traineddata"))
+    run("install", "-Dm644", "LICENSE", string-append(pkgdir(), "/usr/share/licenses/tesseract-data-osd/LICENSE"))
+  })
