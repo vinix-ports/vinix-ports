@@ -76,6 +76,17 @@ fn prepare(program string, args []string) {
 	if status != 0 { eprintln('plasma-init: optional boot preparation failed: ' + program) }
 }
 
+fn prepare_ice_directory() ! {
+	// libICE requires this shared socket directory to be created by root.
+	path := '/tmp/.ICE-unix'
+	if !os.exists(path) { os.mkdir(path, mode: 0o1777)! }
+	info := os.lstat(path)!
+	if info.mode & 0o170000 != 0o040000 || info.uid != 0 {
+		return error('the ICE socket directory must be a root-owned directory')
+	}
+	os.chmod(path, 0o1777)!
+}
+
 fn boot() ! {
 	if os.getpid() != 1 || os.uname().sysname != 'Vinix' {
 		return error('the supervisor may only run as Vinix PID 1')
@@ -83,6 +94,7 @@ fn boot() ! {
 	for program in ['/usr/sbin/vinix-session', '/usr/bin/vinix-plasma-session', '/usr/bin/dbus-daemon'] {
 		if !os.is_executable(program) { return error('missing boot service: ' + program) }
 	}
+	prepare_ice_directory()!
 	for key, value in {
 		'HOME':                 '/root'
 		'USER':                 'root'
