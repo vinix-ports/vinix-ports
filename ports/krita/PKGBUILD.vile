@@ -1,7 +1,7 @@
 defpkgbuild(krita,
   #:pkgname, "krita",
   #:pkgver, "6.0.5.1",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Digital painting application (upstream Qt 6 beta build)",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -17,12 +17,12 @@ defpkgbuild(krita,
     "boost-headers", "eigen>=3.4.0-1", "xsimd>=14.2.0-1", "immer>=0.9.1-1", "zug>=0.1.2-1", "lager>=0.1.3-1"],
   #:checkdepends, ["font-dejavu", "shared-mime-info"],
   #:source, ["https://download.kde.org/stable/krita/6.0.5/krita-6.0.5.1.tar.xz", "check.v",
-    "krita-6.0.5.1-fix-memleak-and-crash.patch", "tests-optional.patch"],
-  #:sha256sums, ["1b51add796777b2821de7bab5877aba098ae3eaff78165f7d3f7853a2ee3ef7d", "8be11c0807bb4da676817be1983eac3972da0217d195477fc9fd7a1e38c18682", "ffae0c5f4731544ec101203f54931c98105e4326dd8e0468568102c356e16e7e", "7403b631e9170af1f05b6b1cdf1b4c753319c49dd2ee7dc478ba9c3c3bfe9205"],
+    "krita-6.0.5.1-fix-memleak-and-crash.patch", "tests-optional.patch", "required-webp.patch"],
+  #:sha256sums, ["1b51add796777b2821de7bab5877aba098ae3eaff78165f7d3f7853a2ee3ef7d", "8be11c0807bb4da676817be1983eac3972da0217d195477fc9fd7a1e38c18682", "ffae0c5f4731544ec101203f54931c98105e4326dd8e0468568102c356e16e7e", "7403b631e9170af1f05b6b1cdf1b4c753319c49dd2ee7dc478ba9c3c3bfe9205", "ec96e67a8366d43bcf87f6dcda9ad0172bdc11af12bc90b1de7d1215c42c4d92"],
   #:prepare, fn() {
     for-each(fn(patch) {
       run("patch", "--batch", "--fuzz=0", "-p1", "-d", "krita-6.0.5.1", "-i", string-append("../", patch))
-    }, list("krita-6.0.5.1-fix-memleak-and-crash.patch", "tests-optional.patch"))
+    }, list("krita-6.0.5.1-fix-memleak-and-crash.patch", "tests-optional.patch", "required-webp.patch"))
   },
   #:build, fn() {
     qt := get-environment-variable("QT_HOST_PATH")
@@ -40,7 +40,7 @@ defpkgbuild(krita,
         "-DCMAKE_DISABLE_FIND_PACKAGE_KDcrawQt6=ON", "-DCMAKE_DISABLE_FIND_PACKAGE_Qt6WaylandClient=ON",
         "-DCMAKE_REQUIRE_FIND_PACKAGE_GSL=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_PNG=ON",
         "-DCMAKE_REQUIRE_FIND_PACKAGE_TIFF=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_JPEG=ON",
-        "-DCMAKE_REQUIRE_FIND_PACKAGE_GIF=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_WebP=ON",
+        "-DCMAKE_REQUIRE_FIND_PACKAGE_GIF=ON",
         "-DCMAKE_REQUIRE_FIND_PACKAGE_OpenJPEG=ON", "-DCMAKE_REQUIRE_FIND_PACKAGE_Poppler=ON",
         "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--eh-frame-hdr",
         "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,--eh-frame-hdr", "-DKDE_INSTALL_USE_QT_SYS_PATHS=OFF",
