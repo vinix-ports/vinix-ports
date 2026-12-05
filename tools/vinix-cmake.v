@@ -71,8 +71,10 @@ fn setup(args []string) ! {
 		'set(CMAKE_SYSROOT ' + cmake_value(root) + ')', 'set(CMAKE_FIND_ROOT_PATH ' +
 			cmake_value(root) + ')', 'set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)',
 		'set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)', 'set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)',
-		'set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)', 'set(CMAKE_C_COMPILER vinix-cc)',
-		'set(CMAKE_CXX_COMPILER vinix-c++)', 'set(CMAKE_CROSSCOMPILING_EMULATOR vinix-run)']
+		'set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)',
+		'if(NOT DEFINED CMAKE_C_COMPILER)\n  set(CMAKE_C_COMPILER vinix-cc)\nendif()',
+		'if(NOT DEFINED CMAKE_CXX_COMPILER)\n  set(CMAKE_CXX_COMPILER vinix-c++)\nendif()',
+		'set(CMAKE_CROSSCOMPILING_EMULATOR vinix-run)']
 	prefix := os.getenv('CROSS_COMPILE')
 	for name in ['ar', 'ranlib', 'strip', 'nm', 'objcopy', 'objdump'] {
 		path := os.find_abs_path_of_executable(prefix + name)!

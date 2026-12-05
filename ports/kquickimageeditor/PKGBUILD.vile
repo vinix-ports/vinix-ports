@@ -1,0 +1,31 @@
+defpkgbuild(kquickimageeditor,
+  #:pkgname, "kquickimageeditor",
+  #:pkgver, "0.7.0.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "KDE Qt Quick image editing and annotation components",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://invent.kde.org/libraries/kquickimageeditor",
+  #:license, "BSD-2-Clause AND LGPL-2.1-or-later",
+  #:depends, ["gcc-libs>=14.2.0-5", "qt6-qtbase>=6.12.1-2", "qt6-qtdeclarative>=6.12.1-2",
+              "kconfig>=6.32.0-1", "kirigami>=6.32.0-1", "highway>=1.4.0-1"],
+  #:makedepends, ["extra-cmake-modules=6.32.0-1", "gcc=14.2.0-5", "linux-headers", "qt6-qtshadertools>=6.12.1-1"],
+  #:checkdepends, ["font-dejavu"],
+  #:source, ["https://download.kde.org/stable/kquickimageeditor/kquickimageeditor-0.7.0.1.tar.xz", "build.v", "check.v"],
+  #:sha256sums, ["b65f32c44bd126cea5e1b5a6eb7cb0eb517277cb8de06675fa6be624b7da381a",
+                 "ec0cc23255efe91e691714e9ae5c2670c781e0923c654597e50696c628aceff5",
+                 "3692f71c375d9d0ef129b3c1899497616c8de16566729653ab662c20f35ebfee"],
+  #:build, fn() {
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "build-image-editor", "build.v")
+    run("./build-image-editor")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-image-editor", "check.v")
+  },
+  #:check, fn() { run("./check-image-editor") },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/libKQuickImageEditor.so"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/cmake/KQuickImageEditor/KQuickImageEditorConfig.cmake"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/qt6/qml/org/kde/kquickimageeditor/qmldir"))
+    run("install", "-d", string-append(pkgdir(), "/usr/share/licenses/kquickimageeditor"))
+    run("cp", "-R", "kquickimageeditor-0.7.0.1/LICENSES/.", string-append(pkgdir(), "/usr/share/licenses/kquickimageeditor/"))
+  })
