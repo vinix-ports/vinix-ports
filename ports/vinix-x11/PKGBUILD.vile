@@ -4,7 +4,7 @@ repo := string-append("vinix-", revision)
 defpkgbuild(vinix-x11,
   #:pkgname, "vinix-x11",
   #:pkgver, "0.1.0",
-  #:pkgrel, 3,
+  #:pkgrel, 4,
   #:pkgdesc, "Vinix X11 input bridge, embedded Wine display host and release configuration",
   #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
@@ -13,19 +13,24 @@ defpkgbuild(vinix-x11,
   #:depends, ["libxtst", "libxdamage", "libx11", "libxext", "libxcb"],
   #:makedepends, ["musl", "linux-headers", "xorgproto"],
   #:backup, ["etc/X11/xorg.conf", "root/.xinitrc"],
-  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision), "build.v", "inherited-console.patch", "check-inherited.v"),
+  #:source, list(string-append(repo, ".tar.gz::https://codeload.github.com/vinix-ports/vinix/tar.gz/", revision), "build.v", "inherited-console.patch", "check-inherited.v", "key-order.patch", "check-keys.v"),
   #:sha256sums, ["2b4e6f02a7bc1882e72b8408928033a5857e61ab1a1625e10d6873409f4be749",
-                 "415e54ba57bffeb3d4f1cf06179c705f2f676eb007f043fcf1c8aafb8c27d827",
+                 "19acb7e43c32f615a2ce5cff81d8231a57673292ff17d7765de36cf7c124c5cc",
                  "4006a0c36ecfee1d2583b1d01596fb3f13b7955b9f68b3811ab818b6bd22222c",
-                 "8932bffd052e8f4778efa6e12a672a1f32d4c31b218853f082e42ecbbf5afb47"],
+                 "8932bffd052e8f4778efa6e12a672a1f32d4c31b218853f082e42ecbbf5afb47",
+                 "dfdecfe48c679c0b02fb98bdb1a93c4bf54c7f4587a1fbb2d2daaccd991f8bcb",
+                 "50b95ded96736606663268738f0a393c31170e3e2c9fdb07e9e08263fda2780c"],
   #:prepare, fn() {
     run("patch", "--batch", "--fuzz=0", "-p1", "-d", repo, "-i", "../inherited-console.patch")
+    run("patch", "--batch", "--fuzz=0", "-p1", "-d", repo, "-i", "../key-order.patch")
   },
   #:build, fn() {
     run("env", "VFLAGS=-gc none", "v", "-cc", "gcc", "run", "build.v", repo)
   },
   #:check, fn() {
     run("vinix-run", "./check-inherited-console")
+    run("timeout", "60s", "xvfb-run", "-a", "-s", "-screen 0 1024x768x24 -noreset -nolisten tcp",
+        "vinix-run", "./check-x11-keys")
     run("readelf", "-d", "vinix-xinput")
     run("readelf", "-d", "vinix-wine-host")
     run("grep", "-Fq", "/dev/fb0", "xorg.conf")

@@ -66,6 +66,9 @@ fn build() ! {
 	run('v', ['-cc', 'vinix-cc', '-gc', 'none', '-g', '-d', 'no_backtrace', '-ldflags',
 		os.abs_path('vinix-xinput-check.o') + ' -lXtst -lX11 -lXext -lxcb', '-o',
 		'check-inherited-console', 'check-inherited.v'])!
+	run('v', ['-cc', 'vinix-cc', '-gc', 'none', '-g', '-d', 'no_backtrace', '-ldflags',
+		os.abs_path('vinix-xinput-check.o') + ' -lXtst -lX11 -lXext -lxcb', '-o', 'check-x11-keys',
+		'check-keys.v'])!
 	script := os.read_file(os.join_path(source, 'scripts', 'build-x11-aarch64.sh'))!
 	release_config(script, 'XORGEOF', 'xorg.conf')!
 	release_config(script, 'XINITEOF', 'xinitrc')!

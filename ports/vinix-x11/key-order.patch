@@ -1,0 +1,17 @@
+--- a/build-support/xorg-server/xinputcore/core.v
++++ b/build-support/xorg-server/xinputcore/core.v
+@@ -71,13 +71,13 @@
+ pub fn type_ascii(display voidptr, byte u8) {
+  unsafe {
+   if byte == 0 { tap_key(display, 0, true, false); return }
+-  if byte >= 1 && byte <= 26 { tap_key(display, u64(`a` + byte - 1), false, true); return }
+   match byte {
+    10, 13 { tap_key(display, 0xff0d, false, false); return }
+    9 { tap_key(display, 0xff09, false, false); return }
+    8, 127 { tap_key(display, 0xff08, false, false); return }
+    else {}
+   }
++  if byte >= 1 && byte <= 26 { tap_key(display, u64(`a` + byte - 1), false, true); return }
+   if byte >= `A` && byte <= `Z` { tap_key(display, u64(byte - `A` + `a`), true, false); return }
+   shifted := &char(c'!@#$%^&*()_+{}|:"~<>?')
+   bases := &char(c'1234567890-=[]\\;\'`,./')
