@@ -1,0 +1,32 @@
+cross := get-environment-variable("CROSS_COMPILE")
+prefix := if string?(cross) { cross } else { "" }
+
+defpkgbuild(giflib,
+  #:pkgname, "giflib",
+  #:pkgver, "6.1.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "GIF image codec and command-line manipulation tools",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://sourceforge.net/projects/giflib/",
+  #:license, "MIT",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://downloads.sourceforge.net/sourceforge/giflib/giflib-6.1.3.tar.gz", "check.v"],
+  #:sha256sums, ["b65b66b99f0424b93525f987386f22fc5efb9da2bfc92ad4a532249aaffbab0e", "3a1e18ade5dedddf23058adc2ef4577702414fdd477b5b57721cae6ec24a27b4"],
+  #:build, fn() {
+    run("make", "-C", "giflib-6.1.3", "-j2", "CC=vinix-cc", string-append("AR=", prefix, "ar"),
+        "LDFLAGS=-Wl,--eh-frame-hdr", "libgif.so", "libgif.a")
+    run("make", "-C", "giflib-6.1.3", "-j2", "CC=vinix-cc", string-append("AR=", prefix, "ar"),
+        "LDFLAGS=-Wl,--eh-frame-hdr", "STATIC_LIBS=libutil.a", "LDLIBS=-L. -lgif -lm",
+        "gifbuild", "giffix", "giftext", "giftool", "gifclrmp", "gif2rgb")
+    run("ln", "-s", "libgif.so", "giflib-6.1.3/libgif.so.7")
+    run("v", "-cc", "gcc", "-gc", "none", "-o", "check-giflib", "check.v")
+  },
+  #:check, fn() { run("./check-giflib") },
+  #:package, fn() {
+    run("make", "-C", "giflib-6.1.3", "CC=vinix-cc", string-append("AR=", prefix, "ar"),
+        "STATIC_LIBS=libutil.a", "LDLIBS=-L. -lgif -lm", "PREFIX=/usr", string-append("DESTDIR=", pkgdir()),
+        "install-bin", "install-include", "install-shared-lib", "install-static-lib", "install-man")
+    run("install", "-Dm644", "giflib-6.1.3/COPYING", string-append(pkgdir(), "/usr/share/licenses/giflib/COPYING"))
+  })
